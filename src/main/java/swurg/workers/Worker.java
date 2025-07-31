@@ -72,6 +72,10 @@ public class Worker {
     return metadataList;
   }
 
+  public static String fixUriPath(String rawPath) {
+    return rawPath.replaceFirst("^/+", "");
+  }
+
   public List<MyHttpRequest> parseOpenAPI(OpenAPI openAPI) {
     List<MyHttpRequest> logEntries = new ArrayList<>();
 
@@ -85,7 +89,7 @@ public class Worker {
               .ifPresent(op -> {
                 try {
                   URI serverUri = new URI(serverUrl);
-                  URI baseUrl = new URIBuilder(serverUri).setPath(serverUri.getPath() + path)
+                  URI baseUrl = new URIBuilder(serverUri).setPath(serverUri.getPath() + fixUriPath(path))
                       .build();
 
                   HttpService httpService = HttpService.httpService(baseUrl.toString());
