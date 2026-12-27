@@ -33,7 +33,7 @@ internal class ParameterPreview : FlatTable() {
         ): String {
             val request = checkNotNull(entry)
             val parameter = request.parameters[rowIndex]
-            return ParameterColumn.entries[columnIndex].value(parameter) { request.types[parameter] }
+            return ParameterColumn.entries[columnIndex].value(parameter) { request.dataTypes.getValue(parameter) }
         }
     }
 }

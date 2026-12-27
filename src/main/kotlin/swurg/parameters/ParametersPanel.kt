@@ -2,24 +2,19 @@ package swurg.parameters
 
 import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
-import com.formdev.flatlaf.FlatIconColors
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedRequest
 import swurg.ui.components.EmptyState
 import swurg.ui.components.confirmClear
 import swurg.ui.components.toolbarButton
-import swurg.ui.tables.AccentRenderer
-import swurg.ui.tables.TablePanel
 import swurg.ui.tables.withEmptyState
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
-import java.awt.Component
 import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel
-import javax.swing.JTable
 import javax.swing.SwingConstants
 
 private const val NO_DOCUMENT = "Load an API document in the Parser tab to view its parameters."
@@ -32,16 +27,7 @@ internal class ParametersPanel(
     showParser: () -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParametersTableModel(replacements)
-    private val parameters =
-        TablePanel(
-            tableModel,
-            swingUtils,
-            logging,
-            "parameter",
-            ParameterColumn.LOCATION.title,
-            ParameterColumn.TYPE.title,
-            ParameterColumn.DATA_TYPE.title,
-        )
+    private val parameters = parametersTable(tableModel, swingUtils, logging)
     private val emptyState =
         EmptyState(
             "/images/empty-parameters.svg",
@@ -56,22 +42,16 @@ internal class ParametersPanel(
         }
 
     init {
-        parameters.table.getColumn(ParameterColumn.TYPE.title).cellRenderer = ParameterTypeRenderer()
-        parameters.table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer()
         parameters.filters.addChip(requestFilter)
         val ruleCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes rules hidden by filters" }
-        parameters.filters.addCount(ruleCount)
         val toolbar = ParameterToolbar(replacements, ::clearRules)
 
-        fun updateCount() {
+        parameters.filters.addCount(ruleCount) { filtered ->
             val count = replacements.ruleCount
             val label = if (count == 1) "1 rule" else "$count rules"
-            ruleCount.text = if (parameters.table.sorter.rowFilter == null) label else "$label total"
+            ruleCount.text = if (filtered) "$label total" else label
             toolbar.updateRuleCount(count)
         }
-        tableModel.addTableModelListener { updateCount() }
-        parameters.table.sorter.addRowSorterListener { updateCount() }
-        updateCount()
 
         val content =
             JPanel(BorderLayout()).apply {
@@ -110,25 +90,4 @@ internal class ParametersPanel(
             toolTipText =
                 "Rules apply to matching loaded endpoints, even when filtered out. Adding or removing requests clears all rules."
         }
-}
-
-private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE }) {
-    override fun getTableCellRendererComponent(
-        table: JTable,
-        value: Any?,
-        isSelected: Boolean,
-        hasFocus: Boolean,
-        row: Int,
-        column: Int,
-    ): Component {
-        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column)
-        isEnabled = table.isCellEditable(row, column)
-        if (isEnabled) {
-            toolTipText = "Double-click to set a replacement. Clear the cell to remove the rule."
-        } else {
-            text = "Read-only"
-            toolTipText = "Read-only. Montoya currently supports automatic parameter replacement for URL, BODY and COOKIE only."
-        }
-        return this
-    }
 }

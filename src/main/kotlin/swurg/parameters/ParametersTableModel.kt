@@ -1,7 +1,6 @@
 package swurg.parameters
 
 import burp.api.montoya.core.HighlightColor
-import swurg.openapi.ParameterTypes
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
 import swurg.ui.tables.AnnotatedTableModel
@@ -12,7 +11,7 @@ internal class ParametersTableModel(
 ) : AnnotatedTableModel("#", *ParameterColumn.titles, REPLACEMENT_TITLE) {
     private val replacementColumn = columnCount - 1
     private var parameters = emptyList<Row>()
-    private var requestTypes: ParameterTypes? = null
+    private var requestTypes: Map<RequestParameter, Set<String>>? = null
     private val Row.displayTypes get() = requestTypes?.get(key) ?: types
 
     override fun getRowCount() = parameters.size
@@ -68,8 +67,8 @@ internal class ParametersTableModel(
     }
 
     fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
-        requestTypes = entry?.types
-        val keys = entry?.parameters?.toSet() ?: return null
+        requestTypes = entry?.dataTypes
+        val keys = requestTypes?.keys ?: return null
         return { row -> parameters[row].key in keys }
     }
 
@@ -84,9 +83,9 @@ internal class ParametersTableModel(
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {
             val target = entry.request.target()
-            for (parameter in entry.parameters) {
+            for ((parameter, types) in entry.dataTypes) {
                 val row = rows.getOrPut(parameter) { Row(parameter) }
-                row.types += entry.types[parameter]
+                row.types += types
                 if (parameter.type.supportsReplacement) row.targets += target
             }
         }

@@ -8,11 +8,13 @@ import swurg.openapi.schema.forEachRequestProperty
 import swurg.openapi.schema.requestSchema
 import java.net.URLDecoder
 
-// Keep only the declared types with a preview. Wire values alone cannot distinguish "120" from 120.
-internal class ParameterTypes {
+// Wire values alone cannot distinguish a string such as "120" from an integer.
+internal class ParameterSchemaTypes(
+    private val components: Components?,
+) {
     private val declarations = mutableMapOf<Pair<String, String>, MutableSet<String>>()
 
-    operator fun get(parameter: RequestParameter): Set<String> {
+    fun resolve(parameter: RequestParameter): Set<String> {
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
         if (location != "query" && location != "cookie" && parameter.type != HttpParameterType.BODY) return emptySet()
@@ -25,10 +27,7 @@ internal class ParameterTypes {
         return declarations[location to decoded].orEmpty()
     }
 
-    fun add(
-        parameter: Parameter,
-        components: Components?,
-    ) {
+    fun add(parameter: Parameter) {
         val location = parameter.`in`
         val schema =
             parameter.schema ?: parameter.content
@@ -45,10 +44,7 @@ internal class ParameterTypes {
         }
     }
 
-    fun addBody(
-        schema: Schema<*>?,
-        components: Components?,
-    ) {
+    fun addBody(schema: Schema<*>?) {
         schema?.forEachRequestProperty(components) { name, field -> record("body", name, field) }
     }
 

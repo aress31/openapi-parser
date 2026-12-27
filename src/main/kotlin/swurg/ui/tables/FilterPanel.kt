@@ -64,7 +64,7 @@ internal class FilterPanel(
         add(filter)
         choices.values.forEach { add(it, FILTER_CONTROL) }
         add(hits, COUNTS)
-        filter.onTextChange { updateFilter() }
+        filter.onTextChange(::updateFilter)
         sorter.addRowSorterListener { updateCount() }
         sorter.model.onRowsChanged {
             val previous = selections()
@@ -79,9 +79,17 @@ internal class FilterPanel(
         add(button, "$FILTER_CONTROL, wmax 310")
     }
 
-    fun addCount(label: JLabel) {
+    fun addCount(
+        label: JLabel,
+        onChange: (filtered: Boolean) -> Unit,
+    ) {
         add(JSeparator(SwingConstants.VERTICAL), "$COUNTS, h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
         add(label, COUNTS)
+
+        fun refresh() = onChange(sorter.rowFilter != null)
+        sorter.model.addTableModelListener { refresh() }
+        sorter.addRowSorterListener { refresh() }
+        refresh()
     }
 
     fun restrictTo(matches: ((Int) -> Boolean)?) {
@@ -128,8 +136,7 @@ internal class FilterPanel(
         }
     }
 
-    private fun updateFilter() {
-        val regex = filter.text
+    private fun updateFilter(regex: String = filter.text) {
         var error: String? = null
         val textFilter: TableFilter? =
             try {

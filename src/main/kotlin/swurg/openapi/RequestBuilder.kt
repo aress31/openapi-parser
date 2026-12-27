@@ -79,7 +79,7 @@ private fun Operation.buildRequest(
     components: Components?,
 ): ParsedRequest {
     var target = base.rawPath.trimEnd('/') + path
-    val types = ParameterTypes()
+    val schemaTypes = ParameterSchemaTypes(components)
     val parameters = mutableListOf<RequestParameter>()
     val query = mutableListOf<Pair<String, String>>()
     val cookies = mutableListOf<HttpParameter>()
@@ -115,12 +115,12 @@ private fun Operation.buildRequest(
                 continue
             }
         }
-        types.add(parameter, components)
+        schemaTypes.add(parameter)
     }
 
     if (query.isNotEmpty()) target += "?${query.encodedString()}"
     val body = requestBody?.sampleContent(components)
-    types.addBody(body?.schema, components)
+    schemaTypes.addBody(body?.schema)
     val requestHeaders =
         buildList {
             add(HttpHeader.httpHeader(":scheme", base.scheme))
@@ -137,7 +137,7 @@ private fun Operation.buildRequest(
     val preview = body?.bytes?.let { populated.withBody(byteArray(*it)) } ?: populated
     val notes = Annotations.annotations(description.orEmpty())
     preview.parameters().mapTo(parameters, ::RequestParameter)
-    return ParsedRequest(preview, notes, parameters, types)
+    return ParsedRequest(preview, notes, parameters, schemaTypes)
 }
 
 // An operation overrides a path-level parameter with the same name and location.
