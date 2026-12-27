@@ -1,7 +1,4 @@
-package swurg.gui.views;
-
-import static burp.MyBurpExtension.COPYRIGHT;
-import static burp.MyBurpExtension.EXTENSION;
+package swurg.gui;
 
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.ui.editor.EditorOptions;
@@ -12,7 +9,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -26,17 +22,16 @@ import javax.swing.UIManager;
 import swurg.gui.components.HistoryFileChooser;
 import swurg.gui.components.StatusPanel;
 import swurg.gui.components.TextChangeListener;
-import swurg.gui.components.tables.TablePanel;
-import swurg.gui.components.tables.models.ParserTableModel;
-import swurg.workers.Worker;
+import swurg.gui.tables.ParserTableModel;
+import swurg.gui.tables.TablePanel;
+import swurg.parser.OpenApiDocumentLoader;
 
-public final class ParserPanel extends JPanel {
+final class ParserPanel extends JPanel {
     private static final String TOOLTIP_TEXT = "Load an OpenAPI document to see its metadata.";
 
     private final MontoyaApi montoyaApi;
     private final ParserTableModel parserTableModel;
-    private final ExecutorService loader = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().daemon().name(EXTENSION + " loader").factory());
+    private final ExecutorService loader;
 
     private final StatusPanel statusPanel = new StatusPanel();
     private final JLabel metadataLabel = new JLabel(UIManager.getIcon("OptionPane.informationIcon"));
@@ -45,11 +40,11 @@ public final class ParserPanel extends JPanel {
     // Clear log invalidates both queued loads and results waiting for Swing.
     private volatile long generation;
 
-    public ParserPanel(MontoyaApi montoyaApi, ParserTableModel parserTableModel) {
+    ParserPanel(MontoyaApi montoyaApi, ParserTableModel parserTableModel, ExecutorService loader) {
         super(new BorderLayout());
         this.montoyaApi = montoyaApi;
         this.parserTableModel = parserTableModel;
-        montoyaApi.extension().registerUnloadingHandler(loader::shutdownNow);
+        this.loader = loader;
         add(createResourcePanel(), BorderLayout.NORTH);
         add(createSplitPane(), BorderLayout.CENTER);
         add(statusPanel, BorderLayout.SOUTH);
@@ -58,7 +53,7 @@ public final class ParserPanel extends JPanel {
         });
     }
 
-    public void loadResources(List<String> resources) {
+    void loadResources(List<String> resources) {
         if (resources.isEmpty() || loader.isShutdown()) return;
         resourceTextField.setText(resources.getLast());
         long batch = generation;
@@ -66,19 +61,17 @@ public final class ParserPanel extends JPanel {
             for (String resource : resources) {
                 if (batch != generation || loader.isShutdown()) return;
                 try {
-                    var document = Worker.load(resource);
+                    var document = OpenApiDocumentLoader.load(resource);
                     publish(batch, () -> {
                         parserTableModel.addRows(document.entries());
                         metadataLabel.setToolTipText(document.metadata());
-                        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
+                        statusPanel.reset();
                     });
                 } catch (Exception exception) {
                     String message = "Unable to read the OpenAPI resource: " + resource;
                     publish(batch, () -> {
                         montoyaApi.logging().logToError(message, exception);
-                        statusPanel.updateStatus(
-                                message + ". Check the extension's error log for details.",
-                                UIManager.getColor("BurpPalette.red1"));
+                        statusPanel.showError(message + ". Check the extension's error log for details.");
                     });
                 }
             }
@@ -149,6 +142,6 @@ public final class ParserPanel extends JPanel {
         generation++;
         parserTableModel.clear();
         metadataLabel.setToolTipText(TOOLTIP_TEXT);
-        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
+        statusPanel.reset();
     }
 }

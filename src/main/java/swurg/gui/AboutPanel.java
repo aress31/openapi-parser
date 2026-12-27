@@ -1,9 +1,8 @@
-package swurg.gui.views;
+package swurg.gui;
 
-import static burp.MyBurpExtension.EXTENSION;
-import static burp.MyBurpExtension.VERSION;
+import static swurg.ExtensionInfo.NAME;
+import static swurg.ExtensionInfo.VERSION;
 
-import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.logging.Logging;
 import com.github.weisj.jsvg.SVGDocument;
 import com.github.weisj.jsvg.parser.SVGLoader;
@@ -25,19 +24,18 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.border.EmptyBorder;
 import swurg.gui.components.StatusPanel;
-import swurg.utilities.HtmlResourceLoader;
 
-public final class AboutPanel extends JPanel {
+final class AboutPanel extends JPanel {
     private static final int INSET = 16;
 
     private final Logging logging;
 
-    public AboutPanel(MontoyaApi montoyaApi) {
+    AboutPanel(Logging logging) {
         super(new BorderLayout(0, INSET));
-        logging = montoyaApi.logging();
+        this.logging = logging;
         setBorder(new EmptyBorder(INSET, INSET, 0, INSET));
 
-        JScrollPane content = new JScrollPane(HtmlResourceLoader.createEditorPane("about.html", VERSION, EXTENSION));
+        JScrollPane content = new JScrollPane(HtmlResourceLoader.createEditorPane("about.html", VERSION, NAME));
         content.setBorder(null);
 
         JPanel links = new JPanel(new GridLayout(2, 2, 8, 8));

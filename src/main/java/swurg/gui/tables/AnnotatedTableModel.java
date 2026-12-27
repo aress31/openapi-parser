@@ -1,21 +1,18 @@
-package swurg.gui.components.tables.models;
+package swurg.gui.tables;
 
 import burp.api.montoya.core.HighlightColor;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;
+import lombok.AccessLevel;
 import lombok.Getter;
 
-public abstract class AnnotatedTableModel extends AbstractTableModel {
-    @Getter
+abstract class AnnotatedTableModel extends AbstractTableModel {
+    @Getter(AccessLevel.PACKAGE)
     private final List<String> columnDescriptions;
 
     AnnotatedTableModel(String... columns) {
         columnDescriptions = List.of(columns);
     }
-
-    public abstract HighlightColor highlightAt(int row);
-
-    public abstract void setHighlight(int row, HighlightColor color);
 
     @Override
     public int getColumnCount() {
@@ -34,4 +31,8 @@ public abstract class AnnotatedTableModel extends AbstractTableModel {
     public Class<?> getColumnClass(int column) {
         return column == 0 ? Integer.class : String.class;
     }
+
+    abstract HighlightColor highlightAt(int row);
+
+    abstract void setHighlight(int row, HighlightColor color);
 }

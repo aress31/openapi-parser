@@ -1,4 +1,4 @@
-package swurg.gui.components;
+package swurg.gui.tables;
 
 import java.awt.BorderLayout;
 import java.util.regex.PatternSyntaxException;
@@ -8,13 +8,14 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.RowFilter;
 import javax.swing.table.TableRowSorter;
+import swurg.gui.components.TextChangeListener;
 
-public final class FilterPanel extends JPanel {
+final class FilterPanel extends JPanel {
     private final TableRowSorter<?> sorter;
     private final JTextField filter = new JTextField(32);
     private final JLabel hits = new JLabel();
 
-    public FilterPanel(TableRowSorter<?> sorter) {
+    FilterPanel(TableRowSorter<?> sorter) {
         super(new BorderLayout(6, 0));
         setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
         this.sorter = sorter;

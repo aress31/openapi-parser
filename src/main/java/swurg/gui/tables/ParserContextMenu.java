@@ -1,4 +1,4 @@
-package swurg.gui.components.menus;
+package swurg.gui.tables;
 
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.http.message.HttpRequestResponse;
@@ -13,18 +13,17 @@ import java.util.stream.IntStream;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JTable;
-import swurg.gui.components.tables.models.ParserTableModel;
 
-public final class ParserContextMenu extends JPopupMenu {
+final class ParserContextMenu extends JPopupMenu {
     private final MontoyaApi montoyaApi;
     private final JTable table;
     private final ParserTableModel model;
     private final Runnable clearLog;
 
-    public ParserContextMenu(MontoyaApi montoyaApi, JTable table, Runnable clearLog) {
+    ParserContextMenu(MontoyaApi montoyaApi, JTable table, ParserTableModel model, Runnable clearLog) {
         this.montoyaApi = montoyaApi;
         this.table = table;
-        this.model = (ParserTableModel) table.getModel();
+        this.model = model;
         this.clearLog = clearLog;
 
         initComponents();

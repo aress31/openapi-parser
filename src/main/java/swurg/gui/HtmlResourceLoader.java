@@ -1,4 +1,4 @@
-package swurg.utilities;
+package swurg.gui;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -6,8 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 import javax.swing.JEditorPane;
 
-public final class HtmlResourceLoader {
-    public static JEditorPane createEditorPane(String resourceName, Object... values) {
+final class HtmlResourceLoader {
+    static JEditorPane createEditorPane(String resourceName, Object... values) {
         try (var stream = HtmlResourceLoader.class.getResourceAsStream("/" + resourceName)) {
             if (stream == null) throw new IllegalStateException("Missing resource: " + resourceName);
             String html = new String(stream.readAllBytes(), StandardCharsets.UTF_8);

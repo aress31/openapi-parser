@@ -1,4 +1,4 @@
-package swurg.gui.components.tables;
+package swurg.gui.tables;
 
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.core.HighlightColor;
@@ -28,11 +28,6 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
-import swurg.gui.components.FilterPanel;
-import swurg.gui.components.menus.ParserContextMenu;
-import swurg.gui.components.tables.models.AnnotatedTableModel;
-import swurg.gui.components.tables.models.ParametersTableModel;
-import swurg.gui.components.tables.models.ParserTableModel;
 
 public final class TablePanel extends JPanel {
     private final AnnotatedTableModel model;
@@ -48,7 +43,7 @@ public final class TablePanel extends JPanel {
             int row = table.getSelectedRow();
             viewer.setRequest(row < 0 ? null : model.requestAt(table.convertRowIndexToModel(row)));
         });
-        panel.installContextMenu(new ParserContextMenu(montoyaApi, table, clearLog));
+        panel.installContextMenu(new ParserContextMenu(montoyaApi, table, model, clearLog));
         return panel;
     }
 

@@ -1,4 +1,4 @@
-package swurg.gui.components.tables.models;
+package swurg.gui.tables;
 
 import burp.api.montoya.core.Annotations;
 import burp.api.montoya.core.HighlightColor;
@@ -22,10 +22,6 @@ public final class ParserTableModel extends AnnotatedTableModel {
         return List.copyOf(entries);
     }
 
-    public HttpRequest requestAt(int row) {
-        return entries.get(row).request();
-    }
-
     public void addRows(List<HttpRequestResponse> rows) {
         if (rows.isEmpty()) return;
         int first = entries.size();
@@ -33,29 +29,11 @@ public final class ParserTableModel extends AnnotatedTableModel {
         fireTableRowsInserted(first, entries.size() - 1);
     }
 
-    public void removeRows(int[] modelRows) {
-        if (modelRows.length == 0) return;
-        Arrays.sort(modelRows);
-        for (int i = modelRows.length - 1; i >= 0; i--) entries.remove(modelRows[i]);
-        // A selection can span non-contiguous model rows after sorting or filtering.
-        fireTableDataChanged();
-    }
-
     public void clear() {
         if (entries.isEmpty()) return;
         int last = entries.size() - 1;
         entries.clear();
         fireTableRowsDeleted(0, last);
-    }
-
-    @Override
-    public HighlightColor highlightAt(int row) {
-        return entries.get(row).annotations().highlightColor();
-    }
-
-    @Override
-    public void setHighlight(int row, HighlightColor color) {
-        entries.get(row).annotations().setHighlightColor(color);
     }
 
     @Override
@@ -84,5 +62,27 @@ public final class ParserTableModel extends AnnotatedTableModel {
             }
             default -> throw new IllegalArgumentException("Invalid column index");
         };
+    }
+
+    HttpRequest requestAt(int row) {
+        return entries.get(row).request();
+    }
+
+    void removeRows(int[] modelRows) {
+        if (modelRows.length == 0) return;
+        Arrays.sort(modelRows);
+        for (int i = modelRows.length - 1; i >= 0; i--) entries.remove(modelRows[i]);
+        // A selection can span non-contiguous model rows after sorting or filtering.
+        fireTableDataChanged();
+    }
+
+    @Override
+    HighlightColor highlightAt(int row) {
+        return entries.get(row).annotations().highlightColor();
+    }
+
+    @Override
+    void setHighlight(int row, HighlightColor color) {
+        entries.get(row).annotations().setHighlightColor(color);
     }
 }

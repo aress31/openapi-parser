@@ -1,6 +1,6 @@
 package burp;
 
-import static burp.MyBurpExtension.EXTENSION;
+import static swurg.ExtensionInfo.NAME;
 
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
@@ -12,7 +12,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class MyContextMenuItemsProvider implements ContextMenuItemsProvider {
+final class SendToParserMenuProvider implements ContextMenuItemsProvider {
     private final Consumer<List<String>> resourceLoader;
 
     @Override
@@ -20,7 +20,7 @@ final class MyContextMenuItemsProvider implements ContextMenuItemsProvider {
         var selection = event.selectedRequestResponses();
         if (selection.isEmpty()) return List.of();
 
-        JMenuItem item = new JMenuItem("Send to " + EXTENSION);
+        JMenuItem item = new JMenuItem("Send to " + NAME);
         item.addActionListener(e -> resourceLoader.accept(
                 selection.stream().map(message -> message.request().url()).toList()));
         return List.of(item);

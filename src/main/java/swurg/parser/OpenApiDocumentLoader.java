@@ -1,4 +1,4 @@
-package swurg.workers;
+package swurg.parser;
 
 import burp.api.montoya.core.Annotations;
 import burp.api.montoya.http.HttpService;
@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-public final class Worker {
+public final class OpenApiDocumentLoader {
     private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9a-z-]+");
     // OpenAPI reserves the first three. Burp manages message framing and the host.
     private static final Set<String> RESERVED_HEADERS = Set.of(
@@ -55,7 +55,7 @@ public final class Worker {
         return new ParsedDocument(parseMetadata(document), buildRequests(document));
     }
 
-    private Worker() {}
+    private OpenApiDocumentLoader() {}
 
     private static String parseMetadata(OpenAPI api) {
         List<String> metadata = new ArrayList<>();
