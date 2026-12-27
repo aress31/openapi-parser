@@ -1,6 +1,8 @@
 package swurg.parser.document
 
+import burp.api.montoya.logging.Logging
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,17 +17,25 @@ import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import swurg.EXTENSION_NAME
+import swurg.logFailure
+import swurg.openapi.DocumentLoadException
 import swurg.openapi.ParsedDocument
 import swurg.openapi.loadDocument
 import swurg.openapi.loadExample
+import swurg.reportBackgroundFailure
 
 internal class DocumentLoader(
     lifetime: Job,
+    private val logging: Logging,
     private val onLoaded: (ParsedDocument) -> Unit,
-    private val onFailure: (String, Exception) -> Unit,
+    private val onFailure: (String) -> Unit,
 ) {
     private val imports = SupervisorJob(lifetime)
-    private val scope = CoroutineScope(imports + Dispatchers.Swing.immediate + CoroutineName("$EXTENSION_NAME loader"))
+    private val errors =
+        CoroutineExceptionHandler { _, cause ->
+            logging.reportBackgroundFailure("Document import stopped unexpectedly.", cause)
+        }
+    private val scope = CoroutineScope(imports + Dispatchers.Swing.immediate + CoroutineName("$EXTENSION_NAME loader") + errors)
     private val loadOrder = Mutex()
 
     fun loadResources(
@@ -35,35 +45,52 @@ internal class DocumentLoader(
         if (resources.isEmpty()) return
         scope.launch {
             onQueued(resources.last())
-            // Keep each batch together, including imports submitted from the Burp menu.
-            loadOrder.withLock {
-                for (resource in resources) load(resource) { loadDocument(resource) }
-            }
+            loadOrder.withLock { loadBatch(resources.size) { loadDocument(resources[it]) } }
         }
     }
 
     fun loadSample() {
         scope.launch {
-            loadOrder.withLock { load("the bundled example", ::loadExample) }
+            loadOrder.withLock { loadBatch(1) { loadExample() } }
         }
     }
 
     fun cancelPending() = imports.cancelChildren()
 
-    private suspend fun load(
-        resource: String,
-        read: () -> ParsedDocument,
+    private suspend fun loadBatch(
+        count: Int,
+        read: (Int) -> ParsedDocument,
     ) {
-        val document =
-            try {
-                runInterruptible(Dispatchers.IO, read)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                onFailure(resource, e)
-                return
+        var failed = 0
+        var requests = 0
+        var reason = ""
+        repeat(count) { index ->
+            val label = "Document ${index + 1} of $count"
+            val document =
+                try {
+                    runInterruptible(Dispatchers.IO) { read(index) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    failed++
+                    if (e is DocumentLoadException) {
+                        reason = e.reason
+                        logging.logToError("$label: $reason")
+                    } else {
+                        reason = "Could not generate requests. See the extension's Errors tab for details."
+                        logging.logFailure("$label: Could not generate requests.", e)
+                    }
+                    return@repeat
+                }
+            onLoaded(document)
+            requests += document.entries.size
+            if (document.warningCount > 0) {
+                logging.logToOutput("$label: Swagger Parser reported ${document.warningCount} validation messages.")
             }
-        onLoaded(document)
+        }
+        logging.logToOutput("Import finished. Documents loaded: ${count - failed}/$count. Requests generated: $requests.")
+        if (failed == 0) return
+        onFailure(if (count == 1) reason else "Could not load $failed of $count documents. See the extension's Errors tab for details.")
     }
 }

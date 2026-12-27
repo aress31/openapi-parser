@@ -13,7 +13,7 @@ internal fun parserTable(
     clearLog: () -> Unit,
 ): TablePanel<ParserTableModel> {
     val panel =
-        TablePanel(model, api.userInterface().swingUtils(), "operation", "Method") {
+        TablePanel(model, api.userInterface().swingUtils(), api.logging(), "operation", "Method") {
             ParserContextMenu(api, it, clearLog)
         }
     val table = panel.table

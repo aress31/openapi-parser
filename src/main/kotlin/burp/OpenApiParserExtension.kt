@@ -6,6 +6,7 @@ import burp.api.montoya.core.Registration
 import burp.api.montoya.core.Version
 import kotlinx.coroutines.Job
 import swurg.EXTENSION_NAME
+import swurg.EXTENSION_VERSION
 import swurg.MINIMUM_BURP_BUILD
 import swurg.MINIMUM_BURP_VERSION
 import swurg.parameters.ParameterReplacementHandler
@@ -17,8 +18,6 @@ class OpenApiParserExtension : BurpExtension {
     override fun initialize(api: MontoyaApi) {
         val extension = api.extension()
         extension.setName(EXTENSION_NAME)
-        checkBurpVersion(api.burpSuite().version())
-
         val logging = api.logging()
         val lifetime = Job()
         val registrations = ArrayDeque<Registration>()
@@ -36,20 +35,19 @@ class OpenApiParserExtension : BurpExtension {
         }
 
         try {
+            checkBurpVersion(api.burpSuite().version())
             registrations += extension.registerUnloadingHandler(::unload)
             val replacements = ParameterReplacements()
             val ui = api.userInterface()
             val tabs = ExtensionTabs(api, lifetime, replacements)
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
-            logging.logToOutput("'$EXTENSION_NAME' tab initialised")
-
             registrations += ui.registerContextMenuItemsProvider(SendToParserMenuProvider(tabs::loadResources))
-            logging.logToOutput("'Send to $EXTENSION_NAME' option added to the context menu")
-
-            registrations += api.http().registerHttpHandler(ParameterReplacementHandler(replacements))
-            logging.logToOutput("HTTP handler registered")
+            registrations += api.http().registerHttpHandler(ParameterReplacementHandler(replacements, logging))
+            logging.logToOutput("$EXTENSION_NAME $EXTENSION_VERSION loaded.")
         } catch (failure: Throwable) {
             unload()
+            // Burp records the rethrown exception in the extension's Errors tab.
+            logging.raiseErrorEvent("$EXTENSION_NAME could not start. See the extension's Errors tab.")
             throw failure
         }
     }

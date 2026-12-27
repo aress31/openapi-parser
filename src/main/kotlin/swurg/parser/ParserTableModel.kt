@@ -47,7 +47,6 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
     fun entryAt(row: Int) = rows[row].entry
 
     fun addDocument(document: ParsedDocument) {
-        if (document.entries.isEmpty()) return
         val first = rows.size
         document.entries.mapTo(rows) { Operation(it, document.info) }
         fireTableRowsInserted(first, rows.lastIndex)

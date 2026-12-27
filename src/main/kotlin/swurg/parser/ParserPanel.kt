@@ -10,13 +10,12 @@ import swurg.parser.document.DocumentBar
 import swurg.parser.document.DocumentLoader
 import swurg.ui.components.EmptyState
 import swurg.ui.components.confirmClear
+import swurg.ui.components.showError
 import swurg.ui.tables.withEmptyState
 import swurg.ui.theme.Styles
-import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import javax.swing.JButton
-import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSplitPane
 
@@ -27,25 +26,17 @@ internal class ParserPanel(
     onRequestsChanged: (List<ParsedRequest>) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParserTableModel()
-    private val logging = api.logging()
-    private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
-
-    private val errorLabel =
-        JLabel("", JLabel.CENTER).styled(Styles.ERROR).apply {
-            putClientProperty("html.disable", true)
-            isVisible = false
+    private val loader =
+        DocumentLoader(lifetime, api.logging(), ::showDocument) { message ->
+            showError("Document import failed", message)
         }
-    private val documentBar =
-        DocumentBar(api.persistence().preferences(), ::clearLog, onDismiss = { errorLabel.isVisible = false }) {
-            loadResources(listOf(it))
-        }
+    private val documentBar = DocumentBar(api.persistence().preferences(), ::clearLog) { loadResources(listOf(it)) }
     private val operations = parserTable(api, tableModel, ::clearLog)
     private val preview = RequestPreview(api.userInterface(), showParameters)
 
     init {
         add(documentBar, BorderLayout.NORTH)
         add(splitPane().withEmptyState(tableModel, emptyState()))
-        add(errorLabel, BorderLayout.SOUTH)
         operations.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
         tableModel.onRowsChanged {
             documentBar.updateSummary(tableModel.documents, tableModel.servers)
@@ -54,30 +45,13 @@ internal class ParserPanel(
     }
 
     fun loadResources(resources: List<String>) {
-        loader.loadResources(resources) {
-            errorLabel.isVisible = false
-            documentBar.resource = it
-        }
+        loader.loadResources(resources) { documentBar.resource = it }
     }
 
     private fun showDocument(document: ParsedDocument) {
         tableModel.addDocument(document)
         with(operations.table) {
             if (selectedRow == -1 && rowCount > 0) setRowSelectionInterval(0, 0)
-        }
-        errorLabel.isVisible = false
-    }
-
-    private fun showLoadFailure(
-        resource: String,
-        cause: Exception,
-    ) {
-        val message = "Unable to read the OpenAPI resource: $resource"
-        logging.logToError(message, cause)
-        documentBar.showInput()
-        with(errorLabel) {
-            text = "$message. Check the extension's error log for details."
-            isVisible = true
         }
     }
 
@@ -86,7 +60,6 @@ internal class ParserPanel(
 
         loader.cancelPending()
         tableModel.clear()
-        errorLabel.isVisible = false
     }
 
     private fun splitPane(): JSplitPane {

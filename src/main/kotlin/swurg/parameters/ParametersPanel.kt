@@ -1,5 +1,6 @@
 package swurg.parameters
 
+import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.FlatIconColors
 import org.kordamp.ikonli.feather.Feather
@@ -28,6 +29,7 @@ private const val NO_PARAMETERS = "The loaded requests have no parameters."
 
 internal class ParametersPanel(
     swingUtils: SwingUtils,
+    logging: Logging,
     replacements: ParameterReplacements,
     showParser: () -> Unit,
 ) : JPanel(BorderLayout()) {
@@ -36,6 +38,7 @@ internal class ParametersPanel(
         TablePanel(
             tableModel,
             swingUtils,
+            logging,
             "parameter",
             ParameterColumn.LOCATION.title,
             ParameterColumn.TYPE.title,

@@ -10,13 +10,13 @@ import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
 import swurg.ui.components.SvgImage
+import swurg.ui.components.runAction
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Desktop
-import java.io.IOException
 import java.net.URI
 import java.time.Year
 import javax.swing.JButton
@@ -134,11 +134,8 @@ internal class AboutPanel(
         cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         toolTipText = url
         addActionListener {
-            try {
+            runAction(logging, "Could not open the browser", "Open this address in your browser:\n$url") {
                 Desktop.getDesktop().browse(URI.create(url))
-            } catch (e: Exception) {
-                if (e !is IOException && e !is UnsupportedOperationException && e !is SecurityException) throw e
-                logging.logToError("Could not open $url", e)
             }
         }
     }

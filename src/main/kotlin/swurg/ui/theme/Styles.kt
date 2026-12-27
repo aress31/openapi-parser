@@ -37,7 +37,6 @@ internal object Styles {
     const val FIELD = "arc: 10; margin: 5,8,5,8; iconTextGap: 6"
     const val FIELD_ACTION = "font: bold; toolbar.margin: 2,9,2,9"
     const val BUTTON = "arc: 10; margin: 5,12,5,12"
-    const val ERROR = "foreground: \$Component.error.focusedBorderColor; border: 5,8,5,8"
     const val FIELD_ERROR = "font: bold; border: 0,4,0,6"
 
     const val TABLE = "rowHeight: 30; $CELL_MARGINS; showHorizontalLines: false; showVerticalLines: false; $SELECTION"

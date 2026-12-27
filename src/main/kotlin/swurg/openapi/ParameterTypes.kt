@@ -16,7 +16,12 @@ internal class ParameterTypes {
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
         if (location != "query" && location != "cookie" && parameter.type != HttpParameterType.BODY) return emptySet()
-        val decoded = runCatching { URLDecoder.decode(name, Charsets.UTF_8) }.getOrNull() ?: return emptySet()
+        val decoded =
+            try {
+                URLDecoder.decode(name, Charsets.UTF_8)
+            } catch (_: IllegalArgumentException) {
+                return emptySet()
+            }
         return declarations[location to decoded].orEmpty()
     }
 

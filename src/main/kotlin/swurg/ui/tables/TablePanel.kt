@@ -1,5 +1,6 @@
 package swurg.ui.tables
 
+import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import swurg.ui.components.EmptyState
 import swurg.ui.theme.Styles
@@ -14,6 +15,7 @@ import javax.swing.JScrollPane
 internal class TablePanel<M : AnnotatedTableModel>(
     tableModel: M,
     swingUtils: SwingUtils,
+    logging: Logging,
     rowName: String,
     vararg filterColumns: String,
     contextMenu: (AnnotatedTable<M>) -> JPopupMenu = { JPopupMenu() },
@@ -22,7 +24,7 @@ internal class TablePanel<M : AnnotatedTableModel>(
     val filters = FilterPanel(table, rowName, filterColumns)
 
     init {
-        table.componentPopupMenu = contextMenu(table).withTableActions(table)
+        table.componentPopupMenu = contextMenu(table).withTableActions(table, logging)
         add(filters, BorderLayout.NORTH)
         add(JScrollPane(table).styled(Styles.SCROLL))
     }

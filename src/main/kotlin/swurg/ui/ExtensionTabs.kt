@@ -27,7 +27,7 @@ internal class ExtensionTabs(
     private val parser: ParserPanel
 
     init {
-        val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements, ::showParser)
+        val parameters = ParametersPanel(api.userInterface().swingUtils(), api.logging(), replacements, ::showParser)
         parser =
             ParserPanel(
                 api,

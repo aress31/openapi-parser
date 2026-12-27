@@ -45,6 +45,8 @@ In Burp, go to **Extensions → Installed → Add extension**, select **Java** a
 
 ## Support
 
+In Burp, open **Extensions → Installed → OpenAPI Parser**. Check **Output** for import summaries and **Errors** for diagnostics. If automatic replacement fails, the request goes through unchanged and Burp records the failure in the **Event log**.
+
 [Ask a question](https://github.com/aress31/openapi-parser/discussions/categories/q-a) · [Report a bug](https://github.com/aress31/openapi-parser/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/aress31/openapi-parser/issues/new?template=feature_request.yml) · [Report a vulnerability privately](https://github.com/aress31/openapi-parser/security/advisories/new)
 
 ---

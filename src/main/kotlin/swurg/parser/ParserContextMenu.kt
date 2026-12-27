@@ -8,6 +8,7 @@ import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.runAction
 import swurg.ui.tables.AnnotatedTable
 import swurg.ui.tables.item
 import java.awt.Toolkit
@@ -20,9 +21,12 @@ internal class ParserContextMenu(
     clearLog: () -> Unit,
 ) : JPopupMenu() {
     private val tableModel = table.tableModel
+    private val logging = api.logging()
     private val copyUrl =
         item("Copy URL", Feather.COPY) {
-            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+            table.runAction(logging, "Could not copy the URL", "Check that your clipboard is available and try again.") {
+                Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+            }
         }.apply { putClientProperty("html.disable", true) }
 
     init {
@@ -72,7 +76,9 @@ internal class ParserContextMenu(
         action: (HttpRequest) -> Unit,
     ) {
         item(label, glyph) {
-            for (row in table.selectedModelRows) action(tableModel.requestAt(row))
+            table.runAction(logging, "$label failed", "Some requests may already have been processed. Check Burp before retrying.") {
+                for (row in table.selectedModelRows) action(tableModel.requestAt(row))
+            }
         }
     }
 }

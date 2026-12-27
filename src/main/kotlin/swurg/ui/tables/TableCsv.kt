@@ -8,18 +8,13 @@ import com.formdev.flatlaf.util.SystemFileChooser.FileNameExtensionFilter
 import com.formdev.flatlaf.util.SystemFileChooser.WINDOWS_DEFAULT_EXTENSION
 import org.apache.commons.csv.CSVFormat
 import java.io.File
-import java.io.IOException
 import javax.swing.JOptionPane
 
 internal fun AnnotatedTable<*>.exportCsv() {
     val chooser = csvChooser()
     if (chooser.showSaveDialog(this) != APPROVE_OPTION) return
 
-    try {
-        tableModel.writeCsv(chooser.selectedFile.csvFile, selectedModelRows)
-    } catch (e: IOException) {
-        JOptionPane.showMessageDialog(this, e.message, "CSV export failed", JOptionPane.ERROR_MESSAGE)
-    }
+    tableModel.writeCsv(chooser.selectedFile.csvFile, selectedModelRows)
 }
 
 private fun csvChooser() =

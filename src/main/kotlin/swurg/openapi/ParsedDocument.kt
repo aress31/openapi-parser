@@ -9,7 +9,12 @@ import io.swagger.v3.parser.core.models.SwaggerParseResult
 internal data class ParsedDocument(
     val info: DocumentInfo,
     val entries: List<ParsedRequest>,
+    val warningCount: Int,
 )
+
+internal class DocumentLoadException(
+    val reason: String,
+) : Exception(reason)
 
 internal class ParsedRequest(
     val request: HttpRequest,
@@ -32,11 +37,22 @@ internal fun loadExample(): ParsedDocument {
 }
 
 private fun SwaggerParseResult.parse(): ParsedDocument {
-    val document = requireNotNull(openAPI) { messages.orEmpty().joinToString(System.lineSeparator()) }
+    val document =
+        openAPI ?: throw DocumentLoadException(
+            if (messages.orEmpty().any { it.startsWith("unable to read location", ignoreCase = true) }) {
+                "Could not read the document. Check the file path or URL and your access permissions."
+            } else {
+                "Check that the JSON or YAML is valid and uses Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1."
+            },
+        )
+    val entries = document.buildRequests()
+    if (entries.isEmpty()) {
+        throw DocumentLoadException("No operations found. Check that the document defines HTTP methods under paths.")
+    }
     val title = document.info?.title?.takeIf(String::isNotBlank) ?: "API document"
     val version = document.info?.version?.takeIf(String::isNotBlank)
     val info = DocumentInfo(title, version, document.metadata)
-    return ParsedDocument(info, document.buildRequests())
+    return ParsedDocument(info, entries, messages.orEmpty().size)
 }
 
 private val OpenAPI.metadata: String

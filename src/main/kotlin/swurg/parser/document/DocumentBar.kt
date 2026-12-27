@@ -14,22 +14,10 @@ import javax.swing.JPanel
 internal class DocumentBar(
     preferences: Preferences,
     onClear: () -> Unit,
-    onDismiss: () -> Unit,
     onLoad: (String) -> Unit,
 ) : JPanel(CardLayout()) {
     private val cards get() = layout as CardLayout
-    private val input =
-        DocumentInput(
-            preferences,
-            onOpen = { resource ->
-                showSummary()
-                onLoad(resource)
-            },
-            onCancel = {
-                onDismiss()
-                showSummary()
-            },
-        )
+    private val input = DocumentInput(preferences, onOpen = onLoad, onCancel = ::showSummary)
     private val summary = TableToolbar("API document", Feather.FILE_TEXT)
     private val version = JLabel().styled(Styles.VERSION).apply { putClientProperty("html.disable", true) }
     private val server = JLabel().styled(Styles.MUTED).apply { putClientProperty("html.disable", true) }
@@ -54,8 +42,6 @@ internal class DocumentBar(
         add(summary, "summary")
     }
 
-    fun showInput() = cards.show(this, "input")
-
     fun updateSummary(
         documents: Set<DocumentInfo>,
         servers: Set<String>,
@@ -72,6 +58,8 @@ internal class DocumentBar(
         server.toolTipText = servers.joinToString()
         showSummary()
     }
+
+    private fun showInput() = cards.show(this, "input")
 
     private fun showSummary() {
         if (input.canCancel) cards.show(this, "summary")
