@@ -50,6 +50,8 @@ internal class DocumentLoader(
         }
     }
 
+    fun cancelPending() = imports.cancelChildren()
+
     private suspend fun load(
         resource: String,
         read: () -> ParsedDocument,
@@ -66,6 +68,4 @@ internal class DocumentLoader(
             }
         onLoaded(document)
     }
-
-    fun cancelPending() = imports.cancelChildren()
 }

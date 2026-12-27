@@ -1,6 +1,7 @@
 package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
+import javax.swing.event.TableModelEvent
 import javax.swing.table.AbstractTableModel
 
 internal abstract class AnnotatedTableModel(
@@ -21,4 +22,10 @@ internal abstract class AnnotatedTableModel(
         row: Int,
         color: HighlightColor,
     )
+
+    fun onRowsChanged(listener: () -> Unit) {
+        addTableModelListener { event ->
+            if (event.column == TableModelEvent.ALL_COLUMNS) listener()
+        }
+    }
 }

@@ -22,18 +22,13 @@ internal class ParametersPanel(
     swingUtils: SwingUtils,
     liveReplacements: ParameterReplacements,
 ) : JPanel(BorderLayout()) {
-    private val model = ParametersTableModel(liveReplacements)
-    private val table = TablePanel(model, swingUtils)
-    private val scope = ParameterScopeBar(model)
+    private val tableModel = ParametersTableModel(liveReplacements)
+    private val table = TablePanel(tableModel, swingUtils)
     private val emptyState = EmptyState("/images/empty-parameters.svg", "No parameters", NO_DOCUMENT)
 
     init {
-        val content =
-            JPanel(BorderLayout()).apply {
-                add(scope, BorderLayout.NORTH)
-                add(splitPane())
-            }
-        add(content.withEmptyState(model, emptyState))
+        add(ParameterScopeBar(tableModel), BorderLayout.NORTH)
+        add(splitPane().withEmptyState(tableModel, emptyState))
     }
 
     fun updateRequests(
@@ -42,8 +37,7 @@ internal class ParametersPanel(
     ) {
         table.cancelEditing()
         emptyState.message = if (source == null) NO_DOCUMENT else NO_PARAMETERS
-        model.updateParameters(requests.distinctParameters(), source)
-        scope.refresh()
+        tableModel.updateParameters(requests.distinctParameters(), source)
     }
 
     private fun splitPane(): JSplitPane {

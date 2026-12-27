@@ -22,13 +22,13 @@ private val tools =
     )
 
 internal class ParameterScopeBar(
-    private val parameters: ParametersTableModel,
+    private val tableModel: ParametersTableModel,
 ) : JScrollPane(VERTICAL_SCROLLBAR_NEVER, HORIZONTAL_SCROLLBAR_AS_NEEDED) {
     private val checkBoxes =
         tools.associateWith { tool ->
             JCheckBox(tool.toolName()).styled(Styles.CHECKBOX).apply {
                 // Programmatic selection changes must not update the other document's scope.
-                addActionListener { with(parameters.replacements) { tool.isInScope = isSelected } }
+                addActionListener { with(tableModel.replacements) { tool.isInScope = isSelected } }
             }
         }
 
@@ -38,6 +38,9 @@ internal class ParameterScopeBar(
         scope.add(JLabel("Match/Replace Scope").styled(Styles.SCOPE))
         checkBoxes.values.forEach { scope.add(it) }
         setViewportView(scope)
+
+        tableModel.onRowsChanged(::refresh)
+        refresh()
     }
 
     override fun getPreferredSize(): Dimension =
@@ -45,8 +48,9 @@ internal class ParameterScopeBar(
             if (width > (parent?.width ?: 0)) height += horizontalScrollBar.preferredSize.height
         }
 
-    fun refresh() {
-        with(parameters.replacements) {
+    private fun refresh() {
+        isVisible = tableModel.rowCount > 0
+        with(tableModel.replacements) {
             for ((tool, checkBox) in checkBoxes) checkBox.isSelected = tool.isInScope
         }
     }

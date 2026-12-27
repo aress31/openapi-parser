@@ -25,8 +25,8 @@ internal class ParserPanel(
     lifetime: Job,
     onRequestsChanged: (List<HttpRequestResponse>, DocumentSource?) -> Unit,
 ) : JPanel(BorderLayout()) {
-    private val parserModel = ParserTableModel()
-    private val log = api.logging()
+    private val tableModel = ParserTableModel()
+    private val logging = api.logging()
     private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
 
     private val documentBar = DocumentBar(api.persistence().preferences()) { loadResources(listOf(it)) }
@@ -38,9 +38,9 @@ internal class ParserPanel(
 
     init {
         add(documentBar, BorderLayout.NORTH)
-        add(splitPane(api).withEmptyState(parserModel, emptyState()))
+        add(splitPane(api).withEmptyState(tableModel, emptyState()))
         add(errorLabel, BorderLayout.SOUTH)
-        parserModel.onRequestsChanged { requests, source ->
+        tableModel.onRequestsChanged { requests, source ->
             if (requests.isEmpty()) documentBar.metadata = null
             onRequestsChanged(requests, source)
         }
@@ -51,7 +51,7 @@ internal class ParserPanel(
     }
 
     private fun showDocument(document: ParsedDocument) {
-        parserModel.addDocument(document)
+        tableModel.addDocument(document)
         documentBar.metadata = document.metadata
         errorLabel.isVisible = false
     }
@@ -61,11 +61,29 @@ internal class ParserPanel(
         cause: Exception,
     ) {
         val message = "Unable to read the OpenAPI resource: $resource"
-        log.logToError(message, cause)
+        logging.logToError(message, cause)
         with(errorLabel) {
             text = "$message. Check the extension's error log for details."
             isVisible = true
         }
+    }
+
+    private fun clearLog() {
+        loader.cancelPending()
+        tableModel.clear()
+        errorLabel.isVisible = false
+    }
+
+    private fun splitPane(api: MontoyaApi): JSplitPane {
+        val ui = api.userInterface()
+        val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
+        val table = TablePanel(tableModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
+        table.onSelectionChanged { row -> viewer.setRequest(row?.let(tableModel::requestAt)) }
+        val tabs = JTabbedPane().styled(Styles.REQUEST_TABS).apply { addTab("Request", viewer.uiComponent()) }
+        // Let resizeWeight control the initial split too.
+        table.preferredSize = table.minimumSize
+        tabs.preferredSize = tabs.minimumSize
+        return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).styled(Styles.SPLIT).apply { resizeWeight = 0.6 }
     }
 
     private fun emptyState(): EmptyState {
@@ -73,7 +91,7 @@ internal class ParserPanel(
             JButton("Try a sample").apply {
                 icon = themedIcon(Feather.FILE_TEXT)
                 toolTipText = "Open a bundled example with isolated parameter edits"
-                addActionListener { loader.loadExampleIf { parserModel.rowCount == 0 } }
+                addActionListener { loader.loadExampleIf { tableModel.rowCount == 0 } }
             }
         return EmptyState(
             "/images/empty-parser.svg",
@@ -82,23 +100,5 @@ internal class ParserPanel(
             sample,
             "Swagger 2.0   ·   OpenAPI 3.0.x   ·   OpenAPI 3.1.x",
         )
-    }
-
-    private fun splitPane(api: MontoyaApi): JSplitPane {
-        val ui = api.userInterface()
-        val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
-        val table = TablePanel(parserModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
-        table.onSelectionChanged { row -> viewer.setRequest(row?.let(parserModel::requestAt)) }
-        val tabs = JTabbedPane().styled(Styles.REQUEST_TABS).apply { addTab("Request", viewer.uiComponent()) }
-        // Let resizeWeight control the initial split too.
-        table.preferredSize = table.minimumSize
-        tabs.preferredSize = tabs.minimumSize
-        return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).styled(Styles.SPLIT).apply { resizeWeight = 0.6 }
-    }
-
-    private fun clearLog() {
-        loader.cancelPending()
-        parserModel.clear()
-        errorLabel.isVisible = false
     }
 }

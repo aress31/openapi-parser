@@ -19,7 +19,7 @@ internal class ParserContextMenu(
     private val table: AnnotatedTable<ParserTableModel>,
     clearLog: () -> Unit,
 ) : JPopupMenu() {
-    private val parser = table.tableModel
+    private val tableModel = table.tableModel
     private val copyUrl =
         item("Copy URL", Feather.COPY) {
             Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
@@ -55,12 +55,12 @@ internal class ParserContextMenu(
         requestItem("Send to Organizer", Feather.BOOKMARK) { api.organizer().sendToOrganizer(it) }
         requestItem("Send to Comparer (request)", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
         addSeparator()
-        item("Delete item", Feather.MINUS_CIRCLE) { parser.removeRows(table.selectedModelRows) }
+        item("Delete item", Feather.MINUS_CIRCLE) { tableModel.removeRows(table.selectedModelRows) }
         item("Clear log", Feather.TRASH_2) { clearLog() }
     }
 
     override fun firePopupMenuWillBecomeVisible() {
-        val url = table.selectedModelRow?.let { parser.requestAt(it).url() }
+        val url = table.selectedModelRow?.let { tableModel.requestAt(it).url() }
         copyUrl.text = url ?: "Copy URL"
         copyUrl.isEnabled = url != null
         super.firePopupMenuWillBecomeVisible()
@@ -72,7 +72,7 @@ internal class ParserContextMenu(
         action: (HttpRequest) -> Unit,
     ) {
         item(label, glyph) {
-            for (row in table.selectedModelRows) action(parser.requestAt(row))
+            for (row in table.selectedModelRows) action(tableModel.requestAt(row))
         }
     }
 }

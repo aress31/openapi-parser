@@ -10,14 +10,13 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
-import javax.swing.table.TableModel
 
 internal class TablePanel<M : AnnotatedTableModel>(
-    model: M,
+    tableModel: M,
     swingUtils: SwingUtils,
     contextMenu: (AnnotatedTable<M>) -> JPopupMenu = { JPopupMenu() },
 ) : JPanel(BorderLayout()) {
-    private val table = AnnotatedTable(model, swingUtils)
+    private val table = AnnotatedTable(tableModel, swingUtils)
 
     init {
         table.componentPopupMenu = contextMenu(table).withTableActions(table)
@@ -38,7 +37,7 @@ internal class TablePanel<M : AnnotatedTableModel>(
 
 // Use the model's row count so a filter with no matches leaves the filter field visible.
 internal fun JComponent.withEmptyState(
-    model: TableModel,
+    tableModel: AnnotatedTableModel,
     emptyState: EmptyState,
 ): JPanel {
     val cards = CardLayout()
@@ -46,8 +45,8 @@ internal fun JComponent.withEmptyState(
         add(emptyState, "empty")
         add(this@withEmptyState, "content")
 
-        fun showCard() = cards.show(this, if (model.rowCount == 0) "empty" else "content")
-        model.addTableModelListener { showCard() }
+        fun showCard() = cards.show(this, if (tableModel.rowCount == 0) "empty" else "content")
+        tableModel.onRowsChanged(::showCard)
         showCard()
     }
 }

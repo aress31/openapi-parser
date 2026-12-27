@@ -24,19 +24,19 @@ internal class DocumentBar(
         add(JLabel("Document").apply { labelFor = input }, BorderLayout.WEST)
         add(input)
 
-        val browse = JButton("Browse").styled(Styles.BUTTON).apply { addActionListener { input.browse() } }
-        val load =
+        val browseButton = JButton("Browse").styled(Styles.BUTTON).apply { addActionListener { input.browse() } }
+        val loadButton =
             JButton("Load").styled(Styles.LOAD).apply {
                 isEnabled = false
                 addActionListener { onLoad(resource) }
             }
-        input.addActionListener { load.doClick(0) }
-        input.onTextChange { load.isEnabled = it.isNotBlank() }
+        input.addActionListener { loadButton.doClick(0) }
+        input.onTextChange { loadButton.isEnabled = it.isNotBlank() }
 
         val buttons =
             JPanel(GridLayout(1, 2, 8, 0)).apply {
-                add(browse)
-                add(load)
+                add(browseButton)
+                add(loadButton)
             }
         add(buttons, BorderLayout.EAST)
     }

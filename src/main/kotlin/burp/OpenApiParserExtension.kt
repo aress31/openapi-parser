@@ -19,7 +19,7 @@ class OpenApiParserExtension : BurpExtension {
         extension.setName(EXTENSION_NAME)
         checkBurpVersion(api.burpSuite().version())
 
-        val log = api.logging()
+        val logging = api.logging()
         val lifetime = Job()
         val registrations = ArrayDeque<Registration>()
 
@@ -30,7 +30,7 @@ class OpenApiParserExtension : BurpExtension {
                 try {
                     if (registration.isRegistered) registration.deregister()
                 } catch (e: Exception) {
-                    log.logToError("Failed to deregister a Burp component", e)
+                    logging.logToError("Failed to deregister a Burp component", e)
                 }
             }
         }
@@ -41,13 +41,13 @@ class OpenApiParserExtension : BurpExtension {
             val ui = api.userInterface()
             val tabs = ExtensionTabs(api, lifetime, replacements)
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
-            log.logToOutput("'$EXTENSION_NAME' tab initialised")
+            logging.logToOutput("'$EXTENSION_NAME' tab initialised")
 
             registrations += ui.registerContextMenuItemsProvider(SendToParserMenuProvider(tabs::loadResources))
-            log.logToOutput("'Send to $EXTENSION_NAME' option added to the context menu")
+            logging.logToOutput("'Send to $EXTENSION_NAME' option added to the context menu")
 
             registrations += api.http().registerHttpHandler(ParameterReplacementHandler(replacements))
-            log.logToOutput("HTTP handler registered")
+            logging.logToOutput("HTTP handler registered")
         } catch (failure: Throwable) {
             unload()
             throw failure

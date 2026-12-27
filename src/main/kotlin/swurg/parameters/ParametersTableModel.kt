@@ -23,11 +23,6 @@ internal class ParametersTableModel(
 
     override fun getRowCount() = parameters.size
 
-    override fun isCellEditable(
-        rowIndex: Int,
-        columnIndex: Int,
-    ) = columnIndex == 4
-
     override fun getValueAt(
         rowIndex: Int,
         columnIndex: Int,
@@ -42,6 +37,11 @@ internal class ParametersTableModel(
             else -> error("Invalid column index: $columnIndex")
         }
     }
+
+    override fun isCellEditable(
+        rowIndex: Int,
+        columnIndex: Int,
+    ) = columnIndex == 4
 
     override fun setValueAt(
         value: Any?,

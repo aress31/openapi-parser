@@ -40,14 +40,6 @@ internal class ParserTableModel :
         }
     }
 
-    fun requestAt(row: Int): HttpRequest = rows[row].request()
-
-    private fun HttpRequest.parameterNames(): String =
-        parameters()
-            .asSequence()
-            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
-            .joinToString { it.name() }
-
     override fun highlightAt(row: Int): HighlightColor? = rows[row].annotations().highlightColor()
 
     override fun setHighlight(
@@ -57,8 +49,10 @@ internal class ParserTableModel :
         rows[row].annotations().setHighlightColor(color)
     }
 
+    fun requestAt(row: Int): HttpRequest = rows[row].request()
+
     fun onRequestsChanged(listener: (List<HttpRequestResponse>, DocumentSource?) -> Unit) {
-        addTableModelListener { listener(rows.toList(), source) }
+        onRowsChanged { listener(rows.toList(), source) }
     }
 
     fun addDocument(document: ParsedDocument) {
@@ -89,4 +83,10 @@ internal class ParserTableModel :
         rows.clear()
         if (last < 0) fireTableDataChanged() else fireTableRowsDeleted(0, last)
     }
+
+    private fun HttpRequest.parameterNames(): String =
+        parameters()
+            .asSequence()
+            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
+            .joinToString { it.name() }
 }
