@@ -15,12 +15,10 @@ import java.awt.event.ComponentEvent;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.text.MessageFormat;
 import java.util.Map;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JEditorPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.UIManager;
@@ -80,12 +78,7 @@ public class AboutPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout());
         JSVGCanvas svgCanvas = new JSVGCanvas();
 
-        try {
-            URI svgFileURI = getClass().getResource("/images/logo.svg").toURI();
-            svgCanvas.setURI(svgFileURI.toString());
-        } catch (URISyntaxException e) {
-            e.printStackTrace();
-        }
+        svgCanvas.setURI(getClass().getResource("/images/logo.svg").toExternalForm());
 
         svgCanvas.setOpaque(false);
         svgCanvas.setBackground(new Color(0, 0, 0, 0));
@@ -99,7 +92,7 @@ public class AboutPanel extends JPanel {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
-        JScrollPane scrollPane = new JScrollPane(createEditorPane("about.html"));
+        JScrollPane scrollPane = new JScrollPane(HtmlResourceLoader.createEditorPane("about.html", VERSION, EXTENSION));
         scrollPane.setBorder(null);
 
         panel.add(scrollPane);
@@ -107,18 +100,6 @@ public class AboutPanel extends JPanel {
         panel.add(createButtonPanel());
 
         return panel;
-    }
-
-    private JEditorPane createEditorPane(String resourcePath) {
-        String htmlContent = HtmlResourceLoader.loadHtmlContent(resourcePath);
-        String formattedHtmlContent = MessageFormat.format(htmlContent, VERSION, EXTENSION);
-
-        JEditorPane editorPane = new JEditorPane();
-        editorPane.setContentType("text/html");
-        editorPane.setText(formattedHtmlContent);
-        editorPane.setEditable(false);
-
-        return editorPane;
     }
 
     private JPanel createButtonPanel() {
@@ -129,7 +110,8 @@ public class AboutPanel extends JPanel {
                 "<html>Get in touch with <b>Aegis Cyber</b></html>", "https://www.aegiscyber.co.uk",
                 "<html>Connect with me on <b>LinkedIn</b></html>", "https://www.linkedin.com/in/alexandre-teyar",
                 "<html>Follow me on <b>GitHub</b></html>", "https://github.com/aress31",
-                "<html>Submit a <b>pull request</b> or report a <b>bug</b></html>", "https://github.com/aress31/swurg");
+                "<html>Submit a <b>pull request</b> or report a <b>bug</b></html>",
+                        "https://github.com/aress31/openapi-parser");
 
         buttonMap.forEach((key, value) -> {
             JButton button = new JButton(key);

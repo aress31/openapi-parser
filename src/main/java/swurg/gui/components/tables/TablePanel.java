@@ -1,60 +1,53 @@
 package swurg.gui.components.tables;
 
+import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
-import burp.http.MyHttpRequest;
+import burp.api.montoya.ui.swing.SwingUtils;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Locale;
 import javax.swing.JFileChooser;
+import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
 import javax.swing.JTable;
-import javax.swing.SwingUtilities;
-import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 import lombok.Getter;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
 import swurg.gui.components.FilterPanel;
+import swurg.gui.components.tables.models.AnnotatedTableModel;
 import swurg.gui.components.tables.models.ParserTableModel;
+import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 
 public class TablePanel extends JPanel {
 
-    private final TableModel tableModel;
-    private final TableCellRenderer cellRenderer;
-    private final HttpRequestEditor requestViewer;
-
     @Getter
-    private JTable table;
+    private final JTable table;
 
-    private TableRowSorter<TableModel> tableRowSorter;
+    private final AnnotatedTableModel model;
+    private final SwingUtils swingUtils;
 
-    public TablePanel(TableModel tableModel, TableCellRenderer cellRenderer) {
-        this(tableModel, cellRenderer, null);
-    }
+    public TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
+        super(new GridBagLayout());
+        this.model = model;
+        this.swingUtils = swingUtils;
+        table = new JTable(model);
+        table.setDefaultRenderer(Object.class, new CustomTableCellRenderer(swingUtils));
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(model);
+        table.setRowSorter(sorter);
 
-    public TablePanel(TableModel tableModel, TableCellRenderer cellRenderer, HttpRequestEditor requestViewer) {
-        this.tableModel = tableModel;
-        this.cellRenderer = cellRenderer;
-        this.requestViewer = requestViewer;
-
-        initComponents();
-    }
-
-    public void initComponents() {
-        this.setLayout(new GridBagLayout());
-
-        this.table = createTable(this.tableModel, this.cellRenderer, this.requestViewer);
-
-        JScrollPane scrollPane = new JScrollPane(this.table);
-        JPanel filterPanel = new FilterPanel(this.tableRowSorter);
+        JScrollPane scrollPane = new JScrollPane(table);
+        JPanel filterPanel = new FilterPanel(sorter);
 
         GridBagConstraints gbc = new GridBagConstraints();
 
@@ -68,95 +61,76 @@ public class TablePanel extends JPanel {
         this.add(scrollPane, gbc);
     }
 
-    private JTable createTable(TableModel tableModel, TableCellRenderer cellRenderer, HttpRequestEditor requestViewer) {
-        JTable table = new JTable(tableModel) {
-            @Override
-            public void changeSelection(int row, int col, boolean toggle, boolean extend) {
-                super.changeSelection(row, col, toggle, extend);
-
-                if (requestViewer != null) {
-                    int modelIndex = tableRowSorter.convertRowIndexToModel(row);
-                    MyHttpRequest selectedHttpRequest =
-                            ((ParserTableModel) tableModel).getMyHttpRequests().get(modelIndex);
-
-                    SwingUtilities.invokeLater(() -> {
-                        requestViewer.setRequest(selectedHttpRequest.getHttpRequest());
-                    });
-                }
-            }
-        };
-
-        table.setDefaultRenderer(Object.class, cellRenderer);
-        table.setAutoCreateRowSorter(true);
-
-        this.tableRowSorter = new TableRowSorter<>(table.getModel());
-        table.setRowSorter(tableRowSorter);
-
-        return table;
+    public TablePanel(ParserTableModel model, SwingUtils swingUtils, HttpRequestEditor viewer) {
+        this(model, swingUtils);
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (event.getValueIsAdjusting()) return;
+            int row = table.getSelectedRow();
+            viewer.setRequest(row < 0 ? null : model.requestAt(table.convertRowIndexToModel(row)));
+        });
     }
 
     public void setContextMenu(JPopupMenu contextMenu) {
-        if (table != null && contextMenu != null) {
-            // Add "Export to CSV" menu item
-            JMenuItem exportCsvMenuItem = new JMenuItem("Export to CSV");
-            exportCsvMenuItem.addActionListener((ActionEvent e) -> {
-                try {
-                    exportTableToCsv();
-                } catch (IOException ex) {
-                    ex.printStackTrace();
-                }
-            });
-            contextMenu.add(new JSeparator());
-            contextMenu.add(exportCsvMenuItem);
+        JMenuItem exportCsvMenuItem = new JMenuItem("Export to CSV");
+        exportCsvMenuItem.addActionListener(e -> {
+            try {
+                exportTableToCsv();
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "CSV export failed", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        if (contextMenu.getComponentCount() > 0) contextMenu.addSeparator();
+        contextMenu.add(createHighlightMenu());
+        contextMenu.add(exportCsvMenuItem);
+        table.addMouseListener(new TableMouseListener(contextMenu));
+    }
 
-            table.addMouseListener(new TableMouseListener(contextMenu));
+    private JMenu createHighlightMenu() {
+        JMenu menu = new JMenu("Highlight");
+        for (HighlightColor color : HighlightColor.values()) {
+            JMenuItem item = new JMenuItem();
+            item.setOpaque(true);
+            if (color != HighlightColor.NONE) item.setBackground(swingUtils.colorForHighLight(color));
+            item.addActionListener(e -> {
+                for (int row : table.getSelectedRows()) {
+                    model.annotationsAt(table.convertRowIndexToModel(row)).setHighlightColor(color);
+                }
+                table.repaint();
+            });
+            menu.add(item);
         }
+        return menu;
     }
 
     private void exportTableToCsv() throws IOException {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Specify a file to save the CSV data");
+        if (fileChooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
-        int userSelection = fileChooser.showSaveDialog(this);
-        if (userSelection == JFileChooser.APPROVE_OPTION) {
-            File fileToSave = fileChooser.getSelectedFile();
+        File file = fileChooser.getSelectedFile();
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            file = new File(file.getParentFile(), file.getName() + ".csv");
+        }
 
-            // Ensure the file has a .csv extension
-            String filePath = fileToSave.getAbsolutePath();
-            if (!filePath.toLowerCase().endsWith(".csv")) {
-                filePath += ".csv";
-                fileToSave = new File(filePath);
+        try (var writer = Files.newBufferedWriter(file.toPath());
+                CSVPrinter csv = CSVFormat.DEFAULT.print(writer)) {
+            for (int column = 0; column < model.getColumnCount(); column++) {
+                csv.print(model.getColumnName(column));
             }
-
-            try (FileWriter writer = new FileWriter(fileToSave)) {
-                TableModel model = table.getModel();
-                int columnCount = model.getColumnCount();
-
-                // Write column headers
-                for (int col = 0; col < columnCount; col++) {
-                    writer.write(model.getColumnName(col));
-                    if (col < columnCount - 1) writer.write(",");
+            csv.println();
+            for (int row : table.getSelectedRows()) {
+                int modelRow = table.convertRowIndexToModel(row);
+                for (int column = 0; column < model.getColumnCount(); column++) {
+                    csv.print(model.getValueAt(modelRow, column));
                 }
-                writer.write("\n");
-
-                // Write table data for selected rows only
-                int[] selectedRows = table.getSelectedRows();
-                for (int viewRowIndex : selectedRows) {
-                    int modelRowIndex = table.convertRowIndexToModel(viewRowIndex);
-                    for (int col = 0; col < columnCount; col++) {
-                        Object value = model.getValueAt(modelRowIndex, col);
-                        writer.write(value != null ? value.toString() : "");
-                        if (col < columnCount - 1) writer.write(",");
-                    }
-                    writer.write("\n");
-                }
+                csv.println();
             }
         }
     }
 
     private class TableMouseListener extends MouseAdapter {
 
-        private JPopupMenu contextMenu;
+        private final JPopupMenu contextMenu;
 
         public TableMouseListener(JPopupMenu contextMenu) {
             this.contextMenu = contextMenu;
@@ -175,11 +149,9 @@ public class TablePanel extends JPanel {
         private void handleContextMenuEvent(MouseEvent e) {
             if (e.isPopupTrigger() && e.getComponent() instanceof JTable) {
                 int selectedRow = table.rowAtPoint(e.getPoint());
+                if (selectedRow < 0) return;
 
-                if (selectedRow >= 0
-                        && selectedRow < table.getRowCount()
-                        && !table.getSelectionModel().isSelectedIndex(selectedRow))
-                    table.setRowSelectionInterval(selectedRow, selectedRow);
+                if (!table.isRowSelected(selectedRow)) table.setRowSelectionInterval(selectedRow, selectedRow);
 
                 contextMenu.show(e.getComponent(), e.getX(), e.getY());
             }

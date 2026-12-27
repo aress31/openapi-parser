@@ -45,11 +45,7 @@ paths:
       responses:
         "200":
           description: OK
-components:
-  schemas: {}
 ```
-
-Keep the empty `schemas` map in this example. The current request generator expects a `components` section even when the document defines no reusable schemas.
 
 </details>
 
@@ -59,12 +55,12 @@ You can also right-click a specification in **Target → Site map** and choose *
 
 - **Find an operation.** Sort by column or enter a case-sensitive regular expression in **Filter**. For example, `^GET$` matches rows with a `GET` method.
 - **Review or edit a request.** Right-click a row and choose **Send to Repeater** to edit it. The menu also offers Comparer, Intruder, Organizer, Scanner, scope and site map actions where available.
-- **Organise and export.** Select one or more rows, then right-click and choose **Highlight** or **Export to CSV**. CSV export includes only the selected rows.
+- **Organise and export.** Select one or more rows, then right-click and choose **Highlight** or **Export to CSV**. CSV export saves only the selected rows in UTF-8 and preserves commas, quotes and line breaks in fields.
 - **Start over.** Loading another document appends rows. Choose **Clear log** from the context menu to empty the table first.
 
 ### Parameter replacements
 
-The **Parameters** tab appears once the parser has generated requests. Enter a replacement in **Edited Value** and choose which Burp tools it applies to under **Match/Replace Scope**. Proxy and Repeater are selected by default.
+The **Parameters** tab appears once the parser has generated requests. Enter a replacement in **Edited Value** and choose which Burp tools it applies to under **Match/Replace Scope**. Proxy and Repeater are selected by default. Clear an edited value to stop replacing that parameter.
 
 > [!IMPORTANT]
 > Replacements apply to outgoing requests from the selected tools when the parameter name, type and original value match. They can affect requests to other hosts. Adding or removing rows in **Parser** rebuilds the parameter table and clears your edits.
@@ -74,7 +70,6 @@ The **Parameters** tab appears once the parser has generated requests. Enter a r
 | Symptom | What to check |
 | --- | --- |
 | The extension fails to load | Check **Extensions → Installed → OpenAPI Parser → Errors**. For a local build, confirm you selected the JAR ending in `-all.jar`. |
-| A minimal OpenAPI 3 document fails to load | Check for a `components` section. If the document has none, try adding the empty section from the [example](#quick-start). |
 | A request shows `example.com` | The parser uses this fallback for relative server URLs. Check the document's server URL and use an absolute HTTP or HTTPS URL. |
 | An operation or field is missing | The parser skips `OPTIONS` operations. Request body generation handles top-level properties of referenced schemas and does not recursively expand nested objects. |
 

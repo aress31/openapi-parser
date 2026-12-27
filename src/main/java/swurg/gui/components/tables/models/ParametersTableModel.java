@@ -1,86 +1,93 @@
 package swurg.gui.components.tables.models;
 
-import burp.http.MyHttpParameter;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import javax.swing.table.AbstractTableModel;
-import lombok.Getter;
-import lombok.Setter;
+import burp.api.montoya.core.Annotations;
+import burp.api.montoya.http.message.HttpRequestResponse;
+import burp.api.montoya.http.message.params.HttpParameter;
+import burp.api.montoya.http.message.params.ParsedHttpParameter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class ParametersTableModel extends AbstractTableModel {
-
-    private final String[] columnNames = {
-        "#", "Parameter", "Type (BODY, COOKIE, URL)", "Parsed Value (Example Value or Data type)", "Edited Value"
-    };
-
-    @Getter
-    @Setter
-    private Set<MyHttpParameter> myHttpParameters;
-
+public class ParametersTableModel extends AnnotatedTableModel {
     public ParametersTableModel() {
-        this.myHttpParameters = new LinkedHashSet<MyHttpParameter>();
+        super(
+                "#",
+                "Parameter",
+                "Type (BODY, COOKIE, URL)",
+                "Parsed Value (Example Value or Data type)",
+                "Edited Value");
     }
 
-    public MyHttpParameter getHttpParameterAt(int rowIndex) {
-        return this.myHttpParameters.stream().skip(rowIndex).findFirst().orElse(null);
+    private List<HttpParameter> parameters = List.of();
+    private final Map<Integer, Annotations> annotations = new HashMap<>();
+    // Swing edits these values while Burp's HTTP handler reads them.
+    private final Map<HttpParameter, HttpParameter> replacements = new ConcurrentHashMap<>();
+
+    public void setRequests(List<HttpRequestResponse> requests) {
+        replacements.clear();
+        annotations.clear();
+        parameters = requests.stream()
+                .flatMap(entry -> entry.request().parameters().stream())
+                .map(ParametersTableModel::parameterKey)
+                .distinct()
+                .toList();
+        fireTableDataChanged();
+    }
+
+    @Override
+    public Annotations annotationsAt(int row) {
+        return annotations.computeIfAbsent(row, ignored -> Annotations.annotations());
+    }
+
+    // Offsets in the original request are not part of a parameter's identity.
+    private static HttpParameter parameterKey(ParsedHttpParameter parameter) {
+        return HttpParameter.parameter(parameter.name(), parameter.value(), parameter.type());
+    }
+
+    public List<HttpParameter> replacementsFor(List<ParsedHttpParameter> parsed) {
+        if (replacements.isEmpty()) return List.of();
+        return parsed.stream()
+                .map(ParametersTableModel::parameterKey)
+                .map(replacements::get)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     @Override
     public int getRowCount() {
-        return this.myHttpParameters.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-        return this.columnNames.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-        return this.columnNames[column];
-    }
-
-    @Override
-    public Class<?> getColumnClass(int column) {
-        if (column == 0) return Integer.class;
-
-        return super.getColumnClass(column);
+        return parameters.size();
     }
 
     @Override
     public Object getValueAt(int row, int column) {
-        MyHttpParameter myHttpParameter = getHttpParameterAt(row);
-
-        switch (column) {
-            case 0:
-                return row;
-            case 1:
-                return myHttpParameter.getHttpParameter().name();
-            case 2:
-                return myHttpParameter.getHttpParameter().type().toString();
-            case 3:
-                return myHttpParameter.getHttpParameter().value();
-            case 4:
-                return myHttpParameter.getEditedValue();
-            default:
-                throw new IllegalArgumentException("Invalid column index");
-        }
+        HttpParameter parameter = parameters.get(row);
+        return switch (column) {
+            case 0 -> row;
+            case 1 -> parameter.name();
+            case 2 -> parameter.type().toString();
+            case 3 -> parameter.value();
+            case 4 -> {
+                HttpParameter replacement = replacements.get(parameter);
+                yield replacement == null ? null : replacement.value();
+            }
+            default -> throw new IllegalArgumentException("Invalid column index");
+        };
     }
 
     @Override
-    public void setValueAt(Object aValue, int rowIndex, int columnIndex) {
-        if (columnIndex == 4) {
-            String editedValue = aValue.toString();
+    public void setValueAt(Object value, int row, int column) {
+        if (!isCellEditable(row, column)) throw new IllegalArgumentException("Invalid column index");
 
-            if (!editedValue.isBlank()) {
-                MyHttpParameter myHttpParameter = getHttpParameterAt(rowIndex);
-                myHttpParameter.setEditedValue(editedValue);
-                // Notify the table that the data has changed.
-                fireTableCellUpdated(rowIndex, columnIndex);
-            }
+        HttpParameter parameter = parameters.get(row);
+        String edited = Objects.toString(value, "");
+        if (edited.isBlank()) {
+            replacements.remove(parameter);
         } else {
-            throw new IllegalArgumentException("Invalid column index");
+            replacements.put(parameter, HttpParameter.parameter(parameter.name(), edited, parameter.type()));
         }
+        fireTableCellUpdated(row, column);
     }
 
     @Override

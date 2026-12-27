@@ -1,200 +1,128 @@
 package swurg.workers;
 
-import burp.api.montoya.core.ByteArray;
+import burp.api.montoya.core.Annotations;
 import burp.api.montoya.http.HttpService;
 import burp.api.montoya.http.message.HttpHeader;
+import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameter;
 import burp.api.montoya.http.message.requests.HttpRequest;
-import burp.http.MyHttpRequest;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.PathItem.HttpMethod;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import io.swagger.v3.parser.reference.ReferenceUtils;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import org.apache.http.client.utils.URIBuilder;
 
 public class Worker {
 
     public OpenAPI processOpenAPI(String resource) {
-        try {
-            return readOpenAPI(resource).getOpenAPI();
-        } catch (Exception ex) {
-            throw new IllegalArgumentException(ex);
+        SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
+        if (result.getOpenAPI() == null) {
+            throw new IllegalArgumentException(String.join(System.lineSeparator(), result.getMessages()));
         }
+        return result.getOpenAPI();
     }
 
-    private SwaggerParseResult readOpenAPI(String resource) {
-        try {
-            SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
-
-            if (result.getOpenAPI() == null)
-                throw new IllegalArgumentException(result.getMessages().toString());
-
-            return result;
-        } catch (Exception ex) {
-            throw new IllegalArgumentException(ex);
-        }
+    public String parseMetadata(OpenAPI api) {
+        List<String> metadata = new ArrayList<>();
+        if (api.getSpecVersion() != null) metadata.add("Specification Version: " + api.getSpecVersion());
+        if (api.getJsonSchemaDialect() != null) metadata.add("JSON Schema Dialect: " + api.getJsonSchemaDialect());
+        if (api.getExternalDocs() != null) metadata.add("External Documentation: " + api.getExternalDocs());
+        if (api.getInfo() != null) metadata.add("Information: " + api.getInfo());
+        return String.join("\n", metadata);
     }
 
-    public List<String> parseMetadata(OpenAPI openAPI) {
-        List<String> metadataList = new ArrayList<>();
+    public List<HttpRequestResponse> parseOpenAPI(OpenAPI api) {
+        if (api.getPaths() == null || api.getPaths().isEmpty()) return List.of();
 
-        Optional.ofNullable(openAPI.getSpecVersion())
-                .map(specVersion -> "Specification Version: " + specVersion.toString())
-                .ifPresent(metadataList::add);
+        List<HttpRequestResponse> entries = new ArrayList<>();
+        List<Server> servers = api.getServers();
+        if (servers == null || servers.isEmpty()) servers = List.of(new Server());
 
-        Optional.ofNullable(openAPI.getJsonSchemaDialect())
-                .map(jsonSchemaDialect -> "Json Schema Dialect: " + jsonSchemaDialect.toString())
-                .ifPresent(metadataList::add);
-
-        Optional.ofNullable(openAPI.getExternalDocs())
-                .map(externalDoc -> "External Documentation: " + externalDoc.toString())
-                .ifPresent(metadataList::add);
-
-        Optional.ofNullable(openAPI.getInfo())
-                .map(info -> "Information: " + info.toString())
-                .ifPresent(metadataList::add);
-
-        return metadataList;
-    }
-
-    public List<MyHttpRequest> parseOpenAPI(OpenAPI openAPI) {
-        List<MyHttpRequest> logEntries = new ArrayList<>();
-
-        openAPI.getServers().forEach(server -> {
-            String serverUrl = Optional.ofNullable(server.getUrl())
+        for (Server server : servers) {
+            URI base = URI.create(Optional.ofNullable(server.getUrl())
                     .filter(url -> url.startsWith("http://") || url.startsWith("https://"))
-                    .orElse("https://example.com");
-
-            openAPI.getPaths()
-                    .forEach((path, pathItem) -> getOperationMap(pathItem)
-                            .forEach((method, operation) -> Optional.ofNullable(operation)
-                                    .ifPresent(op -> {
-                                        try {
-                                            URI serverUri = new URI(serverUrl);
-                                            URI baseUrl = new URIBuilder(serverUri)
-                                                    .setPath(serverUri.getPath() + path)
-                                                    .build();
-
-                                            HttpService httpService = HttpService.httpService(baseUrl.toString());
-
-                                            List<HttpHeader> httpHeaders = buildHttp2RequestHeaders(
-                                                    method, baseUrl, op.getRequestBody(), op.getResponses());
-
-                                            List<HttpParameter> httpParameters = buildHttpRequestParameters(
-                                                    op.getParameters(),
-                                                    op.getRequestBody(),
-                                                    openAPI.getComponents().getSchemas());
-
-                                            HttpRequest httpRequest = HttpRequest.http2Request(
-                                                            httpService, httpHeaders, ByteArray.byteArray(new byte[0]))
-                                                    .withAddedParameters(httpParameters);
-
-                                            int contentLength =
-                                                    httpRequest.body().length();
-                                            if (contentLength > 0)
-                                                httpRequest = httpRequest.withAddedHeader(HttpHeader.httpHeader(
-                                                        "content-length", String.valueOf(contentLength)));
-
-                                            logEntries.add(new MyHttpRequest(httpRequest, op.getDescription()));
-                                        } catch (URISyntaxException e) {
-                                            throw new RuntimeException(e);
-                                        }
-                                    })));
-        });
-
-        return logEntries;
-    }
-
-    private Map<String, Operation> getOperationMap(PathItem pathItem) {
-        Map<String, Operation> operationMap = new HashMap<>();
-
-        if (pathItem != null) {
-            operationMap.put("DELETE", pathItem.getDelete());
-            operationMap.put("GET", pathItem.getGet());
-            operationMap.put("HEAD", pathItem.getHead());
-            operationMap.put("PATCH", pathItem.getPatch());
-            operationMap.put("POST", pathItem.getPost());
-            operationMap.put("PUT", pathItem.getPut());
-            operationMap.put("TRACE", pathItem.getTrace());
+                    .orElse("https://example.com"));
+            HttpService service = HttpService.httpService(base.toString());
+            api.getPaths().forEach((path, item) -> {
+                if (item == null) return;
+                item.readOperationsMap().forEach((method, operation) -> {
+                    if (method == HttpMethod.OPTIONS) return;
+                    List<HttpHeader> headers = buildHeaders(base, path, method, operation);
+                    HttpRequest request = HttpRequest.http2Request(service, headers, "")
+                            .withAddedParameters(buildParameters(operation, api.getComponents()));
+                    if (request.body().length() > 0) {
+                        // Montoya updates Content-Length when setting the body.
+                        request = request.withBody(request.body());
+                    }
+                    Annotations notes = Annotations.annotations(Objects.toString(operation.getDescription(), ""));
+                    entries.add(HttpRequestResponse.httpRequestResponse(request, null, notes));
+                });
+            });
         }
-
-        return operationMap;
+        return entries;
     }
 
-    private List<HttpHeader> buildHttp2RequestHeaders(
-            String method, URI uri, RequestBody requestBody, ApiResponses apiResponses) {
-        List<HttpHeader> httpHeaders = new ArrayList<>();
+    private List<HttpHeader> buildHeaders(URI base, String path, HttpMethod method, Operation operation) {
+        List<HttpHeader> headers = new ArrayList<>();
+        headers.add(HttpHeader.httpHeader(":scheme", base.getScheme()));
+        headers.add(HttpHeader.httpHeader(":method", method.name()));
+        headers.add(HttpHeader.httpHeader(":path", base.getPath() + path));
+        headers.add(HttpHeader.httpHeader(":authority", base.getAuthority()));
 
-        httpHeaders.add(HttpHeader.httpHeader(":scheme", uri.getScheme()));
-        httpHeaders.add(HttpHeader.httpHeader(":method", method));
-        httpHeaders.add(HttpHeader.httpHeader(":path", uri.getPath()));
-        httpHeaders.add(HttpHeader.httpHeader(":authority", uri.getAuthority()));
-
-        Optional.ofNullable(apiResponses)
+        Optional.ofNullable(operation.getResponses())
                 .map(responses -> responses.get("200"))
                 .map(ApiResponse::getContent)
-                .map(contentMap -> String.join(",", contentMap.keySet()))
-                .ifPresent(acceptHeaderValue -> httpHeaders.add(HttpHeader.httpHeader("accept", acceptHeaderValue)));
+                .map(content -> String.join(",", content.keySet()))
+                .ifPresent(value -> headers.add(HttpHeader.httpHeader("accept", value)));
 
-        Optional.ofNullable(requestBody)
+        Optional.ofNullable(operation.getRequestBody())
                 .map(RequestBody::getContent)
-                .flatMap(contentMap -> contentMap.keySet().stream().findFirst())
-                .ifPresent(contentType -> httpHeaders.add(HttpHeader.httpHeader("content-type", contentType)));
-
-        return httpHeaders;
+                .flatMap(content -> content.keySet().stream().findFirst())
+                .ifPresent(value -> headers.add(HttpHeader.httpHeader("content-type", value)));
+        return headers;
     }
 
-    private List<HttpParameter> buildHttpRequestParameters(
-            List<Parameter> parameters, RequestBody requestBody, Map<String, Schema> schemas) {
-        List<HttpParameter> httpParameters = new ArrayList<>();
+    private List<HttpParameter> buildParameters(Operation operation, Components components) {
+        List<HttpParameter> parameters = new ArrayList<>();
+        if (operation.getParameters() != null) {
+            for (Parameter parameter : operation.getParameters()) {
+                String name = parameter.getName();
+                String value = Optional.ofNullable(parameter.getSchema())
+                        .map(Schema::getType)
+                        .orElse(null);
+                if ("header".equals(parameter.getIn())) parameters.add(HttpParameter.cookieParameter(name, value));
+                else if ("query".equals(parameter.getIn())) parameters.add(HttpParameter.urlParameter(name, value));
+            }
+        }
 
-        Optional.ofNullable(parameters)
-                .ifPresent(parameterList -> parameterList.forEach(parameter -> {
-                    String in = parameter.getIn();
-                    String name = parameter.getName();
-                    Schema schema = parameter.getSchema();
-                    String value =
-                            Optional.ofNullable(schema).map(Schema::getType).orElse(null);
-
-                    if ("header".equals(in)) httpParameters.add(HttpParameter.cookieParameter(name, value));
-                    else if ("query".equals(in)) httpParameters.add(HttpParameter.urlParameter(name, value));
-                }));
-
-        Optional.ofNullable(requestBody)
+        if (components == null || components.getSchemas() == null) return parameters;
+        Schema<?> schema = Optional.ofNullable(operation.getRequestBody())
                 .map(RequestBody::getContent)
-                .flatMap(content -> content.entrySet().stream().findFirst())
-                .map(Map.Entry::getValue)
+                .flatMap(content -> content.values().stream().findFirst())
                 .map(MediaType::getSchema)
                 .map(Schema::get$ref)
-                .ifPresent(ref -> {
-                    Schema schema = schemas.get(ref.substring(ref.lastIndexOf("/") + 1));
-                    Map<String, Schema> properties = schema.getProperties();
-
-                    Optional.ofNullable(properties)
-                            .ifPresent(props -> props.forEach((name, propertySchema) -> {
-                                Object example = propertySchema.getExample();
-                                String value = Optional.ofNullable(example)
-                                        .map(Object::toString)
-                                        .orElse(propertySchema.getType());
-
-                                httpParameters.add(HttpParameter.bodyParameter(name, value));
-                            }));
-                });
-
-        return httpParameters;
+                .map(ReferenceUtils::getRefName)
+                .map(components.getSchemas()::get)
+                .orElse(null);
+        if (schema != null && schema.getProperties() != null) {
+            schema.getProperties().forEach((name, property) -> {
+                String value = Objects.toString(property.getExample(), property.getType());
+                parameters.add(HttpParameter.bodyParameter(name, value));
+            });
+        }
+        return parameters;
     }
 }

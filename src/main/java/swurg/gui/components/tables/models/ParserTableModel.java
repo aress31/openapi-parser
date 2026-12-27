@@ -1,105 +1,78 @@
 package swurg.gui.components.tables.models;
 
+import burp.api.montoya.core.Annotations;
+import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameterType;
 import burp.api.montoya.http.message.params.ParsedHttpParameter;
-import burp.http.MyHttpRequest;
+import burp.api.montoya.http.message.requests.HttpRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.swing.event.TableModelEvent;
-import javax.swing.table.AbstractTableModel;
-import lombok.Getter;
-import swurg.observers.TableModelObserver;
 
-public class ParserTableModel extends AbstractTableModel {
+public class ParserTableModel extends AnnotatedTableModel {
+    public ParserTableModel() {
+        super("#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)", "Description");
+    }
 
-    private final String[] columnNames = {
-        "#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)", "Description"
-    };
+    private final List<HttpRequestResponse> entries = new ArrayList<>();
 
-    @Getter
-    private final List<MyHttpRequest> myHttpRequests = new ArrayList<MyHttpRequest>();
-
-    private final List<TableModelObserver> observers = new ArrayList<>();
-
-    public void addRows(List<MyHttpRequest> myHttpRequests) {
-        this.myHttpRequests.addAll(myHttpRequests);
-        fireTableDataChanged();
-        notifyObservers(TableModelEvent.INSERT);
+    public void addRows(List<HttpRequestResponse> rows) {
+        if (rows.isEmpty()) return;
+        int first = entries.size();
+        entries.addAll(rows);
+        fireTableRowsInserted(first, entries.size() - 1);
     }
 
     public void removeRow(int index) {
-        this.myHttpRequests.remove(index);
+        entries.remove(index);
         fireTableRowsDeleted(index, index);
-        notifyObservers(TableModelEvent.DELETE);
     }
 
     public void clear() {
-        this.myHttpRequests.clear();
-        fireTableDataChanged();
-        notifyObservers(TableModelEvent.DELETE);
+        if (entries.isEmpty()) return;
+        int last = entries.size() - 1;
+        entries.clear();
+        fireTableRowsDeleted(0, last);
     }
 
-    public void registerObserver(TableModelObserver observer) {
-        this.observers.add(observer);
+    @Override
+    public Annotations annotationsAt(int row) {
+        return entries.get(row).annotations();
     }
 
-    private void notifyObservers(int event) {
-        this.observers.forEach(observer -> observer.onMyHttpRequestsUpdate(event, myHttpRequests));
+    public HttpRequest requestAt(int row) {
+        return entries.get(row).request();
+    }
+
+    public List<HttpRequestResponse> entries() {
+        return List.copyOf(entries);
     }
 
     @Override
     public int getRowCount() {
-        return this.myHttpRequests.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-        return this.columnNames.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-        return this.columnNames[column];
-    }
-
-    @Override
-    public Class<?> getColumnClass(int column) {
-        if (column == 0) return Integer.class;
-
-        return super.getColumnClass(column);
+        return entries.size();
     }
 
     @Override
     public Object getValueAt(int row, int column) {
-        MyHttpRequest myHttpRequest = this.myHttpRequests.get(row);
-
-        switch (column) {
-            case 0:
-                return row;
-            case 1:
-                return myHttpRequest.getHttpRequest().httpService().secure() ? "HTTPS" : "HTTP";
-            case 2:
-                return myHttpRequest.getHttpRequest().method();
-            case 3:
-                return myHttpRequest.getHttpRequest().httpService().host();
-            case 4:
-                return myHttpRequest.getHttpRequest().path();
-            case 5:
-                return myHttpRequest.getHttpRequest().parameters().stream()
+        HttpRequest request = requestAt(row);
+        return switch (column) {
+            case 0 -> row;
+            case 1 -> request.httpService().secure() ? "HTTPS" : "HTTP";
+            case 2 -> request.method();
+            case 3 -> request.httpService().host();
+            case 4 -> request.path();
+            case 5 ->
+                request.parameters().stream()
                         .filter(parameter -> parameter.type() == HttpParameterType.COOKIE
                                 || parameter.type() == HttpParameterType.URL)
                         .map(ParsedHttpParameter::name)
                         .collect(Collectors.joining(", "));
-            case 6:
-                return myHttpRequest.getDescription() != null ? myHttpRequest.getDescription() : "N/A";
-            default:
-                throw new IllegalArgumentException("Invalid column index");
-        }
-    }
-
-    @Override
-    public boolean isCellEditable(int row, int column) {
-        return false;
+            case 6 -> {
+                Annotations annotations = annotationsAt(row);
+                yield annotations.hasNotes() ? annotations.notes() : "N/A";
+            }
+            default -> throw new IllegalArgumentException("Invalid column index");
+        };
     }
 }

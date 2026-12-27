@@ -1,53 +1,35 @@
 package swurg.gui;
 
 import burp.api.montoya.MontoyaApi;
-import burp.http.MyHttpRequest;
-import java.util.List;
 import javax.swing.JTabbedPane;
 import lombok.Getter;
+import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.gui.views.AboutPanel;
 import swurg.gui.views.ParametersPanel;
 import swurg.gui.views.ParserPanel;
-import swurg.observers.TableModelObserver;
 
-public class MainTabGroup extends JTabbedPane implements TableModelObserver {
-
-    private final MontoyaApi montoyaApi;
+public class MainTabGroup extends JTabbedPane {
 
     @Getter
-    private ParserPanel parserPanel;
+    private final ParserPanel parserPanel;
 
     @Getter
-    private ParametersPanel parametersPanel;
-
-    private AboutPanel aboutPanel;
+    private final ParametersPanel parametersPanel;
 
     public MainTabGroup(MontoyaApi montoyaApi) {
-        this.montoyaApi = montoyaApi;
+        parserPanel = new ParserPanel(montoyaApi);
+        parametersPanel = new ParametersPanel(montoyaApi);
+        addTab("Parser", parserPanel);
+        addTab("About", new AboutPanel(montoyaApi));
 
-        initComponents();
-
-        this.parserPanel.getParserTableModel().registerObserver(this);
-        this.parserPanel.getParserTableModel().registerObserver(this.parserPanel);
-        this.parserPanel.getParserTableModel().registerObserver(this.parametersPanel);
-    }
-
-    private void initComponents() {
-        parserPanel = new ParserPanel(this.montoyaApi);
-        aboutPanel = new AboutPanel(this.montoyaApi);
-        parametersPanel = new ParametersPanel(this.montoyaApi);
-
-        this.addTab("Parser", parserPanel);
-        this.addTab("About", aboutPanel);
-    }
-
-    @Override
-    public void onMyHttpRequestsUpdate(int event, List<MyHttpRequest> myHttpRequests) {
-        if (indexOfComponent(this.parametersPanel) == -1 && !myHttpRequests.isEmpty()) {
-            this.removeTabAt(indexOfComponent(this.aboutPanel));
-            this.addTab("Parameters", this.parametersPanel);
-            this.addTab("About", this.aboutPanel);
-        } else if (indexOfComponent(this.parametersPanel) != -1 && myHttpRequests.isEmpty())
-            this.removeTabAt(indexOfComponent(this.parametersPanel));
+        ParserTableModel model = parserPanel.getParserTableModel();
+        model.addTableModelListener(event -> {
+            parametersPanel.setRequests(model.entries());
+            if (model.getRowCount() == 0) {
+                remove(parametersPanel);
+            } else if (indexOfComponent(parametersPanel) == -1) {
+                insertTab("Parameters", null, parametersPanel, null, 1);
+            }
+        });
     }
 }

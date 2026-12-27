@@ -1,26 +1,24 @@
 package swurg.utilities;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.text.MessageFormat;
+import javax.swing.JEditorPane;
 
-public class HtmlResourceLoader {
+public final class HtmlResourceLoader {
+    private HtmlResourceLoader() {}
 
-    public static String loadHtmlContent(String resourceName) {
-        StringBuilder content = new StringBuilder();
-
-        try (InputStream inputStream = HtmlResourceLoader.class.getClassLoader().getResourceAsStream(resourceName);
-                InputStreamReader inputStreamReader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-                BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
-            String line;
-            while ((line = bufferedReader.readLine()) != null)
-                content.append(line).append(System.lineSeparator());
+    public static JEditorPane createEditorPane(String resourceName, Object... values) {
+        try (var stream = HtmlResourceLoader.class.getResourceAsStream("/" + resourceName)) {
+            if (stream == null) throw new IllegalStateException("Missing resource: " + resourceName);
+            String html = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            if (values.length > 0) html = MessageFormat.format(html, values);
+            JEditorPane pane = new JEditorPane("text/html", html);
+            pane.setEditable(false);
+            return pane;
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new UncheckedIOException("Cannot read " + resourceName, e);
         }
-
-        return content.toString();
     }
 }

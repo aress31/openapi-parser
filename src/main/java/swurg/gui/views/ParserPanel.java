@@ -5,9 +5,8 @@ import static burp.MyBurpExtension.COPYRIGHT;
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.logging.Logging;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
-import burp.http.MyHttpRequest;
+import io.swagger.v3.oas.models.OpenAPI;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
@@ -19,6 +18,8 @@ import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.prefs.Preferences;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -29,58 +30,53 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.event.TableModelEvent;
 import lombok.Getter;
 import swurg.gui.components.HistoryFileChooser;
 import swurg.gui.components.StatusPanel;
 import swurg.gui.components.menus.ParserContextMenu;
 import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParserTableModel;
-import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
-import swurg.observers.TableModelObserver;
 import swurg.workers.Worker;
 
-public class ParserPanel extends JPanel implements TableModelObserver {
+public class ParserPanel extends JPanel {
 
-    private final String TOOLTIP_TEXT =
+    private static final String TOOLTIP_TEXT =
             "You need to parse an OpenAPI specification to see its metadata within this tooltip.";
 
     private final MontoyaApi montoyaApi;
     private final Logging logging;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("OpenAPI Parser loader").factory());
 
     @Getter
     private final ParserTableModel parserTableModel;
 
-    @Getter
     private final StatusPanel statusPanel = new StatusPanel();
 
     private final JLabel metadataLabel = new JLabel();
 
-    @Getter
     private final JTextField resourceTextField = new JTextField();
 
-    private HttpRequestEditor requestViewer;
-
     private JButton loadButton;
-
-    @Getter
-    private JTable table;
 
     public ParserPanel(MontoyaApi montoyaApi) {
         this.montoyaApi = montoyaApi;
         this.logging = montoyaApi.logging();
+        montoyaApi.extension().registerUnloadingHandler(loader::shutdownNow);
 
         this.parserTableModel = new ParserTableModel();
 
         initComponents();
         addDocumentListener();
+        parserTableModel.addTableModelListener(event -> {
+            if (parserTableModel.getRowCount() == 0) metadataLabel.setToolTipText(TOOLTIP_TEXT);
+        });
 
         ToolTipManager.sharedInstance().setInitialDelay(0);
         ToolTipManager.sharedInstance().setDismissDelay(Integer.MAX_VALUE);
@@ -89,8 +85,7 @@ public class ParserPanel extends JPanel implements TableModelObserver {
     private void addDocumentListener() {
         this.resourceTextField.getDocument().addDocumentListener(new DocumentListener() {
             private void updateLoadButton() {
-                Boolean enabled = !resourceTextField.getText().isBlank();
-                SwingUtilities.invokeLater(() -> loadButton.setEnabled(enabled));
+                loadButton.setEnabled(!resourceTextField.getText().isBlank());
             }
 
             @Override
@@ -105,7 +100,7 @@ public class ParserPanel extends JPanel implements TableModelObserver {
 
             @Override
             public void changedUpdate(DocumentEvent e) {
-                // TODO Auto-generated method stub
+                updateLoadButton();
             }
         });
     }
@@ -124,7 +119,7 @@ public class ParserPanel extends JPanel implements TableModelObserver {
         resourcePanel.setBorder(BorderFactory.createMatteBorder(
                 0, 0, 1, 0, UIManager.getLookAndFeelDefaults().getColor("Separator.foreground")));
 
-        this.loadButton = createButton("Load", new LoadButtonListener());
+        this.loadButton = createButton("Load", e -> loadResources(List.of(resourceTextField.getText())));
         this.loadButton.setEnabled(false);
 
         Icon icon = resizeIcon(UIManager.getIcon("OptionPane.informationIcon"), 26);
@@ -156,17 +151,17 @@ public class ParserPanel extends JPanel implements TableModelObserver {
     }
 
     private JSplitPane createSplitPane() {
-        this.requestViewer = this.montoyaApi
+        HttpRequestEditor requestViewer = this.montoyaApi
                 .userInterface()
                 .createHttpRequestEditor(burp.api.montoya.ui.editor.EditorOptions.READ_ONLY);
 
         TablePanel tablePanel =
-                new TablePanel(this.parserTableModel, new CustomTableCellRenderer(), this.requestViewer);
+                new TablePanel(this.parserTableModel, montoyaApi.userInterface().swingUtils(), requestViewer);
         ParserContextMenu contextMenu = new ParserContextMenu(this.montoyaApi, tablePanel.getTable());
         tablePanel.setContextMenu(contextMenu);
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.addTab("Request", this.requestViewer.uiComponent());
+        tabbedPane.addTab("Request", requestViewer.uiComponent());
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         splitPane.setTopComponent(tablePanel);
@@ -200,91 +195,47 @@ public class ParserPanel extends JPanel implements TableModelObserver {
         return new ImageIcon(scaledImage);
     }
 
-    @Override
-    public void onMyHttpRequestsUpdate(int event, List<MyHttpRequest> myHttpRequests) {
-        if (event == TableModelEvent.DELETE) {
-            this.requestViewer.setRequest(null);
-
-            if (myHttpRequests.isEmpty()) this.metadataLabel.setToolTipText(this.TOOLTIP_TEXT);
-        }
-    }
-
     class BrowseButtonListener implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent e) {
-            if (!(e.getSource() instanceof JButton)) return;
-
-            String resource = browseForFile((JButton) e.getSource());
-
-            if (resource != null && !resource.isEmpty()) resourceTextField.setText(resource);
-        }
-
-        private String browseForFile(JButton button) {
             Preferences prefs = Preferences.userRoot().node(getClass().getName());
             HistoryFileChooser fileChooser =
                     new HistoryFileChooser(prefs.get("LAST_USED_FOLDER", new File(".").getAbsolutePath()));
-
-            // Populate the file chooser's history with previously selected files.
-            fileChooser.getHistory().forEach(file -> fileChooser.addFileToHistory(file));
-
-            // Determine the top-level window (JFrame or JDialog) containing the given
-            // button.
-            Component topLevelWindow = SwingUtilities.getWindowAncestor(button);
-
-            if (fileChooser.showOpenDialog(topLevelWindow) == JFileChooser.APPROVE_OPTION) {
+            if (fileChooser.showOpenDialog(ParserPanel.this) == JFileChooser.APPROVE_OPTION) {
                 File file = fileChooser.getSelectedFile();
-                String resource = file.getAbsolutePath();
-
                 prefs.put("LAST_USED_FOLDER", file.getParent());
                 fileChooser.addFileToHistory(file);
-
-                return resource;
+                resourceTextField.setText(file.getAbsolutePath());
             }
-
-            return null;
         }
     }
 
-    class LoadButtonListener implements ActionListener {
-        @Override
-        public void actionPerformed(ActionEvent e) {
-            String resource = resourceTextField.getText();
-
-            if (resource == null || resource.isEmpty()) {
-                statusPanel.updateStatus(
-                        "No file or URL selected.",
-                        UIManager.getLookAndFeelDefaults().getColor("BurpPalette.red1"));
-                return;
-            }
-
+    public void loadResources(List<String> resources) {
+        if (resources.isEmpty()) return;
+        resourceTextField.setText(resources.getLast());
+        // Read the selected documents in order without blocking Swing's event thread.
+        loader.execute(() -> {
             Worker worker = new Worker();
-
-            try {
-                List<String> metadataList = worker.parseMetadata(worker.processOpenAPI(resource));
-                setMetadataLabel(metadataList);
-
-                List<MyHttpRequest> parsedMyHttpRequests = worker.parseOpenAPI(worker.processOpenAPI(resource));
-                parserTableModel.addRows(parsedMyHttpRequests);
-
-                statusPanel.updateStatus(
-                        COPYRIGHT, UIManager.getLookAndFeelDefaults().getColor("TextField.foreground"));
-            } catch (Exception exception) {
-                handleException(exception, resource);
+            for (String resource : resources) {
+                if (loader.isShutdown()) return;
+                try {
+                    OpenAPI document = worker.processOpenAPI(resource);
+                    String metadata = worker.parseMetadata(document);
+                    var entries = worker.parseOpenAPI(document);
+                    SwingUtilities.invokeLater(() -> {
+                        if (loader.isShutdown()) return;
+                        parserTableModel.addRows(entries);
+                        metadataLabel.setToolTipText(metadata);
+                        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
+                    });
+                } catch (Exception exception) {
+                    String message = "Unable to read the OpenAPI resource: " + resource;
+                    logging.logToError(message, exception);
+                    SwingUtilities.invokeLater(() -> statusPanel.updateStatus(
+                            message + ". Check the extension's error log for details.",
+                            UIManager.getColor("BurpPalette.red1")));
+                }
             }
-        }
-
-        private void setMetadataLabel(List<String> metadataList) {
-            String tooltipText = String.join("\n", metadataList);
-            metadataLabel.setToolTipText(tooltipText);
-        }
-
-        private void handleException(Exception exception, String resource) {
-            logging.raiseErrorEvent(exception.getMessage());
-
-            String message = String.format(
-                    "Unable to read the OpenAPI resource: %s. Check the extension's error log for the stack trace and report the issue.",
-                    resource);
-            statusPanel.updateStatus(message, UIManager.getLookAndFeelDefaults().getColor("BurpPalette.red1"));
-        }
+        });
     }
 }

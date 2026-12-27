@@ -4,14 +4,14 @@ import burp.api.montoya.BurpExtension;
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.logging.Logging;
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
-import java.util.Calendar;
+import java.time.Year;
 import swurg.gui.MainTabGroup;
 
 public class MyBurpExtension implements BurpExtension {
 
     public static final String COPYRIGHT = String.format(
             "<html>Copyright \u00a9 2016 - %s Alexandre Teyar, Aegis Cyber &lt;<a href=\"https://aegiscyber.co.uk\">www.aegiscyber.co.uk</a>&gt;. All Rights Reserved.</html>",
-            Calendar.getInstance().get(Calendar.YEAR));
+            Year.now());
     public static final String EXTENSION = "OpenAPI Parser";
     public static final String VERSION = "4.1";
 
@@ -28,7 +28,7 @@ public class MyBurpExtension implements BurpExtension {
         logging.logToOutput(String.format("'%s' tab initialised", EXTENSION));
 
         ContextMenuItemsProvider myContextMenuItemsProvider =
-                new MyContextMenuItemsProvider(montoyaApi, mainTabGroup.getParserPanel());
+                new MyContextMenuItemsProvider(mainTabGroup.getParserPanel());
 
         montoyaApi.userInterface().registerContextMenuItemsProvider(myContextMenuItemsProvider);
         logging.logToOutput(String.format("'Send to %s' option added to the context menu", EXTENSION));

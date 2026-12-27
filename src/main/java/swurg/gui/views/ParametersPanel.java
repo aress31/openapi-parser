@@ -7,43 +7,36 @@ import burp.api.montoya.http.handler.HttpRequestToBeSent;
 import burp.api.montoya.http.handler.HttpResponseReceived;
 import burp.api.montoya.http.handler.RequestToBeSentAction;
 import burp.api.montoya.http.handler.ResponseReceivedAction;
+import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameter;
-import burp.api.montoya.http.message.params.ParsedHttpParameter;
-import burp.api.montoya.http.message.requests.HttpRequest;
-import burp.http.MyHttpParameter;
-import burp.http.MyHttpRequest;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ItemEvent;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.concurrent.CopyOnWriteArraySet;
 import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
-import javax.swing.JEditorPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import swurg.gui.components.StatusPanel;
-import swurg.gui.components.menus.ParametersContextMenu;
 import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParametersTableModel;
-import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
-import swurg.observers.TableModelObserver;
 import swurg.utilities.HtmlResourceLoader;
 
-public class ParametersPanel extends JPanel implements HttpHandler, TableModelObserver {
+public class ParametersPanel extends JPanel implements HttpHandler {
 
     private final MontoyaApi montoyaApi;
     private final Frame suiteFrame;
 
     private final ParametersTableModel parametersTableModel;
 
-    private final List<ToolType> toolsInScope = new ArrayList<>();
-    private final List<ToolType> toolsMap = List.of(
+    private final Set<ToolType> toolsInScope = new CopyOnWriteArraySet<>();
+    private static final List<ToolType> TOOLS = List.of(
             ToolType.EXTENSIONS,
             ToolType.INTRUDER,
             ToolType.PROXY,
@@ -88,9 +81,9 @@ public class ParametersPanel extends JPanel implements HttpHandler, TableModelOb
     private void initComponents() {
         this.setLayout(new BorderLayout());
 
-        TablePanel tablePanel = new TablePanel(parametersTableModel, new CustomTableCellRenderer());
-        ParametersContextMenu contextMenu = new ParametersContextMenu(this.montoyaApi, tablePanel.getTable());
-        tablePanel.setContextMenu(contextMenu);
+        TablePanel tablePanel =
+                new TablePanel(parametersTableModel, montoyaApi.userInterface().swingUtils());
+        tablePanel.setContextMenu(new JPopupMenu());
 
         this.add(createNorthPanel(), BorderLayout.NORTH);
         this.add(tablePanel, BorderLayout.CENTER);
@@ -102,7 +95,7 @@ public class ParametersPanel extends JPanel implements HttpHandler, TableModelOb
         JPanel northPanel = new JPanel();
         northPanel.setBorder(BorderFactory.createTitledBorder("Match/Replace Scope"));
 
-        toolsMap.forEach(tool -> {
+        TOOLS.forEach(tool -> {
             JCheckBox checkBox = new JCheckBox(tool.name());
             checkBox.setSelected(tool.equals(ToolType.PROXY) || tool.equals(ToolType.REPEATER));
 
@@ -123,7 +116,7 @@ public class ParametersPanel extends JPanel implements HttpHandler, TableModelOb
         JPanel panel = new JPanel();
         panel.setBorder(BorderFactory.createTitledBorder("How To"));
 
-        this.scrollPane = new JScrollPane(createEditorPane("howTo.html"));
+        this.scrollPane = new JScrollPane(HtmlResourceLoader.createEditorPane("howTo.html"));
         this.scrollPane.setBorder(null);
 
         panel.add(this.scrollPane);
@@ -131,75 +124,23 @@ public class ParametersPanel extends JPanel implements HttpHandler, TableModelOb
         return panel;
     }
 
-    private JEditorPane createEditorPane(String resourcePath) {
-        String htmlContent = HtmlResourceLoader.loadHtmlContent(resourcePath);
-
-        JEditorPane editorPane = new JEditorPane();
-        editorPane.setContentType("text/html");
-        editorPane.setText(htmlContent);
-        editorPane.setEditable(false);
-
-        return editorPane;
+    public void setRequests(List<HttpRequestResponse> requests) {
+        parametersTableModel.setRequests(requests);
     }
 
     @Override
-    public RequestToBeSentAction handleHttpRequestToBeSent(HttpRequestToBeSent httpRequestToBeSent) {
-        if (!httpRequestToBeSent.hasParameters()) {
-            return RequestToBeSentAction.continueWith(httpRequestToBeSent);
+    public RequestToBeSentAction handleHttpRequestToBeSent(HttpRequestToBeSent request) {
+        if (!toolsInScope.contains(request.toolSource().toolType()) || !request.hasParameters()) {
+            return RequestToBeSentAction.continueWith(request);
         }
 
-        ToolType matchingTool = toolsInScope.stream()
-                .filter(toolInScope -> httpRequestToBeSent.toolSource().isFromTool(toolInScope))
-                .findFirst()
-                .orElse(null);
-
-        if (matchingTool != null) {
-            HttpRequest updatedHttpRequest =
-                    updateHttpRequestToBeSent(httpRequestToBeSent, this.parametersTableModel.getMyHttpParameters());
-            return RequestToBeSentAction.continueWith(updatedHttpRequest);
-        }
-
-        return RequestToBeSentAction.continueWith(httpRequestToBeSent);
-    }
-
-    private HttpRequest updateHttpRequestToBeSent(
-            HttpRequestToBeSent httpRequestToBeSent, Set<MyHttpParameter> tableParameters) {
-        List<ParsedHttpParameter> parsedParametersToBeSent = httpRequestToBeSent.parameters();
-        List<HttpParameter> updatedParameters = new ArrayList<>();
-
-        parsedParametersToBeSent.forEach(parsedParameterToBeSent -> {
-            HttpParameter parameterToBeSent = HttpParameter.parameter(
-                    parsedParameterToBeSent.name(), parsedParameterToBeSent.value(), parsedParameterToBeSent.type());
-
-            tableParameters.stream()
-                    .filter(tableHttpParameter -> parameterToBeSent.equals(tableHttpParameter.getHttpParameter())
-                            && tableHttpParameter.getEditedValue() != null)
-                    .findFirst()
-                    .ifPresent(tableParameter -> {
-                        HttpParameter updatedParameter = HttpParameter.parameter(
-                                parameterToBeSent.name(), tableParameter.getEditedValue(), parameterToBeSent.type());
-                        updatedParameters.add(updatedParameter);
-                    });
-        });
-
-        return httpRequestToBeSent.withUpdatedParameters(updatedParameters);
+        List<HttpParameter> replacements = parametersTableModel.replacementsFor(request.parameters());
+        return RequestToBeSentAction.continueWith(
+                replacements.isEmpty() ? request : request.withUpdatedParameters(replacements));
     }
 
     @Override
     public ResponseReceivedAction handleHttpResponseReceived(HttpResponseReceived responseReceived) {
         return ResponseReceivedAction.continueWith(responseReceived);
-    }
-
-    @Override
-    public void onMyHttpRequestsUpdate(int event, List<MyHttpRequest> myHttpRequests) {
-        Set<MyHttpParameter> myHttpParameters = myHttpRequests.stream()
-                .flatMap(myHttpRequest -> myHttpRequest.getHttpRequest().parameters().stream()
-                        .map(myHttpParameter -> MyHttpParameter.builder()
-                                .httpParameter(HttpParameter.parameter(
-                                        myHttpParameter.name(), myHttpParameter.value(), myHttpParameter.type()))
-                                .build()))
-                .collect(Collectors.toSet());
-
-        parametersTableModel.setMyHttpParameters(myHttpParameters);
     }
 }

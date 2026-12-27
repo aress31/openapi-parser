@@ -17,7 +17,7 @@ dependencies {
 
     implementation libs.swagger.parser
     implementation libs.swagger.models
-    implementation libs.commons.collections4
+    implementation libs.commons.csv
     implementation libs.batik.swing
 }
 

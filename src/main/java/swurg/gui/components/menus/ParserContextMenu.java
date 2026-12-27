@@ -1,43 +1,31 @@
 package swurg.gui.components.menus;
 
 import burp.api.montoya.MontoyaApi;
-import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import burp.api.montoya.http.message.responses.HttpResponse;
 import burp.api.montoya.scanner.AuditConfiguration;
 import burp.api.montoya.scanner.BuiltInAuditConfiguration;
-import burp.api.montoya.ui.swing.SwingUtils;
-import java.awt.Color;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import javax.swing.JSeparator;
 import javax.swing.JTable;
-import javax.swing.SwingUtilities;
 import swurg.gui.components.tables.models.ParserTableModel;
-import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 
 public class ParserContextMenu extends JPopupMenu {
 
     private final MontoyaApi montoyaApi;
-    private final SwingUtils swingUtils;
+    private final ParserTableModel model;
 
     private final JTable table;
 
     public ParserContextMenu(MontoyaApi montoyaApi, JTable table) {
         this.montoyaApi = montoyaApi;
-        this.swingUtils = montoyaApi.userInterface().swingUtils();
+        this.model = (ParserTableModel) table.getModel();
 
         this.table = table;
 
@@ -46,64 +34,50 @@ public class ParserContextMenu extends JPopupMenu {
 
     private void initComponents() {
         this.add(createCopyToClipboardMenuItem());
-        this.add(new JSeparator());
+        addSeparator();
 
         this.add(createAddToScopeMenuItem());
-        this.add(new JSeparator());
+        addSeparator();
 
         this.add(createSendToPassiveScanMenuItem());
         this.add(createSendToActiveScanMenuItem());
-        this.add(new JSeparator());
+        addSeparator();
 
         this.add(createSendToIntruderMenuItem());
         this.add(createSendToRepeaterMenuItem());
         this.add(createSendToOrganizerMenuItem());
         this.add(createSendToComparerMenuItem());
-        this.add(new JSeparator());
+        addSeparator();
 
-        this.add(createHighlightMenu());
         this.add(createClearItemsMenuItem());
         this.add(createClearAllMenuItem());
-        this.add(new JSeparator());
+        addSeparator();
 
         this.add(createAddToSiteMapMenuItem());
     }
 
     private HttpRequest getHttpRequestAt(int index) {
-        ParserTableModel parserTableModel = (ParserTableModel) table.getModel();
-        return parserTableModel.getMyHttpRequests().get(index).getHttpRequest();
+        return model.requestAt(index);
     }
 
     private void processSelectedRows(Consumer<Integer> action) {
-        IntStream.of(table.getSelectedRows()).forEach(row -> {
-            int index = (int) table.getValueAt(row, table.getColumn("#").getModelIndex());
-            action.accept(index);
-        });
+        for (int row : table.getSelectedRows()) action.accept(table.convertRowIndexToModel(row));
     }
 
     private JMenuItem createCopyToClipboardMenuItem() {
         JMenuItem copyToClipboard = new JMenuItem();
 
-        this.table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                JTable source = (JTable) e.getSource();
-                int row = source.rowAtPoint(e.getPoint());
-                int column = source.columnAtPoint(e.getPoint());
-
-                if (!source.isRowSelected(row)) source.changeSelection(row, column, false, false);
-
-                int index = table.getSelectedRow();
-                HttpRequest httpRequest = getHttpRequestAt(index);
-
-                copyToClipboard.setText(httpRequest.url());
+        table.getSelectionModel().addListSelectionListener(event -> {
+            int row = table.getSelectedRow();
+            if (!event.getValueIsAdjusting() && row >= 0) {
+                copyToClipboard.setText(
+                        getHttpRequestAt(table.convertRowIndexToModel(row)).url());
             }
         });
-
         copyToClipboard.addActionListener(e -> {
-            int index = table.getSelectedRow();
-            HttpRequest httpRequest = getHttpRequestAt(index);
-
+            int row = table.getSelectedRow();
+            if (row < 0) return;
+            HttpRequest httpRequest = getHttpRequestAt(table.convertRowIndexToModel(row));
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(httpRequest.url()), null);
         });
 
@@ -167,18 +141,9 @@ public class ParserContextMenu extends JPopupMenu {
 
         sendToRepeater.addActionListener(e -> processSelectedRows(index -> {
             HttpRequest httpRequest = getHttpRequestAt(index);
-            montoyaApi
-                    .repeater()
-                    .sendToRepeater(
-                            httpRequest,
-                            String.format(
-                                    "%s -> %s %s",
-                                    table.getValueAt(
-                                            index, table.getColumn("Server").getModelIndex()),
-                                    table.getValueAt(
-                                            index, table.getColumn("Method").getModelIndex()),
-                                    table.getValueAt(
-                                            index, table.getColumn("Path").getModelIndex())));
+            String title =
+                    "%s -> %s %s".formatted(httpRequest.httpService().host(), httpRequest.method(), httpRequest.path());
+            montoyaApi.repeater().sendToRepeater(httpRequest, title);
         }));
 
         return sendToRepeater;
@@ -206,76 +171,19 @@ public class ParserContextMenu extends JPopupMenu {
         return sendToComparer;
     }
 
-    private JMenu createHighlightMenu() {
-        JMenu highlightMenu = new JMenu("Highlight");
-
-        Arrays.stream(HighlightColor.values()).forEach(highlightColor -> {
-            Color color = (highlightColor.compareTo(HighlightColor.NONE) == 0)
-                    ? null
-                    : this.swingUtils.colorForHighLight(highlightColor);
-            highlightMenu.add(createHighlightMenuItem(color));
-        });
-
-        return highlightMenu;
-    }
-
-    private JMenuItem createHighlightMenuItem(Color color) {
-        JMenuItem menuItem = new JMenuItem();
-
-        CustomTableCellRenderer renderer = (CustomTableCellRenderer) table.getDefaultRenderer(Object.class);
-
-        menuItem.setOpaque(true);
-        menuItem.setBackground(color);
-        menuItem.setForeground(Color.BLACK);
-
-        menuItem.addActionListener(e -> processSelectedRows(
-                index -> SwingUtilities.invokeLater(() -> renderer.setRowHighlightColor(index, color))));
-
-        return menuItem;
-    }
-
     private JMenuItem createClearItemsMenuItem() {
         JMenuItem clear = new JMenuItem("Delete item");
-
-        CustomTableCellRenderer renderer = (CustomTableCellRenderer) table.getDefaultRenderer(Object.class);
-
-        clear.addActionListener(e -> {
-            // Retrieve the selected rows and arrange them in descending order.
-            List<Integer> selectedRows = IntStream.of(table.getSelectedRows())
-                    .boxed()
-                    .sorted(Collections.reverseOrder())
-                    .collect(Collectors.toList());
-
-            // Remove rows individually from the table.
-            SwingUtilities.invokeLater(() -> {
-                ParserTableModel tableModel = (ParserTableModel) table.getModel();
-                selectedRows.forEach(index -> {
-                    int modelRow = table.convertRowIndexToModel(index);
-                    tableModel.removeRow(modelRow);
-                    renderer.clearRowHighlightColor(index);
-                });
-            });
-
-            // Reindexing the table by updating the rows' indices.
-            IntStream.range(0, table.getRowCount())
-                    .forEach(row -> table.getModel()
-                            .setValueAt(row, row, table.getColumn("#").getModelIndex()));
-        });
-
+        clear.addActionListener(e -> IntStream.of(table.getSelectedRows())
+                .map(table::convertRowIndexToModel)
+                .boxed()
+                .sorted(Collections.reverseOrder())
+                .forEach(model::removeRow));
         return clear;
     }
 
     private JMenuItem createClearAllMenuItem() {
         JMenuItem clearAll = new JMenuItem("Clear log");
-
-        CustomTableCellRenderer renderer = (CustomTableCellRenderer) table.getDefaultRenderer(Object.class);
-
-        clearAll.addActionListener(e -> SwingUtilities.invokeLater(() -> {
-            ParserTableModel tableModel = (ParserTableModel) table.getModel();
-            tableModel.clear();
-            renderer.clearAllRowHighlightColors();
-        }));
-
+        clearAll.addActionListener(e -> model.clear());
         return clearAll;
     }
 
