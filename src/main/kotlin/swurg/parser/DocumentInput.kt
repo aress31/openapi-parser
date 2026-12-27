@@ -1,0 +1,109 @@
+package swurg.parser
+
+import burp.api.montoya.persistence.Preferences
+import com.formdev.flatlaf.extras.components.FlatButton
+import com.formdev.flatlaf.extras.components.FlatTextField
+import com.formdev.flatlaf.util.SystemFileChooser
+import com.formdev.flatlaf.util.SystemFileChooser.APPROVE_OPTION
+import com.formdev.flatlaf.util.SystemFileChooser.FileNameExtensionFilter
+import net.miginfocom.swing.MigLayout
+import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.Styles
+import swurg.ui.components.onTextChange
+import swurg.ui.components.styled
+import swurg.ui.components.themedIcon
+import swurg.ui.components.toolbarButton
+import java.io.File
+import javax.swing.JButton
+import javax.swing.JLabel
+import javax.swing.JPanel
+import javax.swing.JPopupMenu
+import javax.swing.KeyStroke
+
+internal class DocumentInput(
+    preferences: Preferences,
+    private val onOpen: (String) -> Unit,
+    onCancel: () -> Unit,
+) : JPanel(MigLayout("insets 0, fillx, gap 8, hidemode 3, novisualpadding", "", "[fill]")) {
+    private val recentFiles = RecentFiles(preferences)
+    private val recentButton =
+        toolbarButton(Feather.CLOCK, "Open a recent file", action = ::showRecentFiles).apply {
+            isVisible = recentFiles.paths.isNotEmpty()
+        }
+    private val locationField =
+        FlatTextField().apply {
+            style = Styles.FIELD
+            placeholderText = "Paste a URL or file path"
+            accessibleContext.accessibleName = "Document URL or file path"
+            leadingComponent = recentButton
+            isShowClearButton = true
+            addActionListener { text.trim().takeIf(String::isNotEmpty)?.let(onOpen) }
+        }
+    private val cancel =
+        FlatButton().apply {
+            text = "Cancel"
+            buttonType = FlatButton.ButtonType.toolBarButton
+            toolTipText = "Cancel adding a document (Esc)"
+            addActionListener { onCancel() }
+        }
+
+    var resource: String by locationField::text
+
+    var canCancel: Boolean
+        get() = cancel.isVisible
+        set(value) {
+            cancel.isVisible = value
+        }
+
+    init {
+        styled(Styles.TOOLBAR_INSETS)
+        val file =
+            JButton("Open file…").styled(Styles.BUTTON).apply {
+                icon = themedIcon(Feather.FOLDER)
+                addActionListener { chooseFile() }
+            }
+        val open =
+            JButton("Open").styled(Styles.FIELD_ACTION).apply {
+                toolTipText = "Open this URL or path (Enter)"
+                addActionListener { locationField.postActionEvent() }
+            }
+        locationField.onTextChange { locationField.trailingComponent = if (it.isBlank()) null else open }
+        registerKeyboardAction({ if (canCancel) cancel.doClick(0) }, KeyStroke.getKeyStroke("ESCAPE"), WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+        add(file)
+        add(JLabel("or").styled(Styles.MUTED), "gapx 4 4")
+        add(locationField, "growx, pushx, w 150:460:620")
+        add(cancel)
+    }
+
+    fun startAdding() {
+        resource = ""
+        locationField.requestFocusInWindow()
+    }
+
+    private fun chooseFile() {
+        val chooser =
+            SystemFileChooser().apply {
+                stateStoreID = "swurg.open"
+                dialogTitle = "Open API document"
+                addChoosableFileFilter(FileNameExtensionFilter("OpenAPI documents", "json", "yml", "yaml"))
+                recentFiles.paths.firstOrNull()?.let { currentDirectory = File(it).parentFile }
+            }
+        if (chooser.showOpenDialog(this) != APPROVE_OPTION) return
+        openFile(chooser.selectedFile.absolutePath)
+    }
+
+    private fun showRecentFiles() {
+        JPopupMenu().styled(Styles.POPUP).apply {
+            for (path in recentFiles.paths) {
+                add(path).styled(Styles.MENU_ITEM).addActionListener { openFile(path) }
+            }
+            show(locationField, 0, locationField.height)
+        }
+    }
+
+    private fun openFile(path: String) {
+        recentFiles.remember(path)
+        recentButton.isVisible = true
+        onOpen(path)
+    }
+}

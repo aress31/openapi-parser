@@ -28,14 +28,17 @@ internal class ParserPanel(
     private val logging = api.logging()
     private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
 
-    private val documentBar = DocumentBar(api.persistence().preferences(), tableModel, ::clearLog) { loadResources(listOf(it)) }
-    private val operations = parserTable(api, tableModel, ::clearLog)
-    private val preview = RequestPreview(api.userInterface(), editValues)
     private val errorLabel =
         JLabel("", JLabel.CENTER).styled(Styles.ERROR).apply {
             putClientProperty("html.disable", true)
             isVisible = false
         }
+    private val documentBar =
+        DocumentBar(api.persistence().preferences(), tableModel, ::clearLog, onDismiss = { errorLabel.isVisible = false }) {
+            loadResources(listOf(it))
+        }
+    private val operations = parserTable(api, tableModel, ::clearLog)
+    private val preview = RequestPreview(api.userInterface(), editValues)
 
     init {
         add(documentBar, BorderLayout.NORTH)
@@ -46,7 +49,10 @@ internal class ParserPanel(
     }
 
     fun loadResources(resources: List<String>) {
-        loader.loadResources(resources) { documentBar.resource = it }
+        loader.loadResources(resources) {
+            errorLabel.isVisible = false
+            documentBar.resource = it
+        }
     }
 
     private fun showDocument(document: ParsedDocument) {
@@ -100,7 +106,7 @@ internal class ParserPanel(
         return EmptyState(
             "/images/empty-parser.svg",
             "Load an API document",
-            "Choose a JSON or YAML file or paste a URL above to\npreview the HTTP requests.",
+            "Open a JSON or YAML file or paste a URL above to\npreview the HTTP requests.",
             sample,
             "Swagger 2.0   ·   OpenAPI 3.0.x   ·   OpenAPI 3.1.x",
         )

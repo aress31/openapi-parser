@@ -27,18 +27,21 @@ internal object Styles {
     const val EMPTY_TITLE = "font: bold +8"
     const val EMPTY_ACTION = "font: bold +1; margin: 7,14,7,14; iconTextGap: 8; arc: 10"
 
-    const val DOCUMENT_BAR = "border: 10,16,2,16"
-    const val DOCUMENT = "font: bold +2; iconTextGap: 9"
+    const val TOOLBAR_INSETS = "border: 10,16,2,16"
+    const val TOOLBAR = "$TOOLBAR_INSETS; focusableButtons: true"
+    const val TOOLBAR_TITLE = "font: bold +2; iconTextGap: 9"
+    const val TOOL_TOGGLE =
+        "arc: 8; toolbar.margin: 5,9,5,9; toolbar.selectedBackground: \$Table.selectionBackground; " +
+            "toolbar.selectedForeground: \$Table.selectionForeground"
+    const val STATUS = "$MUTED; border: 9,16,9,16; iconTextGap: 8"
     const val FILTER_BAR = "border: 6,16,10,16"
     const val METHOD_FILTER = "arc: 10; padding: 4,10,4,6"
-    const val ICON_BUTTON = "arc: 6; toolbar.margin: 5,6,5,6; iconTextGap: 7"
+    const val ICON_BUTTON = "arc: 6; toolbar.margin: 5,6,5,6; iconTextGap: 7; focusable: true"
     const val FIELD = "arc: 10; margin: 5,8,5,8; iconTextGap: 6"
+    const val FIELD_ACTION = "font: bold; toolbar.margin: 2,9,2,9"
     const val BUTTON = "arc: 10; margin: 5,12,5,12"
-    const val LOAD = "$BUTTON; font: bold"
     const val ERROR = "foreground: \$Component.error.focusedBorderColor; border: 5,8,5,8"
     const val FIELD_ERROR = "font: bold; border: 0,4,0,6"
-    const val SCOPE = "font: bold; border: 0,0,0,6"
-    const val CHECKBOX = "icon.arc: 6; iconTextGap: 6"
 
     const val TABLE = "rowHeight: 30; $CELL_MARGINS; showHorizontalLines: false; showVerticalLines: false; $SELECTION"
     const val HEADER = "height: 30; $CELL_MARGINS; font: bold"
