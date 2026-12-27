@@ -109,7 +109,7 @@ private class SchemaSample(
         val limit = (maxItems ?: MAX_ARRAY_ITEMS).coerceIn(0, MAX_ARRAY_ITEMS)
         val count = maxOf(minItems ?: 1, prefix.size).coerceAtMost(limit)
         val array = mapper.createArrayNode()
-        for (index in 0 until count) {
+        for (index in 0..<count) {
             val item = prefix.getOrNull(index) ?: items ?: break
             val value = generate(item) ?: break
             if (uniqueItems == true && value in array) {

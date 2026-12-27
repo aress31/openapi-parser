@@ -37,6 +37,8 @@ Rules apply when a selected tool sends a request matching the loaded endpoint, H
 
 **Filtering only changes what you see.** Deselect all tools to pause replacement. Adding or removing requests clears all rules.
 
+If automatic replacement fails, Burp sends the original request unchanged. The extension reports these failures in the **Event log** at most once per minute.
+
 ## Build from source
 
 With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root. In PowerShell, run `.\gradlew.bat shadowJar`.
@@ -45,7 +47,7 @@ In Burp, go to **Extensions → Installed → Add extension**, select **Java** a
 
 ## Support
 
-In Burp, open **Extensions → Installed → OpenAPI Parser**. Check **Output** for import summaries and **Errors** for diagnostics. If automatic replacement fails, the request goes through unchanged and Burp records the failure in the **Event log**.
+In Burp, open **Extensions → Installed → OpenAPI Parser**. Check **Output** for import summaries and **Errors** for diagnostics.
 
 [Ask a question](https://github.com/aress31/openapi-parser/discussions/categories/q-a) · [Report a bug](https://github.com/aress31/openapi-parser/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/aress31/openapi-parser/issues/new?template=feature_request.yml) · [Report a vulnerability privately](https://github.com/aress31/openapi-parser/security/advisories/new)
 

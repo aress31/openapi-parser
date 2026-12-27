@@ -5,17 +5,15 @@ import swurg.openapi.ParameterTypes
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
 import swurg.ui.tables.AnnotatedTableModel
-import swurg.ui.tables.ParameterColumn
 import javax.swing.event.TableModelEvent
-
-private val replacementColumn = ParameterColumn.entries.size + 1
 
 internal class ParametersTableModel(
     private val replacements: ParameterReplacements,
-) : AnnotatedTableModel("#", *ParameterColumn.titles, "Replacement Value") {
-    private val highlights = mutableMapOf<Int, HighlightColor>()
+) : AnnotatedTableModel("#", *ParameterColumn.titles, REPLACEMENT_TITLE) {
+    private val replacementColumn = columnCount - 1
     private var parameters = emptyList<Row>()
     private var requestTypes: ParameterTypes? = null
+    private val Row.displayTypes get() = requestTypes?.get(key) ?: types
 
     override fun getRowCount() = parameters.size
 
@@ -38,7 +36,7 @@ internal class ParametersTableModel(
     ): Set<String> {
         val parameter = parameters[row]
         return when (column) {
-            ParameterColumn.DATA_TYPE.ordinal + 1 -> parameter.displayTypes.ifEmpty { setOf("Unknown") }
+            ParameterColumn.DATA_TYPE.ordinal + 1 -> parameter.displayTypes.ifEmpty { setOf(UNKNOWN_DATA_TYPE) }
             ParameterColumn.TYPE.ordinal + 1 -> setOf(parameter.key.type?.name ?: "No parameter type")
             else -> super.filterValuesAt(row, column)
         }
@@ -60,13 +58,13 @@ internal class ParametersTableModel(
         fireTableCellUpdated(rowIndex, columnIndex)
     }
 
-    override fun highlightAt(row: Int) = highlights[row] ?: HighlightColor.NONE
+    override fun highlightAt(row: Int) = parameters[row].highlight
 
     override fun setHighlight(
         row: Int,
         color: HighlightColor,
     ) {
-        if (color == HighlightColor.NONE) highlights.remove(row) else highlights[row] = color
+        parameters[row].highlight = color
     }
 
     fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
@@ -82,7 +80,6 @@ internal class ParametersTableModel(
 
     fun updateParameters(requests: List<ParsedRequest>) {
         replacements.clearRules()
-        highlights.clear()
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {
@@ -97,12 +94,11 @@ internal class ParametersTableModel(
         fireTableDataChanged()
     }
 
-    private val Row.displayTypes get() = requestTypes?.get(key) ?: types
-
     private class Row(
         val key: RequestParameter,
     ) {
         val types = linkedSetOf<String>()
         val targets = mutableSetOf<RequestTarget>()
+        var highlight = HighlightColor.NONE
     }
 }

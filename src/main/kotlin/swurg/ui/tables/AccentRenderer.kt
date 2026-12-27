@@ -2,6 +2,7 @@ package swurg.ui.tables
 
 import com.formdev.flatlaf.FlatIconColors
 import com.formdev.flatlaf.util.ColorFunctions
+import swurg.ui.components.plainText
 import java.awt.Component
 import java.awt.Font
 import javax.swing.JTable
@@ -12,7 +13,7 @@ internal open class AccentRenderer(
     private val colorFor: (String) -> FlatIconColors?,
 ) : DefaultTableCellRenderer() {
     init {
-        putClientProperty("html.disable", true)
+        plainText()
     }
 
     override fun getTableCellRendererComponent(

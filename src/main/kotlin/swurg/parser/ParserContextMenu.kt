@@ -8,9 +8,9 @@ import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.item
 import swurg.ui.components.runAction
 import swurg.ui.tables.AnnotatedTable
-import swurg.ui.tables.item
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import javax.swing.JPopupMenu
@@ -27,7 +27,7 @@ internal class ParserContextMenu(
             table.runAction(logging, "Could not copy the URL", "Check that your clipboard is available and try again.") {
                 Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
             }
-        }.apply { putClientProperty("html.disable", true) }
+        }
 
     init {
         addSeparator()
@@ -57,9 +57,9 @@ internal class ParserContextMenu(
             api.repeater().sendToRepeater(request, title)
         }
         requestItem("Send to Organizer", Feather.BOOKMARK) { api.organizer().sendToOrganizer(it) }
-        requestItem("Send to Comparer (request)", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
+        requestItem("Send to Comparer", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
         addSeparator()
-        item("Delete item", Feather.MINUS_CIRCLE) { tableModel.removeRows(table.selectedModelRows) }
+        item("Remove from list", Feather.MINUS_CIRCLE) { tableModel.removeRows(table.selectedModelRows) }
         item("Clear log", Feather.TRASH_2) { clearLog() }
     }
 

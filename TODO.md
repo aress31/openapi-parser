@@ -1,3 +1,3 @@
-- [ ] Display `Methods` as coloured badges in the `Parser` table.
-- [x] Enhance the `Parser` view to present a range of information about the `OpenAPI Specification`, for instance, its version.
-- [ ] Handle pluralization for the menu item label `Send to Comparer (request)` in the `Parser` context menu.
+- [ ] Display HTTP methods as coloured badges in the Parser table.
+- [x] Show document details, including the OpenAPI version, in the Parser tab.
+- [x] Use **Send to Comparer** for both single and multiple selections.

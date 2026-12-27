@@ -19,8 +19,7 @@ internal class ParameterReplacementHandler(
     override fun handleHttpRequestToBeSent(request: HttpRequestToBeSent): RequestToBeSentAction {
         val outgoing =
             try {
-                val tool = request.toolSource().toolType()
-                val updates = with(replacements) { if (tool.isInScope) replacementsFor(request) else emptyList() }
+                val updates = replacements.replacementsFor(request, request.toolSource().toolType())
                 if (updates.isEmpty()) request else request.withUpdatedParameters(updates)
             } catch (e: Exception) {
                 // A broken rule can affect every request. Report at most once per minute.

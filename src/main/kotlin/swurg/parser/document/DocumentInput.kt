@@ -2,22 +2,22 @@ package swurg.parser.document
 
 import burp.api.montoya.persistence.Preferences
 import com.formdev.flatlaf.extras.components.FlatButton
+import com.formdev.flatlaf.extras.components.FlatPopupMenu
 import com.formdev.flatlaf.extras.components.FlatTextField
 import com.formdev.flatlaf.util.SystemFileChooser
 import com.formdev.flatlaf.util.SystemFileChooser.APPROVE_OPTION
 import com.formdev.flatlaf.util.SystemFileChooser.FileNameExtensionFilter
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.item
 import swurg.ui.components.onTextChange
 import swurg.ui.components.toolbarButton
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import java.io.File
-import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel
-import javax.swing.JPopupMenu
 import javax.swing.KeyStroke
 
 internal class DocumentInput(
@@ -58,12 +58,16 @@ internal class DocumentInput(
     init {
         styled(Styles.TOOLBAR_INSETS)
         val file =
-            JButton("Open file…").styled(Styles.BUTTON).apply {
+            FlatButton().apply {
+                text = "Open file…"
+                style = Styles.BUTTON
                 icon = themedIcon(Feather.FOLDER)
                 addActionListener { chooseFile() }
             }
         val open =
-            JButton("Open").styled(Styles.FIELD_ACTION).apply {
+            FlatButton().apply {
+                text = "Open"
+                style = Styles.FIELD_ACTION
                 toolTipText = "Open this URL or path (Enter)"
                 addActionListener { locationField.postActionEvent() }
             }
@@ -93,10 +97,9 @@ internal class DocumentInput(
     }
 
     private fun showRecentFiles() {
-        JPopupMenu().styled(Styles.POPUP).apply {
-            for (path in recentFiles.paths) {
-                add(path).styled(Styles.MENU_ITEM).addActionListener { openFile(path) }
-            }
+        FlatPopupMenu().apply {
+            style = Styles.POPUP
+            for (path in recentFiles.paths) item(path) { openFile(path) }
             show(locationField, 0, locationField.height)
         }
     }

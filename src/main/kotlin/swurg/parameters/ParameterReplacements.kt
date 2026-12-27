@@ -57,8 +57,11 @@ internal class ParameterReplacements {
 
     fun clearRules() = rules.clear()
 
-    fun replacementsFor(request: HttpRequest): List<HttpParameter> {
-        if (rules.isEmpty()) return emptyList()
+    fun replacementsFor(
+        request: HttpRequest,
+        tool: ToolType,
+    ): List<HttpParameter> {
+        if (!tool.isInScope || rules.isEmpty()) return emptyList()
         val target = request.target()
         return request.parameters().mapNotNull { parameter ->
             val rule = rules[RequestParameter(parameter)] ?: return@mapNotNull null

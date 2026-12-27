@@ -20,8 +20,7 @@ internal open class Toolbar(
     glyph: Feather,
 ) : FlatToolBar() {
     private val heading =
-        JLabel(title).styled(Styles.TOOLBAR_TITLE).apply {
-            putClientProperty("html.disable", true)
+        JLabel(title).plainText().styled(Styles.TOOLBAR_TITLE).apply {
             icon = themedIcon(glyph) { Styles.accent }
         }
 
@@ -58,7 +57,7 @@ internal fun toolbarButton(
     description: String,
     label: String? = null,
     action: () -> Unit,
-) = FlatButton().apply {
+) = FlatButton().plainText().apply {
     buttonType = ButtonType.toolBarButton
     style = Styles.TOOLBAR_BUTTON
     icon = themedIcon(glyph)

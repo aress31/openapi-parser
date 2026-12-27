@@ -97,7 +97,7 @@ internal class FilterPanel(
         for ((column, combo) in choices) {
             val selected = combo.selectedItem
             val values = sortedSetOf<String>()
-            for (row in 0 until sorter.model.rowCount) {
+            for (row in 0..<sorter.model.rowCount) {
                 if (matchesRestriction(row)) values += sorter.model.filterValuesAt(row, column)
             }
             val allValues = "All ${sorter.model.getColumnName(column).lowercase()}s"

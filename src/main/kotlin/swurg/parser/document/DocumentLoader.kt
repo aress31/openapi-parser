@@ -63,7 +63,7 @@ internal class DocumentLoader(
     ) {
         var failed = 0
         var requests = 0
-        var reason = ""
+        var lastError: String? = null
         repeat(count) { index ->
             val label = "Document ${index + 1} of $count"
             val document =
@@ -74,13 +74,7 @@ internal class DocumentLoader(
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
                     failed++
-                    if (e is DocumentLoadException) {
-                        reason = e.reason
-                        logging.logToError("$label: $reason")
-                    } else {
-                        reason = "Could not generate requests. See the extension's Errors tab for details."
-                        logging.logFailure("$label: Could not generate requests.", e)
-                    }
+                    lastError = reportFailure(label, e)
                     return@repeat
                 }
             onLoaded(document)
@@ -90,7 +84,19 @@ internal class DocumentLoader(
             }
         }
         logging.logToOutput("Import finished. Documents loaded: ${count - failed}/$count. Requests generated: $requests.")
-        if (failed == 0) return
-        onFailure(if (count == 1) reason else "Could not load $failed of $count documents. See the extension's Errors tab for details.")
+        val message = lastError ?: return
+        onFailure(if (count == 1) message else "Could not load $failed of $count documents. See the extension's Errors tab for details.")
+    }
+
+    private fun reportFailure(
+        label: String,
+        cause: Exception,
+    ): String {
+        if (cause is DocumentLoadException) {
+            logging.logToError("$label: ${cause.message}")
+            return cause.message
+        }
+        logging.logFailure("$label: Could not generate requests.", cause)
+        return "Could not generate requests. See the extension's Errors tab for details."
     }
 }

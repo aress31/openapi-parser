@@ -4,12 +4,15 @@ import burp.api.montoya.persistence.Preferences
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.DocumentInfo
 import swurg.ui.components.Toolbar
+import swurg.ui.components.plainText
 import swurg.ui.components.toolbarButton
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import java.awt.CardLayout
 import javax.swing.JLabel
 import javax.swing.JPanel
+
+private const val DOCUMENT_TITLE = "API document"
 
 internal class DocumentBar(
     preferences: Preferences,
@@ -18,9 +21,9 @@ internal class DocumentBar(
 ) : JPanel(CardLayout()) {
     private val cards get() = layout as CardLayout
     private val input = DocumentInput(preferences, onOpen = onLoad, onCancel = ::showSummary)
-    private val summary = Toolbar("API document", Feather.FILE_TEXT)
-    private val version = JLabel().styled(Styles.VERSION).apply { putClientProperty("html.disable", true) }
-    private val server = JLabel().styled(Styles.MUTED).apply { putClientProperty("html.disable", true) }
+    private val summary = Toolbar(DOCUMENT_TITLE, Feather.FILE_TEXT)
+    private val version = JLabel().plainText().styled(Styles.VERSION)
+    private val server = JLabel().plainText().styled(Styles.MUTED)
 
     var resource: String by input::resource
 
@@ -50,7 +53,8 @@ internal class DocumentBar(
         if (!input.canCancel) return showInput()
 
         val document = documents.singleOrNull()
-        summary.setHeading(document?.title ?: "${documents.size} documents", documents.joinToString("  |  ") { it.metadata })
+        val heading = if (document == null) "${documents.size} documents" else document.title ?: DOCUMENT_TITLE
+        summary.setHeading(heading, documents.joinToString("  |  ", transform = DocumentInfo::tooltip))
         version.text = document?.version
         version.toolTipText = document?.version?.let { "Version $it" }
         version.isVisible = version.text != null
@@ -65,3 +69,12 @@ internal class DocumentBar(
         if (input.canCancel) cards.show(this, "summary")
     }
 }
+
+private fun DocumentInfo.tooltip() =
+    listOfNotNull(
+        specification?.let { "OpenAPI $it" },
+        title?.let { "Title: $it" },
+        version?.let { "Version: $it" },
+        schemaDialect?.let { "JSON Schema Dialect: $it" },
+        documentationUrl?.let { "Documentation: $it" },
+    ).joinToString(" · ")

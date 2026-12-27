@@ -3,12 +3,10 @@ package burp
 import burp.api.montoya.BurpExtension
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.core.Registration
-import burp.api.montoya.core.Version
 import kotlinx.coroutines.Job
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
-import swurg.MINIMUM_BURP_BUILD
-import swurg.MINIMUM_BURP_VERSION
+import swurg.checkBurpVersion
 import swurg.parameters.ParameterReplacementHandler
 import swurg.parameters.ParameterReplacements
 import swurg.parser.SendToParserMenuProvider
@@ -49,14 +47,6 @@ class OpenApiParserExtension : BurpExtension {
             // Burp records the rethrown exception in the extension's Errors tab.
             logging.raiseErrorEvent("$EXTENSION_NAME could not start. See the extension's Errors tab.")
             throw failure
-        }
-    }
-
-    private fun checkBurpVersion(version: Version) {
-        val build = version.buildNumber()
-        check(build >= MINIMUM_BURP_BUILD) {
-            "$EXTENSION_NAME requires Burp Suite $MINIMUM_BURP_VERSION or later (build $MINIMUM_BURP_BUILD or higher). " +
-                "Found $version (build $build)."
         }
     }
 }

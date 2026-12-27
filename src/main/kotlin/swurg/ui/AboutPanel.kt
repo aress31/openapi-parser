@@ -5,6 +5,7 @@ import com.formdev.flatlaf.extras.components.FlatButton
 import com.formdev.flatlaf.extras.components.FlatButton.ButtonType
 import com.formdev.flatlaf.extras.components.FlatLabel
 import com.formdev.flatlaf.extras.components.FlatLabel.LabelType
+import com.formdev.flatlaf.extras.components.FlatTextArea
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
@@ -24,7 +25,6 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JSeparator
-import javax.swing.JTextArea
 import javax.swing.SwingConstants
 
 private const val REPOSITORY = "https://github.com/aress31/openapi-parser"
@@ -53,7 +53,7 @@ internal class AboutPanel(
                 add(caption("© 2016\u2013${Year.now()} Alexandre Teyar, Aegis Cyber"), "split 2, gaptop 16")
                 add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"), "gapleft push, gaptop 16")
             }
-        add(JScrollPane(page).styled(FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
+        add(JScrollPane(page).styled(FRAMELESS).apply { verticalScrollBar.unitIncrement = page.getFontMetrics(page.font).height })
     }
 
     private fun header() =
@@ -68,7 +68,8 @@ internal class AboutPanel(
                 }
             add(version, "wrap")
             val description =
-                JTextArea().styled("$CAPTION; $FRAMELESS").apply {
+                FlatTextArea().apply {
+                    style = "$CAPTION; $FRAMELESS"
                     text = "Inspect requests from Swagger 2.0 and OpenAPI 3.0.x or 3.1.x documents in Burp Suite."
                     lineWrap = true
                     wrapStyleWord = true

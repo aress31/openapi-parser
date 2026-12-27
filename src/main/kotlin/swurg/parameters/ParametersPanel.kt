@@ -9,8 +9,6 @@ import swurg.ui.components.EmptyState
 import swurg.ui.components.confirmClear
 import swurg.ui.components.toolbarButton
 import swurg.ui.tables.AccentRenderer
-import swurg.ui.tables.ParameterColumn
-import swurg.ui.tables.ParameterTypeRenderer
 import swurg.ui.tables.TablePanel
 import swurg.ui.tables.withEmptyState
 import swurg.ui.theme.Styles
@@ -59,7 +57,7 @@ internal class ParametersPanel(
 
     init {
         parameters.table.getColumn(ParameterColumn.TYPE.title).cellRenderer = ParameterTypeRenderer()
-        parameters.table.getColumn("Replacement Value").cellRenderer = ReplacementRenderer()
+        parameters.table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer()
         parameters.filters.addChip(requestFilter)
         val ruleCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes rules hidden by filters" }
         parameters.filters.addCount(ruleCount)

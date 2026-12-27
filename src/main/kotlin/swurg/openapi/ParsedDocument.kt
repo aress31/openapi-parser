@@ -13,8 +13,8 @@ internal data class ParsedDocument(
 )
 
 internal class DocumentLoadException(
-    val reason: String,
-) : Exception(reason)
+    override val message: String,
+) : Exception(message)
 
 internal class ParsedRequest(
     val request: HttpRequest,
@@ -23,11 +23,16 @@ internal class ParsedRequest(
     val types: ParameterTypes,
 )
 
+// Keep one identity per import without retaining the full Swagger model.
 internal class DocumentInfo(
-    val title: String,
-    val version: String?,
-    val metadata: String,
-)
+    document: OpenAPI,
+) {
+    val specification = document.openapi
+    val title = document.info?.title?.takeIf(String::isNotBlank)
+    val version = document.info?.version?.takeIf(String::isNotBlank)
+    val schemaDialect = document.jsonSchemaDialect
+    val documentationUrl = document.externalDocs?.url
+}
 
 internal fun loadDocument(resource: String): ParsedDocument = OpenAPIParser().readLocation(resource, null, null).parse()
 
@@ -49,18 +54,5 @@ private fun SwaggerParseResult.parse(): ParsedDocument {
     if (entries.isEmpty()) {
         throw DocumentLoadException("No operations found. Check that the document defines HTTP methods under paths.")
     }
-    val title = document.info?.title?.takeIf(String::isNotBlank) ?: "API document"
-    val version = document.info?.version?.takeIf(String::isNotBlank)
-    val info = DocumentInfo(title, version, document.metadata)
-    return ParsedDocument(info, entries, messages.orEmpty().size)
+    return ParsedDocument(DocumentInfo(document), entries, messages.orEmpty().size)
 }
-
-private val OpenAPI.metadata: String
-    get() =
-        listOfNotNull(
-            openapi?.let { "OpenAPI $it" },
-            info?.title?.let { "Title: $it" },
-            info?.version?.let { "Version: $it" },
-            jsonSchemaDialect?.let { "JSON Schema Dialect: $it" },
-            externalDocs?.url?.let { "Documentation: $it" },
-        ).joinToString(" · ")

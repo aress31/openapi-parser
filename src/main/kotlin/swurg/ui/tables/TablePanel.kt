@@ -2,7 +2,9 @@ package swurg.ui.tables
 
 import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
+import com.formdev.flatlaf.extras.components.FlatTable
 import swurg.ui.components.EmptyState
+import swurg.ui.components.plainText
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import java.awt.BorderLayout
@@ -11,7 +13,6 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
-import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 
 internal class TablePanel<M : AnnotatedTableModel>(
@@ -42,11 +43,10 @@ internal class TablePanel<M : AnnotatedTableModel>(
     }
 }
 
-internal fun JTable.styledScrollPane(): JScrollPane {
-    styled(Styles.TABLE)
+internal fun FlatTable.styledScrollPane(): JScrollPane {
+    style = Styles.TABLE
     tableHeader.styled(Styles.HEADER)
-    // Render literal HTML in descriptions and parameter values as plain text.
-    setDefaultRenderer(String::class.java, DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) })
+    setDefaultRenderer(String::class.java, DefaultTableCellRenderer().plainText())
     return JScrollPane(this).styled(Styles.SCROLL)
 }
 

@@ -2,6 +2,7 @@ package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
+import com.formdev.flatlaf.extras.components.FlatTable
 import com.formdev.flatlaf.util.ColorFunctions
 import swurg.ui.theme.Styles
 import swurg.ui.theme.scaled
@@ -9,7 +10,6 @@ import java.awt.Color
 import java.awt.Component
 import java.awt.Point
 import java.awt.event.MouseEvent
-import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableCellRenderer
 import javax.swing.table.TableRowSorter
@@ -20,7 +20,7 @@ private const val CONTRAST_CROSSOVER = 0.17913f
 internal class AnnotatedTable<M : AnnotatedTableModel>(
     val tableModel: M,
     private val swingUtils: SwingUtils,
-) : JTable(tableModel) {
+) : FlatTable() {
     val sorter = TableRowSorter<AnnotatedTableModel>(tableModel).apply { sortsOnUpdates = true }
 
     val selectedModelRow: Int?
@@ -30,6 +30,7 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         get() = selectedRows.map(::convertRowIndexToModel)
 
     init {
+        model = tableModel
         rowSorter = sorter
         updateIndexWidth()
         addPropertyChangeListener("font") { updateIndexWidth() }
