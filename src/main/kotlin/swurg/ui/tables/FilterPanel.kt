@@ -111,7 +111,12 @@ internal class FilterPanel(
     }
 
     private fun selections() =
-        choices.filterValues { it.selectedIndex > 0 }.mapValues { (_, combo) -> combo.getItemAt(combo.selectedIndex) }
+        buildMap {
+            for ((column, combo) in choices) {
+                val index = combo.selectedIndex
+                if (index > 0) put(column, combo.getItemAt(index))
+            }
+        }
 
     private fun selectionFilter(): TableFilter? {
         val selected = selections()

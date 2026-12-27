@@ -7,6 +7,8 @@ import swurg.ui.tables.TablePanel
 import swurg.ui.theme.scaled
 import javax.swing.SwingConstants
 
+private val preferredWidths = mapOf("Path" to 250, "Description" to 230, "Parameters" to 170, "Server" to 180)
+
 internal fun parserTable(
     api: MontoyaApi,
     model: ParserTableModel,
@@ -24,27 +26,23 @@ internal fun parserTable(
     method.cellRenderer = AccentRenderer(::methodColor).apply { horizontalAlignment = SwingConstants.CENTER }
     method.minWidth = scaled(86)
     method.maxWidth = scaled(116)
-    table.getColumn("Path").preferredWidth = scaled(250)
-    table.getColumn("Description").preferredWidth = scaled(230)
-    table.getColumn("Parameters").preferredWidth = scaled(170)
+    for ((name, width) in preferredWidths) table.getColumn(name).preferredWidth = scaled(width)
 
     // Hide redundant columns only in the view. Filters and CSV still see the complete request.
-    val scheme = table.getColumn("Scheme")
-    val server = table.getColumn("Server")
-    scheme.maxWidth = scaled(96)
-    server.preferredWidth = scaled(180)
+    table.getColumn("Scheme").maxWidth = scaled(96)
+    val serverColumns = listOf(table.getColumn("Scheme"), table.getColumn("Server"))
 
     fun refreshServerColumns() {
-        val multiple = model.servers.size > 1
-        val visible = table.convertColumnIndexToView(server.modelIndex) >= 0
-        if (multiple && !visible) {
-            table.addColumn(scheme)
-            table.addColumn(server)
-            table.moveColumn(table.columnCount - 2, 2)
-            table.moveColumn(table.columnCount - 1, 3)
-        } else if (!multiple && visible) {
-            table.removeColumn(scheme)
-            table.removeColumn(server)
+        val show = model.hasMultipleServers
+        for ((index, column) in serverColumns.withIndex()) {
+            val visible = table.convertColumnIndexToView(column.modelIndex) >= 0
+            if (visible == show) continue
+            if (show) {
+                table.addColumn(column)
+                table.moveColumn(table.columnCount - 1, 2 + index)
+            } else {
+                table.removeColumn(column)
+            }
         }
     }
     model.onRowsChanged(::refreshServerColumns)

@@ -49,22 +49,12 @@ internal fun Parameter.pathValue(value: JsonNode): String {
     return TemplateExpression(type, listOf(variable)).expand(variables.freeze())
 }
 
-internal fun Parameter.headerValue(value: JsonNode): String =
-    when {
-        value.isArray -> {
-            value.joinToString(",") { it.fieldValue }
-        }
-
-        value.isObject -> {
-            value.properties().joinToString(",") { (key, item) ->
-                if (explode == true) "$key=${item.fieldValue}" else "$key,${item.fieldValue}"
-            }
-        }
-
-        else -> {
-            value.fieldValue
-        }
-    }
+internal fun Parameter.headerValue(value: JsonNode): String {
+    if (value.isArray) return value.joinToString(",") { it.fieldValue }
+    if (!value.isObject) return value.fieldValue
+    val separator = if (explode == true) "=" else ","
+    return value.properties().joinToString(",") { (key, item) -> "$key$separator${item.fieldValue}" }
+}
 
 internal fun Parameter.encodedFields(value: JsonNode): List<Pair<String, String>> =
     value.fields(name, FormStyle.fromString(style?.toString()), explode, component::escape, `in` == "query" && allowReserved == true)
@@ -120,6 +110,7 @@ private fun JsonNode.fields(
             FormStyle.PIPE_DELIMITED -> "%7C"
             else -> ","
         }
-    val parts = if (isArray) map { it.fieldValue } else properties().flatMap { (field, value) -> listOf(field, value.fieldValue) }
-    return listOf(key to parts.joinToString(separator, transform = ::encode))
+    if (isArray) return listOf(key to joinToString(separator) { encode(it.fieldValue) })
+    val fields = properties().joinToString(separator) { (field, value) -> "${encode(field)}$separator${encode(value.fieldValue)}" }
+    return listOf(key to fields)
 }

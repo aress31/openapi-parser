@@ -14,6 +14,12 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
     val servers get() = rows.mapTo(linkedSetOf()) { it.origin }
     val requests get() = rows.map { it.entry }
 
+    val hasMultipleServers: Boolean
+        get() {
+            val first = rows.firstOrNull()?.origin ?: return false
+            return rows.any { it.origin != first }
+        }
+
     override fun getRowCount() = rows.size
 
     override fun getValueAt(
