@@ -10,7 +10,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class ParametersTableModel extends AnnotatedTableModel {
+public final class ParametersTableModel extends AnnotatedTableModel {
+    private final Map<Integer, HighlightColor> highlights = new HashMap<>();
+    // Swing edits these values while Burp's HTTP handler reads them.
+    private final Map<HttpParameter, HttpParameter> replacements = new ConcurrentHashMap<>();
+
+    private List<HttpParameter> parameters = List.of();
+
     public ParametersTableModel() {
         super(
                 "#",
@@ -19,11 +25,6 @@ public class ParametersTableModel extends AnnotatedTableModel {
                 "Parsed Value (Example Value or Data type)",
                 "Edited Value");
     }
-
-    private List<HttpParameter> parameters = List.of();
-    private final Map<Integer, HighlightColor> highlights = new HashMap<>();
-    // Swing edits these values while Burp's HTTP handler reads them.
-    private final Map<HttpParameter, HttpParameter> replacements = new ConcurrentHashMap<>();
 
     public void setRequests(List<HttpRequestResponse> requests) {
         replacements.clear();
@@ -36,6 +37,15 @@ public class ParametersTableModel extends AnnotatedTableModel {
         fireTableDataChanged();
     }
 
+    public List<HttpParameter> replacementsFor(List<ParsedHttpParameter> parsed) {
+        if (replacements.isEmpty()) return List.of();
+        return parsed.stream()
+                .map(ParametersTableModel::parameterKey)
+                .map(replacements::get)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     @Override
     public HighlightColor highlightAt(int row) {
         return highlights.getOrDefault(row, HighlightColor.NONE);
@@ -45,20 +55,6 @@ public class ParametersTableModel extends AnnotatedTableModel {
     public void setHighlight(int row, HighlightColor color) {
         if (color == HighlightColor.NONE) highlights.remove(row);
         else highlights.put(row, color);
-    }
-
-    // Offsets in the original request are not part of a parameter's identity.
-    private static HttpParameter parameterKey(ParsedHttpParameter parameter) {
-        return HttpParameter.parameter(parameter.name(), parameter.value(), parameter.type());
-    }
-
-    public List<HttpParameter> replacementsFor(List<ParsedHttpParameter> parsed) {
-        if (replacements.isEmpty()) return List.of();
-        return parsed.stream()
-                .map(ParametersTableModel::parameterKey)
-                .map(replacements::get)
-                .filter(Objects::nonNull)
-                .toList();
     }
 
     @Override
@@ -99,5 +95,10 @@ public class ParametersTableModel extends AnnotatedTableModel {
     @Override
     public boolean isCellEditable(int row, int column) {
         return column == 4;
+    }
+
+    // Offsets in the original request are not part of a parameter's identity.
+    private static HttpParameter parameterKey(ParsedHttpParameter parameter) {
+        return HttpParameter.parameter(parameter.name(), parameter.value(), parameter.type());
     }
 }

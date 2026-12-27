@@ -8,7 +8,7 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import swurg.gui.components.tables.models.AnnotatedTableModel;
 
-public class CustomTableCellRenderer extends DefaultTableCellRenderer {
+public final class CustomTableCellRenderer extends DefaultTableCellRenderer {
     private final SwingUtils swingUtils;
 
     public CustomTableCellRenderer(SwingUtils swingUtils) {

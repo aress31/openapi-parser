@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-public class Worker {
+public final class Worker {
     private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9a-z-]+");
     // OpenAPI reserves the first three. Burp manages message framing and the host.
     private static final Set<String> RESERVED_HEADERS = Set.of(
@@ -88,7 +88,7 @@ public class Worker {
         return entries;
     }
 
-    private HttpRequest buildRequest(
+    private static HttpRequest buildRequest(
             HttpService service, URI base, String path, HttpMethod method, Operation operation, Components components) {
         List<HttpHeader> headers = new ArrayList<>();
         headers.add(HttpHeader.httpHeader(":scheme", base.getScheme()));
@@ -143,7 +143,7 @@ public class Worker {
         return request.body().length() == 0 ? request : request.withBody(request.body());
     }
 
-    private void addBodyParameters(List<HttpParameter> parameters, Schema<?> schema, Components components) {
+    private static void addBodyParameters(List<HttpParameter> parameters, Schema<?> schema, Components components) {
         if (schema == null) return;
         String ref = schema.get$ref();
         if (ref != null) {
@@ -158,7 +158,7 @@ public class Worker {
         });
     }
 
-    private String schemaType(Schema<?> schema) {
+    private static String schemaType(Schema<?> schema) {
         if (schema == null) return "";
         if (schema.getType() != null) return schema.getType();
         // OpenAPI 3.1 can model nullable fields with more than one JSON Schema type.

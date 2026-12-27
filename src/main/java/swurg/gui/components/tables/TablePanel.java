@@ -29,13 +29,12 @@ import swurg.gui.components.tables.models.AnnotatedTableModel;
 import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 
-public class TablePanel extends JPanel {
+public final class TablePanel extends JPanel {
+    private final AnnotatedTableModel model;
+    private final SwingUtils swingUtils;
 
     @Getter
     private final JTable table;
-
-    private final AnnotatedTableModel model;
-    private final SwingUtils swingUtils;
 
     public TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
         super(new BorderLayout());

@@ -33,14 +33,12 @@ import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.workers.Worker;
 
-public class ParserPanel extends JPanel {
+public final class ParserPanel extends JPanel {
     private static final String TOOLTIP_TEXT = "Load an OpenAPI document to see its metadata.";
 
     private final MontoyaApi montoyaApi;
     private final ExecutorService loader = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name(EXTENSION + " loader").factory());
-    // Clear log invalidates both queued loads and results waiting for Swing.
-    private volatile long generation;
 
     @Getter
     private final ParserTableModel parserTableModel = new ParserTableModel();
@@ -48,6 +46,9 @@ public class ParserPanel extends JPanel {
     private final StatusPanel statusPanel = new StatusPanel();
     private final JLabel metadataLabel = new JLabel(UIManager.getIcon("OptionPane.informationIcon"));
     private final JTextField resourceTextField = new JTextField();
+
+    // Clear log invalidates both queued loads and results waiting for Swing.
+    private volatile long generation;
 
     public ParserPanel(MontoyaApi montoyaApi) {
         super(new BorderLayout());
@@ -58,6 +59,36 @@ public class ParserPanel extends JPanel {
         add(statusPanel, BorderLayout.SOUTH);
         parserTableModel.addTableModelListener(event -> {
             if (parserTableModel.getRowCount() == 0) metadataLabel.setToolTipText(TOOLTIP_TEXT);
+        });
+    }
+
+    public void loadResources(List<String> resources) {
+        if (resources.isEmpty() || loader.isShutdown()) return;
+        resourceTextField.setText(resources.getLast());
+        long batch = generation;
+        loader.execute(() -> {
+            Worker worker = new Worker();
+            for (String resource : resources) {
+                if (batch != generation || loader.isShutdown()) return;
+                try {
+                    OpenAPI document = worker.processOpenAPI(resource);
+                    String metadata = worker.parseMetadata(document);
+                    var entries = worker.parseOpenAPI(document);
+                    publish(batch, () -> {
+                        parserTableModel.addRows(entries);
+                        metadataLabel.setToolTipText(metadata);
+                        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
+                    });
+                } catch (Exception exception) {
+                    String message = "Unable to read the OpenAPI resource: " + resource;
+                    publish(batch, () -> {
+                        montoyaApi.logging().logToError(message, exception);
+                        statusPanel.updateStatus(
+                                message + ". Check the extension's error log for details.",
+                                UIManager.getColor("BurpPalette.red1"));
+                    });
+                }
+            }
         });
     }
 
@@ -121,36 +152,6 @@ public class ParserPanel extends JPanel {
         parserTableModel.clear();
         metadataLabel.setToolTipText(TOOLTIP_TEXT);
         statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
-    }
-
-    public void loadResources(List<String> resources) {
-        if (resources.isEmpty() || loader.isShutdown()) return;
-        resourceTextField.setText(resources.getLast());
-        long batch = generation;
-        loader.execute(() -> {
-            Worker worker = new Worker();
-            for (String resource : resources) {
-                if (batch != generation || loader.isShutdown()) return;
-                try {
-                    OpenAPI document = worker.processOpenAPI(resource);
-                    String metadata = worker.parseMetadata(document);
-                    var entries = worker.parseOpenAPI(document);
-                    publish(batch, () -> {
-                        parserTableModel.addRows(entries);
-                        metadataLabel.setToolTipText(metadata);
-                        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
-                    });
-                } catch (Exception exception) {
-                    String message = "Unable to read the OpenAPI resource: " + resource;
-                    publish(batch, () -> {
-                        montoyaApi.logging().logToError(message, exception);
-                        statusPanel.updateStatus(
-                                message + ". Check the extension's error log for details.",
-                                UIManager.getColor("BurpPalette.red1"));
-                    });
-                }
-            }
-        });
     }
 
     private void publish(long batch, Runnable update) {

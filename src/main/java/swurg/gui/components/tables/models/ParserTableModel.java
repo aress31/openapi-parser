@@ -11,12 +11,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class ParserTableModel extends AnnotatedTableModel {
+public final class ParserTableModel extends AnnotatedTableModel {
+    private final List<HttpRequestResponse> entries = new ArrayList<>();
+
     public ParserTableModel() {
         super("#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)", "Description");
     }
-
-    private final List<HttpRequestResponse> entries = new ArrayList<>();
 
     public void addRows(List<HttpRequestResponse> rows) {
         if (rows.isEmpty()) return;
@@ -40,6 +40,14 @@ public class ParserTableModel extends AnnotatedTableModel {
         fireTableRowsDeleted(0, last);
     }
 
+    public HttpRequest requestAt(int row) {
+        return entries.get(row).request();
+    }
+
+    public List<HttpRequestResponse> entries() {
+        return List.copyOf(entries);
+    }
+
     @Override
     public HighlightColor highlightAt(int row) {
         return entries.get(row).annotations().highlightColor();
@@ -48,14 +56,6 @@ public class ParserTableModel extends AnnotatedTableModel {
     @Override
     public void setHighlight(int row, HighlightColor color) {
         entries.get(row).annotations().setHighlightColor(color);
-    }
-
-    public HttpRequest requestAt(int row) {
-        return entries.get(row).request();
-    }
-
-    public List<HttpRequestResponse> entries() {
-        return List.copyOf(entries);
     }
 
     @Override

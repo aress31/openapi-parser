@@ -15,19 +15,16 @@ import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import swurg.gui.components.tables.models.ParserTableModel;
 
-public class ParserContextMenu extends JPopupMenu {
-
+public final class ParserContextMenu extends JPopupMenu {
     private final MontoyaApi montoyaApi;
-    private final ParserTableModel model;
-
     private final JTable table;
+    private final ParserTableModel model;
     private final Runnable clearLog;
 
     public ParserContextMenu(MontoyaApi montoyaApi, JTable table, Runnable clearLog) {
         this.montoyaApi = montoyaApi;
-        this.model = (ParserTableModel) table.getModel();
-
         this.table = table;
+        this.model = (ParserTableModel) table.getModel();
         this.clearLog = clearLog;
 
         initComponents();
@@ -55,10 +52,6 @@ public class ParserContextMenu extends JPopupMenu {
         addSeparator();
 
         this.add(createAddToSiteMapMenuItem());
-    }
-
-    private void processSelectedRows(Consumer<Integer> action) {
-        for (int row : table.getSelectedRows()) action.accept(table.convertRowIndexToModel(row));
     }
 
     private JMenuItem createCopyToClipboardMenuItem() {
@@ -191,5 +184,9 @@ public class ParserContextMenu extends JPopupMenu {
         }));
 
         return addToSiteMap;
+    }
+
+    private void processSelectedRows(Consumer<Integer> action) {
+        for (int row : table.getSelectedRows()) action.accept(table.convertRowIndexToModel(row));
     }
 }

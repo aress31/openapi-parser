@@ -11,7 +11,7 @@ import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-public class HistoryFileChooser extends JFileChooser {
+public final class HistoryFileChooser extends JFileChooser {
     private static final String FILE_HISTORY_KEY = "fileHistory";
     private static final int MAX_HISTORY_SIZE = 10;
 

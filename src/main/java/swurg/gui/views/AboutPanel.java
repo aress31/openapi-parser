@@ -27,8 +27,9 @@ import javax.swing.border.EmptyBorder;
 import swurg.gui.components.StatusPanel;
 import swurg.utilities.HtmlResourceLoader;
 
-public class AboutPanel extends JPanel {
+public final class AboutPanel extends JPanel {
     private static final int INSET = 16;
+
     private final Logging logging;
 
     public AboutPanel(MontoyaApi montoyaApi) {
@@ -54,8 +55,8 @@ public class AboutPanel extends JPanel {
         add(footer, BorderLayout.SOUTH);
     }
 
-    private JComponent logo() {
-        SVGDocument logo = new SVGLoader().load(getClass().getResource("/images/logo.svg"));
+    private static JComponent logo() {
+        SVGDocument logo = new SVGLoader().load(AboutPanel.class.getResource("/images/logo.svg"));
         if (logo == null) return new JLabel("OpenAPI", JLabel.CENTER);
         JComponent image = new JComponent() {
             @Override

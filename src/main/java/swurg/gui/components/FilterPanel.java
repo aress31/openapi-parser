@@ -9,11 +9,12 @@ import javax.swing.JTextField;
 import javax.swing.RowFilter;
 import javax.swing.table.TableRowSorter;
 
-public class FilterPanel extends JPanel {
+public final class FilterPanel extends JPanel {
     private final TableRowSorter<?> sorter;
     private final JTextField filter = new JTextField(32);
-    private boolean invalid;
     private final JLabel hits = new JLabel();
+
+    private boolean invalid;
 
     public FilterPanel(TableRowSorter<?> sorter) {
         super(new BorderLayout(6, 0));

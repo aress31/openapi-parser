@@ -7,11 +7,12 @@ import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
 import java.awt.Component;
 import java.util.List;
 import javax.swing.JMenuItem;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import swurg.gui.views.ParserPanel;
 
-@RequiredArgsConstructor
-public class MyContextMenuItemsProvider implements ContextMenuItemsProvider {
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+final class MyContextMenuItemsProvider implements ContextMenuItemsProvider {
     private final ParserPanel parserPanel;
 
     @Override

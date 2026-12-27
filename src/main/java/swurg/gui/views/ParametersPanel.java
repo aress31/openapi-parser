@@ -25,8 +25,7 @@ import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParametersTableModel;
 import swurg.utilities.HtmlResourceLoader;
 
-public class ParametersPanel extends JPanel implements HttpHandler {
-
+public final class ParametersPanel extends JPanel implements HttpHandler {
     private static final List<ToolType> TOOLS = List.of(
             ToolType.EXTENSIONS,
             ToolType.INTRUDER,
@@ -58,20 +57,6 @@ public class ParametersPanel extends JPanel implements HttpHandler {
         add(new StatusPanel(), BorderLayout.SOUTH);
     }
 
-    private JPanel createScopePanel() {
-        JPanel panel = new JPanel();
-        panel.setBorder(BorderFactory.createTitledBorder("Match/Replace Scope"));
-        for (ToolType tool : TOOLS) {
-            JCheckBox checkBox = new JCheckBox(tool.toolName(), toolsInScope.contains(tool));
-            checkBox.addItemListener(e -> {
-                if (checkBox.isSelected()) toolsInScope.add(tool);
-                else toolsInScope.remove(tool);
-            });
-            panel.add(checkBox);
-        }
-        return panel;
-    }
-
     public void setRequests(List<HttpRequestResponse> requests) {
         parametersTableModel.setRequests(requests);
     }
@@ -90,5 +75,19 @@ public class ParametersPanel extends JPanel implements HttpHandler {
     @Override
     public ResponseReceivedAction handleHttpResponseReceived(HttpResponseReceived responseReceived) {
         return ResponseReceivedAction.continueWith(responseReceived);
+    }
+
+    private JPanel createScopePanel() {
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createTitledBorder("Match/Replace Scope"));
+        for (ToolType tool : TOOLS) {
+            JCheckBox checkBox = new JCheckBox(tool.toolName(), toolsInScope.contains(tool));
+            checkBox.addItemListener(e -> {
+                if (checkBox.isSelected()) toolsInScope.add(tool);
+                else toolsInScope.remove(tool);
+            });
+            panel.add(checkBox);
+        }
+        return panel;
     }
 }

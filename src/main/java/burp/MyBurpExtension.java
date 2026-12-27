@@ -7,13 +7,12 @@ import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
 import java.time.Year;
 import swurg.gui.MainTabGroup;
 
-public class MyBurpExtension implements BurpExtension {
-
+public final class MyBurpExtension implements BurpExtension {
+    public static final String EXTENSION = "OpenAPI Parser";
+    public static final String VERSION = "4.1";
     public static final String COPYRIGHT = String.format(
             "<html>Copyright \u00a9 2016 - %s Alexandre Teyar, Aegis Cyber &lt;<a href=\"https://aegiscyber.co.uk\">www.aegiscyber.co.uk</a>&gt;. All Rights Reserved.</html>",
             Year.now());
-    public static final String EXTENSION = "OpenAPI Parser";
-    public static final String VERSION = "4.1";
 
     @Override
     public void initialize(MontoyaApi montoyaApi) {

@@ -8,8 +8,7 @@ import swurg.gui.views.AboutPanel;
 import swurg.gui.views.ParametersPanel;
 import swurg.gui.views.ParserPanel;
 
-public class MainTabGroup extends JTabbedPane {
-
+public final class MainTabGroup extends JTabbedPane {
     @Getter
     private final ParserPanel parserPanel;
 
