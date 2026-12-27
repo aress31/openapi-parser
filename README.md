@@ -1,7 +1,5 @@
 # OpenAPI Parser
 
-<img align="right" src="src/main/resources/images/@96px.png" alt="" width="80" height="80">
-
 [![CI](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml)
 [![BApp Store](https://img.shields.io/badge/BApp_Store-4.1-orange)](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](#requirements)
@@ -136,6 +134,8 @@ Issues and discussions are public. Remove credentials, tokens, private URLs and 
 
 ## Project and license
 
-Alexandre Teyar started OpenAPI Parser in July 2016 after a discussion on the PortSwigger support forum. You can [sponsor development](https://github.com/sponsors/aress31) or rate the extension in the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
+Developed by Alexandre Teyar at <a href="https://www.aegiscyber.co.uk/"><img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="20" height="20" align="middle"> Aegis Cyber</a>.
+
+OpenAPI Parser began in July 2016 after a discussion on the PortSwigger support forum. You can [sponsor development](https://github.com/sponsors/aress31) or rate the extension in the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
 
 Licensed under the [Apache License 2.0](LICENSE).
