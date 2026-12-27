@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info:
+  title: Atlas Store API
+  version: 2.4.0
+servers:
+  - url: https://api.atlas.invalid
+paths:
+  /v1/products:
+    get:
+      description: List products
+      parameters:
+        - { name: category, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: Product list }
+    post:
+      description: Create a product
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name: { type: string, example: Travel pouch }
+                stock: { type: integer, example: 120 }
+      responses:
+        "201": { description: Created }
+  /v1/products/{productId}:
+    parameters:
+      - { name: productId, in: path, required: true, schema: { type: integer } }
+    get:
+      description: Get product details
+      responses:
+        "200": { description: Product details }
+    put:
+      description: Update a product
+      responses:
+        "200": { description: Updated }
+    delete:
+      description: Delete a product
+      responses:
+        "204": { description: Deleted }
+  /v1/orders:
+    get:
+      description: List orders
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: locale, in: cookie, schema: { type: string } }
+      responses:
+        "200": { description: Order list }
+    post:
+      description: Create an order
+      responses:
+        "201": { description: Created }
+  /v1/orders/{orderId}:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: integer } }
+    get:
+      description: Get order details
+      responses:
+        "200": { description: Order details }
+    patch:
+      description: Update order status
+      parameters:
+        - { name: notify, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: Updated }
+    delete:
+      description: Cancel an order
+      responses:
+        "204": { description: Cancelled }

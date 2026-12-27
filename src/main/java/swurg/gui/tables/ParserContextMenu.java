@@ -55,6 +55,7 @@ final class ParserContextMenu extends JPopupMenu {
 
     private JMenuItem createCopyToClipboardMenuItem() {
         JMenuItem copyToClipboard = new JMenuItem();
+        copyToClipboard.putClientProperty("html.disable", Boolean.TRUE);
 
         table.getSelectionModel().addListSelectionListener(event -> {
             int row = table.getSelectedRow();

@@ -18,6 +18,8 @@ dependencies {
     implementation libs.swagger.parser
     implementation libs.swagger.models
     implementation libs.commons.csv
+    implementation libs.ikonli.swing
+    implementation libs.ikonli.feather
     implementation libs.jsvg
 }
 

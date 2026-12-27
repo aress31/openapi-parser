@@ -5,6 +5,9 @@
 /out/
 *.class
 
+# Local UI mockups
+/mockups/
+
 # Local IDE files
 /.idea/
 /*.iml

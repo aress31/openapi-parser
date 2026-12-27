@@ -5,7 +5,7 @@
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](#installation)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-OpenAPI Parser generates HTTP requests in Burp Suite from **Swagger 2.0**, **OpenAPI 3.0** and **OpenAPI 3.1** documents in JSON or YAML.
+OpenAPI Parser generates HTTP requests in Burp Suite from **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** documents in JSON or YAML.
 
 ## Installation
 

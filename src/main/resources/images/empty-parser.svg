@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="154" viewBox="0 0 260 154" fill="none">
+  <defs>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1" fill="#8090a5" opacity=".52"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" fill-rule="evenodd" d="M3 0h254v154H3Z M83 31q0-7 7-7h52l24 24v72q0 8-8 8H91q-8 0-8-8Z"/>
+  <g stroke="#7d8a9d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M83 72H60V50H34M83 87H49v20H28M166 55h18V34h33M166 79h65M166 103h18v18h32"/>
+    <circle cx="30" cy="50" r="4"/>
+    <circle cx="24" cy="107" r="4"/>
+    <circle cx="221" cy="34" r="4"/>
+    <circle cx="235" cy="79" r="4"/>
+    <circle cx="220" cy="121" r="4"/>
+    <path fill="currentColor" fill-opacity=".055" d="M83 31q0-7 7-7h52l24 24v72q0 8-8 8H91q-8 0-8-8Z"/>
+    <path d="M142 24v17q0 7 7 7h17M99 43h26M99 53h17M99 111h39"/>
+    <path stroke="#f57937" stroke-width="3" d="M111 72l-10 10 10 10m25-20 10 10-10 10m-9-24-7 28"/>
+  </g>
+</svg>

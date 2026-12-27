@@ -18,7 +18,10 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import io.swagger.v3.parser.reference.ReferenceUtils;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,15 +50,28 @@ public final class OpenApiDocumentLoader {
     }
 
     public static ParsedDocument load(String resource) {
-        SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
+        return parse(new OpenAPIParser().readLocation(resource, null, null));
+    }
+
+    public static ParsedDocument loadExample() {
+        try (var stream = OpenApiDocumentLoader.class.getResourceAsStream("/examples/store.yaml")) {
+            if (stream == null) throw new IllegalStateException("Missing example document");
+            String yaml = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return parse(new OpenAPIParser().readContents(yaml, null, null));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private OpenApiDocumentLoader() {}
+
+    private static ParsedDocument parse(SwaggerParseResult result) {
         OpenAPI document = result.getOpenAPI();
         if (document == null) {
             throw new IllegalArgumentException(String.join(System.lineSeparator(), result.getMessages()));
         }
         return new ParsedDocument(parseMetadata(document), buildRequests(document));
     }
-
-    private OpenApiDocumentLoader() {}
 
     private static String parseMetadata(OpenAPI api) {
         List<String> metadata = new ArrayList<>();
