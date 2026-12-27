@@ -1,17 +1,13 @@
 package swurg.openapi.schema
 
+import com.google.common.collect.Sets.newIdentityHashSet
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.parser.reference.ReferenceUtils
-import java.util.Collections
-import java.util.IdentityHashMap
 
 internal const val MAX_DEPTH = 32
 internal const val MAX_NODES = 4096
 internal const val MAX_ARRAY_ITEMS = 32
-
-// Schema.equals walks the model. Track identities to handle recursive definitions.
-internal fun schemaSet(): MutableSet<Schema<*>> = Collections.newSetFromMap(IdentityHashMap())
 
 // Only follow references within the document. Bound alias chains, including cycles.
 internal inline fun <T : Any> T.resolve(
@@ -46,7 +42,8 @@ internal fun Schema<*>.forEachRequestProperty(
     components: Components?,
     action: (String, Schema<*>) -> Unit,
 ) {
-    val visited = schemaSet()
+    // Schema.equals walks the model, which may contain cycles.
+    val visited = newIdentityHashSet<Schema<*>>()
 
     fun visit(
         schema: Schema<*>?,

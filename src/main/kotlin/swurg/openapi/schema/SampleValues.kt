@@ -2,6 +2,7 @@ package swurg.openapi.schema
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
+import com.google.common.collect.Sets.newIdentityHashSet
 import io.swagger.v3.core.util.Json
 import io.swagger.v3.core.util.SchemaTypeUtils
 import io.swagger.v3.oas.models.Components
@@ -40,7 +41,7 @@ private fun Map<String, Example>?.firstValue(components: Components?): JsonNode?
 private class SchemaSample(
     private val components: Components?,
 ) {
-    private val path = schemaSet()
+    private val path = newIdentityHashSet<Schema<*>>()
     private var remaining = MAX_NODES
 
     fun generate(schema: Schema<*>): JsonNode? {
