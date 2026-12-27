@@ -1,11 +1,9 @@
 package swurg.gui;
 
-import java.util.List;
-
-import javax.swing.JTabbedPane;
-
 import burp.api.montoya.MontoyaApi;
 import burp.http.MyHttpRequest;
+import java.util.List;
+import javax.swing.JTabbedPane;
 import lombok.Getter;
 import swurg.gui.views.AboutPanel;
 import swurg.gui.views.ParametersPanel;
@@ -18,8 +16,10 @@ public class MainTabGroup extends JTabbedPane implements TableModelObserver {
 
     @Getter
     private ParserPanel parserPanel;
+
     @Getter
     private ParametersPanel parametersPanel;
+
     private AboutPanel aboutPanel;
 
     public MainTabGroup(MontoyaApi montoyaApi) {

@@ -1,8 +1,7 @@
 package swurg.observers;
 
-import java.util.List;
-
 import burp.http.MyHttpRequest;
+import java.util.List;
 
 public interface TableModelObserver {
     void onMyHttpRequestsUpdate(int event, List<MyHttpRequest> myHttpRequests);

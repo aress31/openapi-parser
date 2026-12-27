@@ -1,18 +1,17 @@
 package swurg.gui.components.tables.models;
 
+import burp.http.MyHttpParameter;
 import java.util.LinkedHashSet;
 import java.util.Set;
-
 import javax.swing.table.AbstractTableModel;
-
-import burp.http.MyHttpParameter;
 import lombok.Getter;
 import lombok.Setter;
 
 public class ParametersTableModel extends AbstractTableModel {
 
-    private final String[] columnNames = { "#", "Parameter", "Type (BODY, COOKIE, URL)",
-            "Parsed Value (Example Value or Data type)", "Edited Value" };
+    private final String[] columnNames = {
+        "#", "Parameter", "Type (BODY, COOKIE, URL)", "Parsed Value (Example Value or Data type)", "Edited Value"
+    };
 
     @Getter
     @Setter
@@ -43,8 +42,7 @@ public class ParametersTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int column) {
-        if (column == 0)
-            return Integer.class;
+        if (column == 0) return Integer.class;
 
         return super.getColumnClass(column);
     }

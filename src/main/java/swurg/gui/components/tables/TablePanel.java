@@ -1,5 +1,7 @@
 package swurg.gui.components.tables;
 
+import burp.api.montoya.ui.editor.HttpRequestEditor;
+import burp.http.MyHttpRequest;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
@@ -8,7 +10,6 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
-
 import javax.swing.JFileChooser;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
@@ -20,9 +21,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
-
-import burp.api.montoya.ui.editor.HttpRequestEditor;
-import burp.http.MyHttpRequest;
 import lombok.Getter;
 import swurg.gui.components.FilterPanel;
 import swurg.gui.components.tables.models.ParserTableModel;
@@ -35,6 +33,7 @@ public class TablePanel extends JPanel {
 
     @Getter
     private JTable table;
+
     private TableRowSorter<TableModel> tableRowSorter;
 
     public TablePanel(TableModel tableModel, TableCellRenderer cellRenderer) {
@@ -77,8 +76,8 @@ public class TablePanel extends JPanel {
 
                 if (requestViewer != null) {
                     int modelIndex = tableRowSorter.convertRowIndexToModel(row);
-                    MyHttpRequest selectedHttpRequest = ((ParserTableModel) tableModel).getMyHttpRequests()
-                            .get(modelIndex);
+                    MyHttpRequest selectedHttpRequest =
+                            ((ParserTableModel) tableModel).getMyHttpRequests().get(modelIndex);
 
                     SwingUtilities.invokeLater(() -> {
                         requestViewer.setRequest(selectedHttpRequest.getHttpRequest());
@@ -136,8 +135,7 @@ public class TablePanel extends JPanel {
                 // Write column headers
                 for (int col = 0; col < columnCount; col++) {
                     writer.write(model.getColumnName(col));
-                    if (col < columnCount - 1)
-                        writer.write(",");
+                    if (col < columnCount - 1) writer.write(",");
                 }
                 writer.write("\n");
 
@@ -148,8 +146,7 @@ public class TablePanel extends JPanel {
                     for (int col = 0; col < columnCount; col++) {
                         Object value = model.getValueAt(modelRowIndex, col);
                         writer.write(value != null ? value.toString() : "");
-                        if (col < columnCount - 1)
-                            writer.write(",");
+                        if (col < columnCount - 1) writer.write(",");
                     }
                     writer.write("\n");
                 }
@@ -179,7 +176,8 @@ public class TablePanel extends JPanel {
             if (e.isPopupTrigger() && e.getComponent() instanceof JTable) {
                 int selectedRow = table.rowAtPoint(e.getPoint());
 
-                if (selectedRow >= 0 && selectedRow < table.getRowCount()
+                if (selectedRow >= 0
+                        && selectedRow < table.getRowCount()
                         && !table.getSelectionModel().isSelectedIndex(selectedRow))
                     table.setRowSelectionInterval(selectedRow, selectedRow);
 

@@ -8,19 +8,19 @@ import javax.swing.JPanel;
 
 public class StatusPanel extends JPanel {
 
-  private final JLabel statusLabel = new JLabel(COPYRIGHT);
+    private final JLabel statusLabel = new JLabel(COPYRIGHT);
 
-  public StatusPanel() {
-    initComponents();
-  }
+    public StatusPanel() {
+        initComponents();
+    }
 
-  private void initComponents() {
-    this.statusLabel.putClientProperty("html.disable", null);
-    this.add(statusLabel);
-  }
+    private void initComponents() {
+        this.statusLabel.putClientProperty("html.disable", null);
+        this.add(statusLabel);
+    }
 
-  public void updateStatus(String status, Color color) {
-    this.statusLabel.setForeground(color);
-    this.statusLabel.setText(status);
-  }
+    public void updateStatus(String status, Color color) {
+        this.statusLabel.setForeground(color);
+        this.statusLabel.setText(status);
+    }
 }

@@ -2,7 +2,6 @@ package swurg.gui.components;
 
 import java.awt.Dimension;
 import java.util.regex.PatternSyntaxException;
-
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;

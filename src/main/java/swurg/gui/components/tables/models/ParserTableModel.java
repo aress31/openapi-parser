@@ -1,22 +1,21 @@
 package swurg.gui.components.tables.models;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import javax.swing.event.TableModelEvent;
-import javax.swing.table.AbstractTableModel;
-
 import burp.api.montoya.http.message.params.HttpParameterType;
 import burp.api.montoya.http.message.params.ParsedHttpParameter;
 import burp.http.MyHttpRequest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+import javax.swing.event.TableModelEvent;
+import javax.swing.table.AbstractTableModel;
 import lombok.Getter;
 import swurg.observers.TableModelObserver;
 
 public class ParserTableModel extends AbstractTableModel {
 
-    private final String[] columnNames = { "#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)",
-            "Description" };
+    private final String[] columnNames = {
+        "#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)", "Description"
+    };
 
     @Getter
     private final List<MyHttpRequest> myHttpRequests = new ArrayList<MyHttpRequest>();
@@ -66,8 +65,7 @@ public class ParserTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int column) {
-        if (column == 0)
-            return Integer.class;
+        if (column == 0) return Integer.class;
 
         return super.getColumnClass(column);
     }
@@ -88,8 +86,7 @@ public class ParserTableModel extends AbstractTableModel {
             case 4:
                 return myHttpRequest.getHttpRequest().path();
             case 5:
-                return myHttpRequest.getHttpRequest().parameters()
-                        .stream()
+                return myHttpRequest.getHttpRequest().parameters().stream()
                         .filter(parameter -> parameter.type() == HttpParameterType.COOKIE
                                 || parameter.type() == HttpParameterType.URL)
                         .map(ParsedHttpParameter::name)

@@ -3,22 +3,20 @@ package swurg.gui.views;
 import static burp.MyBurpExtension.EXTENSION;
 import static burp.MyBurpExtension.VERSION;
 
+import burp.api.montoya.MontoyaApi;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Frame;
-
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.text.MessageFormat;
 import java.util.Map;
-
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -27,10 +25,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
-
 import org.apache.batik.swing.JSVGCanvas;
-
-import burp.api.montoya.MontoyaApi;
 import swurg.gui.components.StatusPanel;
 import swurg.utilities.HtmlResourceLoader;
 
@@ -54,8 +49,7 @@ public class AboutPanel extends JPanel {
             private void setNorthPanelPreferredHeight() {
                 int newHeight = (int) (suiteFrame.getHeight() * 0.2);
 
-                northPanel.setPreferredSize(
-                        new Dimension(northPanel.getPreferredSize().width, newHeight));
+                northPanel.setPreferredSize(new Dimension(northPanel.getPreferredSize().width, newHeight));
             }
 
             @Override
@@ -152,7 +146,8 @@ public class AboutPanel extends JPanel {
 
             if (key.equals(buttonMap.keySet().iterator().next())) {
                 button.setBackground(UIManager.getColor("Burp.burpOrange"));
-                button.setFont(new Font(button.getFont().getName(), Font.BOLD, button.getFont().getSize()));
+                button.setFont(new Font(
+                        button.getFont().getName(), Font.BOLD, button.getFont().getSize()));
                 button.setForeground(UIManager.getColor("Burp.primaryButtonForeground"));
             }
 

@@ -1,28 +1,7 @@
 package swurg.gui.views;
 
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.Frame;
-
-import java.awt.event.ItemEvent;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import burp.api.montoya.http.message.requests.HttpRequest;
-
-import javax.swing.BorderFactory;
-import javax.swing.JCheckBox;
-import javax.swing.JEditorPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-
-import burp.http.MyHttpParameter;
-import burp.http.MyHttpRequest;
+import burp.api.montoya.MontoyaApi;
+import burp.api.montoya.core.ToolType;
 import burp.api.montoya.http.handler.HttpHandler;
 import burp.api.montoya.http.handler.HttpRequestToBeSent;
 import burp.api.montoya.http.handler.HttpResponseReceived;
@@ -30,9 +9,24 @@ import burp.api.montoya.http.handler.RequestToBeSentAction;
 import burp.api.montoya.http.handler.ResponseReceivedAction;
 import burp.api.montoya.http.message.params.HttpParameter;
 import burp.api.montoya.http.message.params.ParsedHttpParameter;
-import burp.api.montoya.core.ToolType;
-
-import burp.api.montoya.MontoyaApi;
+import burp.api.montoya.http.message.requests.HttpRequest;
+import burp.http.MyHttpParameter;
+import burp.http.MyHttpRequest;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Frame;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.ItemEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
+import javax.swing.JEditorPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import swurg.gui.components.StatusPanel;
 import swurg.gui.components.menus.ParametersContextMenu;
 import swurg.gui.components.tables.TablePanel;
@@ -41,8 +35,7 @@ import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 import swurg.observers.TableModelObserver;
 import swurg.utilities.HtmlResourceLoader;
 
-public class ParametersPanel extends JPanel
-        implements HttpHandler, TableModelObserver {
+public class ParametersPanel extends JPanel implements HttpHandler, TableModelObserver {
 
     private final MontoyaApi montoyaApi;
     private final Frame suiteFrame;
@@ -113,14 +106,11 @@ public class ParametersPanel extends JPanel
             JCheckBox checkBox = new JCheckBox(tool.name());
             checkBox.setSelected(tool.equals(ToolType.PROXY) || tool.equals(ToolType.REPEATER));
 
-            if (checkBox.isSelected())
-                toolsInScope.add(tool);
+            if (checkBox.isSelected()) toolsInScope.add(tool);
 
             checkBox.addItemListener(e -> {
-                if (e.getStateChange() == ItemEvent.SELECTED)
-                    toolsInScope.add(tool);
-                else
-                    toolsInScope.remove(tool);
+                if (e.getStateChange() == ItemEvent.SELECTED) toolsInScope.add(tool);
+                else toolsInScope.remove(tool);
             });
 
             northPanel.add(checkBox);
@@ -164,24 +154,22 @@ public class ParametersPanel extends JPanel
                 .orElse(null);
 
         if (matchingTool != null) {
-            HttpRequest updatedHttpRequest = updateHttpRequestToBeSent(httpRequestToBeSent,
-                    this.parametersTableModel.getMyHttpParameters());
+            HttpRequest updatedHttpRequest =
+                    updateHttpRequestToBeSent(httpRequestToBeSent, this.parametersTableModel.getMyHttpParameters());
             return RequestToBeSentAction.continueWith(updatedHttpRequest);
         }
 
         return RequestToBeSentAction.continueWith(httpRequestToBeSent);
     }
 
-    private HttpRequest updateHttpRequestToBeSent(HttpRequestToBeSent httpRequestToBeSent,
-            Set<MyHttpParameter> tableParameters) {
+    private HttpRequest updateHttpRequestToBeSent(
+            HttpRequestToBeSent httpRequestToBeSent, Set<MyHttpParameter> tableParameters) {
         List<ParsedHttpParameter> parsedParametersToBeSent = httpRequestToBeSent.parameters();
         List<HttpParameter> updatedParameters = new ArrayList<>();
 
         parsedParametersToBeSent.forEach(parsedParameterToBeSent -> {
             HttpParameter parameterToBeSent = HttpParameter.parameter(
-                    parsedParameterToBeSent.name(),
-                    parsedParameterToBeSent.value(),
-                    parsedParameterToBeSent.type());
+                    parsedParameterToBeSent.name(), parsedParameterToBeSent.value(), parsedParameterToBeSent.type());
 
             tableParameters.stream()
                     .filter(tableHttpParameter -> parameterToBeSent.equals(tableHttpParameter.getHttpParameter())
@@ -189,9 +177,7 @@ public class ParametersPanel extends JPanel
                     .findFirst()
                     .ifPresent(tableParameter -> {
                         HttpParameter updatedParameter = HttpParameter.parameter(
-                                parameterToBeSent.name(),
-                                tableParameter.getEditedValue(),
-                                parameterToBeSent.type());
+                                parameterToBeSent.name(), tableParameter.getEditedValue(), parameterToBeSent.type());
                         updatedParameters.add(updatedParameter);
                     });
         });
@@ -209,8 +195,8 @@ public class ParametersPanel extends JPanel
         Set<MyHttpParameter> myHttpParameters = myHttpRequests.stream()
                 .flatMap(myHttpRequest -> myHttpRequest.getHttpRequest().parameters().stream()
                         .map(myHttpParameter -> MyHttpParameter.builder()
-                                .httpParameter(HttpParameter.parameter(myHttpParameter.name(), myHttpParameter.value(),
-                                        myHttpParameter.type()))
+                                .httpParameter(HttpParameter.parameter(
+                                        myHttpParameter.name(), myHttpParameter.value(), myHttpParameter.type()))
                                 .build()))
                 .collect(Collectors.toSet());
 
