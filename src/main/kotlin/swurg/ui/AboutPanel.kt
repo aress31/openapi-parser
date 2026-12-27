@@ -1,6 +1,8 @@
 package swurg.ui
 
 import burp.api.montoya.logging.Logging
+import com.formdev.flatlaf.extras.components.FlatButton
+import com.formdev.flatlaf.extras.components.FlatButton.ButtonType
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
@@ -157,7 +159,10 @@ internal class AboutPanel(
         url: String,
         glyph: Feather = Feather.EXTERNAL_LINK,
         style: String = Styles.LINK,
-    ) = JButton(label).styled(style).apply {
+    ) = FlatButton().apply {
+        text = label
+        buttonType = ButtonType.toolBarButton
+        this.style = style
         horizontalTextPosition = SwingConstants.LEADING
         icon = themedIcon(glyph)
         cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)

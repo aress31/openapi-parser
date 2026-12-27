@@ -8,6 +8,7 @@ import java.awt.Graphics2D
 import java.awt.RenderingHints
 import javax.swing.JLabel
 
+// FlatSVGIcon registers a global UIManager listener that can retain the extension's class loader after unload.
 internal class SvgImage(
     path: String,
     width: Int,

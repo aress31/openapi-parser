@@ -1,7 +1,7 @@
 package swurg.ui
 
 import burp.api.montoya.MontoyaApi
-import com.formdev.flatlaf.FlatClientProperties.TABBED_PANE_LEADING_COMPONENT
+import com.formdev.flatlaf.extras.components.FlatTabbedPane
 import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import org.kordamp.ikonli.swing.FontIcon
@@ -20,7 +20,6 @@ import java.awt.GridBagLayout
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSeparator
-import javax.swing.JTabbedPane
 import javax.swing.SwingConstants
 
 private val accent = Color.decode(Styles.ACCENT)
@@ -29,7 +28,7 @@ internal class ExtensionTabs(
     api: MontoyaApi,
     lifetime: Job,
     replacements: ParameterReplacements,
-) : JTabbedPane() {
+) : FlatTabbedPane() {
     private val parser: ParserPanel
 
     init {
@@ -41,8 +40,8 @@ internal class ExtensionTabs(
                 setToolTipTextAt(indexOfComponent(parameters), hint)
             }
 
-        styled(Styles.TABS)
-        putClientProperty(TABBED_PANE_LEADING_COMPONENT, brand())
+        style = Styles.TABS
+        leadingComponent = brand()
         addTab("Parser", FontIcon.of(Feather.GRID, ICON_SIZE), parser)
         addTab("Parameters", FontIcon.of(Feather.SLIDERS, ICON_SIZE), parameters)
         addTab("About", FontIcon.of(Feather.INFO, ICON_SIZE), AboutPanel(api.logging()))

@@ -1,11 +1,13 @@
 [versions]
+flatlaf = "3.8"
 ikonli = "12.4.0"
 ktlint = "1.8.0"
 
 [libraries]
 commons-csv = "org.apache.commons:commons-csv:1.14.1"
 coroutines-swing = "org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0"
-flatlaf = "com.formdev:flatlaf:3.8"
+flatlaf-core = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
+flatlaf-extras = { module = "com.formdev:flatlaf-extras", version.ref = "flatlaf" }
 ikonli-feather = { module = "org.kordamp.ikonli:ikonli-feather-pack", version.ref = "ikonli" }
 ikonli-swing = { module = "org.kordamp.ikonli:ikonli-swing", version.ref = "ikonli" }
 jsvg = "com.github.weisj:jsvg:2.2.0"

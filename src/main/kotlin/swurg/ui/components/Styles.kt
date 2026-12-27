@@ -11,7 +11,7 @@ internal object Styles {
     private const val CARD = "background: \$Table.background; arc: 12"
     private const val CELL_MARGINS = "cellMargins: 0,8,0,8"
     private const val SELECTION = "selectionInsets: 1,3,1,3; selectionArc: 8"
-    private const val LINK_BUTTON = "buttonType: toolBarButton; arc: 8"
+    private const val LINK_BUTTON = "arc: 8"
     private const val UNDERLINE = "underlineColor: $ACCENT; inactiveUnderlineColor: $ACCENT"
 
     const val TABS =
@@ -28,7 +28,7 @@ internal object Styles {
     const val SAMPLE = "font: bold +1; margin: 7,14,7,14; iconTextGap: 8; arc: 10"
 
     const val TOOLBAR = "border: 8,10,8,10"
-    const val FIELD = "arc: 10; margin: 5,8,5,8; showClearButton: true; iconTextGap: 6"
+    const val FIELD = "arc: 10; margin: 5,8,5,8; iconTextGap: 6"
     const val FIELD_SUFFIX = "$MUTED; border: 0,4,0,7"
     const val BUTTON = "arc: 10; margin: 5,12,5,12"
     const val LOAD = "$BUTTON; font: bold"

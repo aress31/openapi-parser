@@ -1,9 +1,7 @@
 package swurg.parser
 
 import burp.api.montoya.persistence.Preferences
-import com.formdev.flatlaf.FlatClientProperties.PLACEHOLDER_TEXT
-import com.formdev.flatlaf.FlatClientProperties.TEXT_FIELD_LEADING_COMPONENT
-import com.formdev.flatlaf.FlatClientProperties.TEXT_FIELD_TRAILING_COMPONENT
+import com.formdev.flatlaf.extras.components.FlatTextField
 import com.formdev.flatlaf.util.SystemFileChooser
 import com.formdev.flatlaf.util.SystemFileChooser.APPROVE_OPTION
 import com.formdev.flatlaf.util.SystemFileChooser.FileNameExtensionFilter
@@ -15,11 +13,10 @@ import java.io.File
 import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPopupMenu
-import javax.swing.JTextField
 
 internal class DocumentField(
     preferences: Preferences,
-) : JTextField() {
+) : FlatTextField() {
     private val recentFiles = RecentFiles(preferences)
     private val recentButton =
         JButton().apply {
@@ -43,10 +40,11 @@ internal class DocumentField(
         }
 
     init {
-        styled(Styles.FIELD)
-        putClientProperty(PLACEHOLDER_TEXT, "JSON or YAML file path or URL")
-        putClientProperty(TEXT_FIELD_LEADING_COMPONENT, recentButton)
-        putClientProperty(TEXT_FIELD_TRAILING_COMPONENT, metadataLabel)
+        style = Styles.FIELD
+        placeholderText = "JSON or YAML file path or URL"
+        leadingComponent = recentButton
+        trailingComponent = metadataLabel
+        isShowClearButton = true
     }
 
     fun browse() {

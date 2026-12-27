@@ -1,10 +1,7 @@
 package swurg.ui.tables
 
-import com.formdev.flatlaf.FlatClientProperties.OUTLINE
 import com.formdev.flatlaf.FlatClientProperties.OUTLINE_ERROR
-import com.formdev.flatlaf.FlatClientProperties.PLACEHOLDER_TEXT
-import com.formdev.flatlaf.FlatClientProperties.TEXT_FIELD_LEADING_ICON
-import com.formdev.flatlaf.FlatClientProperties.TEXT_FIELD_TRAILING_COMPONENT
+import com.formdev.flatlaf.extras.components.FlatTextField
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
@@ -14,7 +11,6 @@ import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.JLabel
 import javax.swing.JPanel
-import javax.swing.JTextField
 import javax.swing.RowFilter
 import javax.swing.table.TableRowSorter
 
@@ -25,10 +21,13 @@ internal class FilterPanel(
 ) : JPanel(BorderLayout(8, 0)) {
     private val hits = JLabel().styled(Styles.FIELD_SUFFIX)
     private val filter =
-        JTextField(32).styled(Styles.FIELD).apply {
-            putClientProperty(PLACEHOLDER_TEXT, FILTER_HINT)
-            putClientProperty(TEXT_FIELD_LEADING_ICON, themedIcon(Feather.SEARCH))
-            putClientProperty(TEXT_FIELD_TRAILING_COMPONENT, hits)
+        FlatTextField().apply {
+            style = Styles.FIELD
+            columns = 32
+            placeholderText = FILTER_HINT
+            leadingIcon = themedIcon(Feather.SEARCH)
+            trailingComponent = hits
+            isShowClearButton = true
             toolTipText = FILTER_HINT
         }
 
@@ -48,11 +47,11 @@ internal class FilterPanel(
             } else {
                 sorter.rowFilter = RowFilter.regexFilter(regex)
             }
-            filter.putClientProperty(OUTLINE, null)
+            filter.outline = null
             filter.toolTipText = FILTER_HINT
         } catch (e: PatternSyntaxException) {
             sorter.rowFilter = null
-            filter.putClientProperty(OUTLINE, OUTLINE_ERROR)
+            filter.outline = OUTLINE_ERROR
             filter.toolTipText = e.description
             hits.text = "Invalid regex"
         }
