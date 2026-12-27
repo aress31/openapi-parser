@@ -19,8 +19,22 @@ internal class EmptyState(
     action: JButton? = null,
     footnote: String? = null,
 ) : JPanel() {
-    private val message = JLabel("", JLabel.CENTER)
+    private val firstLine = JLabel("", JLabel.CENTER)
     private val continuation = JLabel("", JLabel.CENTER)
+
+    var message: String = ""
+        set(value) {
+            field = value
+            firstLine.text = value.substringBefore('\n')
+            continuation.text = value.substringAfter('\n', "")
+            continuation.isVisible = continuation.text.isNotEmpty()
+        }
+
+    private val captionColor: Color
+        get() {
+            val color = background ?: return UIManager.getColor("Label.foreground")
+            return if (color.green < 128) Color(0xb1b8c4) else Color(0x586374)
+        }
 
     init {
         layout = BoxLayout(this, BoxLayout.Y_AXIS)
@@ -32,8 +46,8 @@ internal class EmptyState(
         title.font = title.font.deriveFont(Font.BOLD, size + 9)
         addRow(title, 16)
 
-        setMessage(text)
-        addRow(message.caption(size + 2), 8)
+        message = text
+        addRow(firstLine.caption(size + 2), 8)
         addRow(continuation.caption(size + 2))
 
         action?.let {
@@ -45,12 +59,6 @@ internal class EmptyState(
         add(Box.createVerticalGlue())
     }
 
-    fun setMessage(text: String) {
-        message.text = text.substringBefore('\n')
-        continuation.text = text.substringAfter('\n', "")
-        continuation.isVisible = continuation.text.isNotEmpty()
-    }
-
     private fun addRow(
         component: JComponent,
         gap: Int = 0,
@@ -60,15 +68,10 @@ internal class EmptyState(
         add(component)
     }
 
-    private fun JLabel.caption(size: Float): JLabel {
-        font = font.deriveFont(Font.PLAIN, size)
-        foreground = captionColor()
-        this@EmptyState.addPropertyChangeListener("background") { foreground = captionColor() }
-        return this
-    }
-
-    private fun captionColor(): Color {
-        val color = background ?: return UIManager.getColor("Label.foreground")
-        return if (color.green < 128) Color(0xb1b8c4) else Color(0x586374)
-    }
+    private fun JLabel.caption(size: Float) =
+        apply {
+            font = font.deriveFont(Font.PLAIN, size)
+            foreground = captionColor
+            this@EmptyState.addPropertyChangeListener("background") { foreground = captionColor }
+        }
 }

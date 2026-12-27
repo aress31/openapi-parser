@@ -17,14 +17,17 @@ internal class ParserContextMenu(
     private val parser: ParserTableModel,
     clearLog: () -> Unit,
 ) : JPopupMenu() {
+    private val selectedUrl: String?
+        get() = table.selectedModelRow?.let { parser.requestAt(it).url() }
+
     init {
         val copy =
             item("") {
-                selectedUrl()?.let { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null) }
+                selectedUrl?.let { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null) }
             }
         copy.putClientProperty("html.disable", true)
         table.selectionModel.addListSelectionListener {
-            if (!it.valueIsAdjusting) copy.text = selectedUrl().orEmpty()
+            if (!it.valueIsAdjusting) copy.text = selectedUrl.orEmpty()
         }
         addSeparator()
         requestItem("Add to scope") { api.scope().includeInScope(it.url()) }
@@ -52,15 +55,10 @@ internal class ParserContextMenu(
         requestItem("Send to Organizer") { api.organizer().sendToOrganizer(it) }
         requestItem("Send to Comparer (request)") { api.comparer().sendToComparer(it.toByteArray()) }
         addSeparator()
-        item("Delete item") { parser.removeRows(table.selectedModelRows()) }
+        item("Delete item") { parser.removeRows(table.selectedModelRows) }
         item("Clear log", clearLog)
         addSeparator()
         requestItem("Add to site map") { api.siteMap().add(HttpRequestResponse.httpRequestResponse(it, HttpResponse.httpResponse())) }
-    }
-
-    private fun selectedUrl(): String? {
-        val row = table.selectedRow
-        return if (row < 0) null else parser.requestAt(table.convertRowIndexToModel(row)).url()
     }
 
     private fun requestItem(
@@ -68,7 +66,7 @@ internal class ParserContextMenu(
         action: (HttpRequest) -> Unit,
     ) {
         item(label) {
-            for (row in table.selectedModelRows()) action(parser.requestAt(row))
+            for (row in table.selectedModelRows) action(parser.requestAt(row))
         }
     }
 }

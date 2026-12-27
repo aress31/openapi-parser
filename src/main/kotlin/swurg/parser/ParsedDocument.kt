@@ -46,17 +46,18 @@ internal fun loadExample(): ParsedDocument {
 
 private fun SwaggerParseResult.parse(): ParsedDocument {
     val document = requireNotNull(openAPI) { messages.orEmpty().joinToString(System.lineSeparator()) }
-    return ParsedDocument(document.metadata(), document.buildRequests())
+    return ParsedDocument(document.metadata, document.buildRequests())
 }
 
-private fun OpenAPI.metadata(): String =
-    listOfNotNull(
-        openapi?.let { "OpenAPI $it" },
-        info?.title?.let { "Title: $it" },
-        info?.version?.let { "Version: $it" },
-        jsonSchemaDialect?.let { "JSON Schema Dialect: $it" },
-        externalDocs?.url?.let { "Documentation: $it" },
-    ).joinToString(" · ")
+private val OpenAPI.metadata: String
+    get() =
+        listOfNotNull(
+            openapi?.let { "OpenAPI $it" },
+            info?.title?.let { "Title: $it" },
+            info?.version?.let { "Version: $it" },
+            jsonSchemaDialect?.let { "JSON Schema Dialect: $it" },
+            externalDocs?.url?.let { "Documentation: $it" },
+        ).joinToString(" · ")
 
 private fun OpenAPI.buildRequests(): List<HttpRequestResponse> =
     buildList {
@@ -99,8 +100,8 @@ private fun Operation.buildRequest(
 
     val params = mutableListOf<HttpParameter>()
     for (parameter in parameters.orEmpty()) {
-        val name = parameter.name?.takeIf { it.isNotBlank() } ?: continue
-        val value = parameter.schema.typeName()
+        val name = parameter.name?.takeIf(String::isNotBlank) ?: continue
+        val value = parameter.schema.typeName
         when (parameter.`in`) {
             "header" -> {
                 val header = name.lowercase()
@@ -131,7 +132,7 @@ private fun Operation.buildRequest(
 }
 
 private fun Schema<*>.bodyParameters(components: Components?): List<HttpParameter> {
-    val ref = `get$ref`()
+    val ref = `$ref`
     val schema =
         when {
             ref == null -> this
@@ -139,9 +140,10 @@ private fun Schema<*>.bodyParameters(components: Components?): List<HttpParamete
             else -> null
         }
     return schema?.properties.orEmpty().map { (name, property) ->
-        HttpParameter.bodyParameter(name, property.example?.toString() ?: property.typeName())
+        HttpParameter.bodyParameter(name, property.example?.toString() ?: property.typeName)
     }
 }
 
 // OpenAPI 3.1 can describe a nullable field with multiple JSON Schema types.
-private fun Schema<*>?.typeName(): String = this?.type ?: this?.types?.firstOrNull { it != "null" }.orEmpty()
+private val Schema<*>?.typeName: String
+    get() = this?.type ?: this?.types?.firstOrNull { it != "null" }.orEmpty()

@@ -12,24 +12,29 @@ import javax.swing.filechooser.FileNameExtensionFilter
 private const val FILE_HISTORY_KEY = "fileHistory"
 private const val MAX_HISTORY_SIZE = 10
 
+// Fall back to the original Java preferences until the first selection is saved through Burp.
+private var Preferences.fileHistory: String
+    get() =
+        getString(FILE_HISTORY_KEY)
+            ?: java.util.prefs.Preferences
+                .userRoot()
+                .node(HistoryFileChooser::class.java.name)
+                .get(FILE_HISTORY_KEY, "")
+    set(value) {
+        setString(FILE_HISTORY_KEY, value)
+    }
+
 internal class HistoryFileChooser(
     private val preferences: Preferences,
 ) : JFileChooser() {
-    private val paths = linkedSetOf<String>()
-
-    init {
-        // Keep existing users' recent files until the first selection is saved through Burp.
-        val history =
-            preferences.getString(FILE_HISTORY_KEY)
-                ?: java.util.prefs.Preferences
-                    .userRoot()
-                    .node(HistoryFileChooser::class.java.name)
-                    .get(FILE_HISTORY_KEY, "")
-        history
+    private val paths =
+        preferences.fileHistory
             .lineSequence()
             .filter(String::isNotBlank)
             .take(MAX_HISTORY_SIZE)
-            .toCollection(paths)
+            .toCollection(linkedSetOf())
+
+    init {
         paths.firstOrNull()?.let { currentDirectory = File(it).parentFile }
 
         fileFilter = FileNameExtensionFilter("OpenAPI JSON or YAML File (*.json, *.yml, *.yaml)", "json", "yml", "yaml")
@@ -46,7 +51,7 @@ internal class HistoryFileChooser(
     override fun approveSelection() {
         paths.addFirst(selectedFile?.absolutePath ?: return)
         if (paths.size > MAX_HISTORY_SIZE) paths.removeLast()
-        preferences.setString(FILE_HISTORY_KEY, paths.joinToString("\n"))
+        preferences.fileHistory = paths.joinToString("\n")
         super.approveSelection()
     }
 }

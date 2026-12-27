@@ -49,6 +49,16 @@ internal class ParserPanel(
             isVisible = false
         }
 
+    private var errorMessage: String?
+        get() = errorLabel.text.takeIf { errorLabel.isVisible }
+        set(value) {
+            with(errorLabel) {
+                foreground = UIManager.getColor("BurpPalette.red1")
+                text = value
+                isVisible = value != null
+            }
+        }
+
     init {
         add(resourcePanel(), BorderLayout.NORTH)
         val cards = CardLayout()
@@ -85,16 +95,18 @@ internal class ParserPanel(
                     if (resource == null) loadExample() else loadDocument(resource)
                 }
             model.addDocument(document.entries, example)
-            metadata.toolTipText = document.metadata
-            metadata.isVisible = document.metadata.isNotBlank()
-            setError(null)
+            with(metadata) {
+                toolTipText = document.metadata
+                isVisible = document.metadata.isNotBlank()
+            }
+            errorMessage = null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             val message = "Unable to read the OpenAPI resource: ${resource ?: "the bundled example"}"
             api.logging().logToError(message, e)
-            setError("$message. Check the extension's error log for details.")
+            errorMessage = "$message. Check the extension's error log for details."
         }
     }
 
@@ -116,17 +128,9 @@ internal class ParserPanel(
                     addActionListener { loadResources(listOf(resourceField.text)) }
                 }
             resourceField.addActionListener { load.doClick(0) }
-            resourceField.onTextChange { load.isEnabled = resourceField.text.isNotBlank() }
+            resourceField.onTextChange { load.isEnabled = it.isNotBlank() }
 
-            val browse =
-                JButton("Browse").apply {
-                    addActionListener {
-                        val chooser = HistoryFileChooser(api.persistence().preferences())
-                        if (chooser.showOpenDialog(this@ParserPanel) == JFileChooser.APPROVE_OPTION) {
-                            resourceField.text = chooser.selectedFile.absolutePath
-                        }
-                    }
-                }
+            val browse = JButton("Browse").apply { addActionListener { browseForDocument() } }
             add(
                 JPanel().apply {
                     add(metadata)
@@ -135,6 +139,14 @@ internal class ParserPanel(
                 },
             )
         }
+
+    private fun browseForDocument() {
+        with(HistoryFileChooser(api.persistence().preferences())) {
+            if (showOpenDialog(this@ParserPanel) == JFileChooser.APPROVE_OPTION) {
+                resourceField.text = selectedFile.absolutePath
+            }
+        }
+    }
 
     private fun emptyState(): EmptyState {
         val sample =
@@ -170,16 +182,10 @@ internal class ParserPanel(
         return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).apply { resizeWeight = 0.6 }
     }
 
-    private fun setError(message: String?) {
-        errorLabel.foreground = UIManager.getColor("BurpPalette.red1")
-        errorLabel.text = message
-        errorLabel.isVisible = message != null
-    }
-
     private fun clearLog() {
         // Cancel in-flight and queued imports while keeping the scope available for new loads.
         loader.coroutineContext.cancelChildren()
         model.clear()
-        setError(null)
+        errorMessage = null
     }
 }

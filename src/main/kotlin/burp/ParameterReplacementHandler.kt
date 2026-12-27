@@ -11,10 +11,11 @@ internal class ParameterReplacementHandler(
     private val replacements: ParameterReplacements,
 ) : HttpHandler {
     override fun handleHttpRequestToBeSent(request: HttpRequestToBeSent): RequestToBeSentAction {
-        if (!replacements.isInScope(request.toolSource().toolType()) || !request.hasParameters()) {
-            return RequestToBeSentAction.continueWith(request)
-        }
-        val updates = replacements.replacementsFor(request.parameters())
+        val tool = request.toolSource().toolType()
+        val updates =
+            with(replacements) {
+                if (tool.isInScope && request.hasParameters()) replacementsFor(request.parameters()) else emptyList()
+            }
         return RequestToBeSentAction.continueWith(if (updates.isEmpty()) request else request.withUpdatedParameters(updates))
     }
 

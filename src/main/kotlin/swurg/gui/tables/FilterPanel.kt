@@ -25,9 +25,8 @@ internal class FilterPanel(
         sorter.addRowSorterListener { updateCount() }
     }
 
-    private fun updateFilter() {
+    private fun updateFilter(regex: String) {
         try {
-            val regex = filter.text
             if (regex.isBlank()) {
                 sorter.rowFilter = null
                 hits.text = ""

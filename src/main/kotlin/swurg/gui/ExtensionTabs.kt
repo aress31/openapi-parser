@@ -48,7 +48,7 @@ internal class ExtensionTabs(
         updateIconColors()
 
         parserModel.addTableModelListener {
-            parameters.setRequests(parserModel.entries, parserModel.source)
+            parameters.updateRequests(parserModel.entries, parserModel.source)
             val hint = if (parserModel.source == Source.EXAMPLE) "Example edits do not affect live requests" else null
             setToolTipTextAt(indexOfComponent(parameters), hint)
         }

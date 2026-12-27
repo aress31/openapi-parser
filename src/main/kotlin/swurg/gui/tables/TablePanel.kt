@@ -53,14 +53,15 @@ internal class TablePanel private constructor(
         }
 
     init {
-        table.getColumn("#").maxWidth = table.getFontMetrics(table.font).stringWidth("000000") + 10
-        table.putClientProperty("terminateEditOnFocusLost", true)
-        // Treat descriptions and parameter values as plain text, even when they contain HTML.
-        val textRenderer = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
-        table.setDefaultRenderer(String::class.java, textRenderer)
-
         val sorter = TableRowSorter(tableModel).apply { sortsOnUpdates = true }
-        table.rowSorter = sorter
+        // Keep descriptions and parameter values as plain text, even when they contain HTML.
+        val textRenderer = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
+        with(table) {
+            getColumn("#").maxWidth = getFontMetrics(font).stringWidth("000000") + 10
+            putClientProperty("terminateEditOnFocusLost", true)
+            setDefaultRenderer(String::class.java, textRenderer)
+            rowSorter = sorter
+        }
         add(FilterPanel(sorter), BorderLayout.NORTH)
         add(JScrollPane(table))
     }
@@ -81,14 +82,13 @@ internal class TablePanel private constructor(
     private fun highlightMenu() =
         JMenu("Highlight").apply {
             for (color in HighlightColor.entries) {
-                val item = JMenuItem(color.displayName())
+                val item = add(color.displayName())
                 item.isOpaque = true
                 if (color != HighlightColor.NONE) item.highlight(color)
                 item.addActionListener {
-                    table.selectedModelRows().forEach { tableModel.setHighlight(it, color) }
+                    table.selectedModelRows.forEach { tableModel.setHighlight(it, color) }
                     table.repaint()
                 }
-                add(item)
             }
         }
 
@@ -107,7 +107,7 @@ internal class TablePanel private constructor(
         output.bufferedWriter().use { writer ->
             CSVFormat.DEFAULT.print(writer).use { csv ->
                 csv.printRecord(tableModel.columnDescriptions)
-                for (row in table.selectedModelRows()) {
+                for (row in table.selectedModelRows) {
                     csv.printRecord(tableModel.columnDescriptions.indices.map { column -> tableModel.getValueAt(row, column) })
                 }
             }
@@ -122,10 +122,7 @@ internal class TablePanel private constructor(
             clearLog: () -> Unit,
         ) = TablePanel(model, api.userInterface().swingUtils()).apply {
             table.selectionModel.addListSelectionListener { event ->
-                if (!event.valueIsAdjusting) {
-                    val row = table.selectedRow
-                    viewer.setRequest(if (row < 0) null else model.requestAt(table.convertRowIndexToModel(row)))
-                }
+                if (!event.valueIsAdjusting) viewer.setRequest(table.selectedModelRow?.let(model::requestAt))
             }
             installContextMenu(ParserContextMenu(api, table, model, clearLog))
         }
@@ -137,9 +134,13 @@ internal class TablePanel private constructor(
     }
 }
 
-internal fun JTable.selectedModelRows(): List<Int> = selectedRows.map(::convertRowIndexToModel)
+internal val JTable.selectedModelRow: Int?
+    get() = selectedRow.takeIf { it >= 0 }?.let(::convertRowIndexToModel)
+
+internal val JTable.selectedModelRows: List<Int>
+    get() = selectedRows.map(::convertRowIndexToModel)
 
 internal fun JPopupMenu.item(
     label: String,
     action: () -> Unit,
-): JMenuItem = add(JMenuItem(label).apply { addActionListener { action() } })
+): JMenuItem = add(label).apply { addActionListener { action() } }

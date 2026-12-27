@@ -9,34 +9,31 @@ import java.util.concurrent.CopyOnWriteArraySet
 // Swing writes the rules and Burp reads them on HTTP threads.
 internal class ParameterReplacements {
     private val toolsInScope = CopyOnWriteArraySet(listOf(ToolType.PROXY, ToolType.REPEATER))
-    private val replacements = ConcurrentHashMap<HttpParameter, HttpParameter>()
+    private val edits = ConcurrentHashMap<HttpParameter, HttpParameter>()
 
-    fun isInScope(tool: ToolType) = tool in toolsInScope
+    var ToolType.isInScope: Boolean
+        get() = this in toolsInScope
+        set(enabled) {
+            if (enabled) toolsInScope += this else toolsInScope -= this
+        }
 
-    fun setInScope(
-        tool: ToolType,
-        enabled: Boolean,
-    ) {
-        if (enabled) toolsInScope.add(tool) else toolsInScope.remove(tool)
-    }
+    operator fun get(parameter: HttpParameter): String? = edits[parameter]?.value()
 
-    fun editedValue(parameter: HttpParameter): String? = replacements[parameter]?.value()
-
-    fun setEditedValue(
+    operator fun set(
         parameter: HttpParameter,
-        value: String,
+        value: String?,
     ) {
-        if (value.isBlank()) {
-            replacements.remove(parameter)
+        if (value.isNullOrBlank()) {
+            edits.remove(parameter)
         } else {
-            replacements[parameter] = HttpParameter.parameter(parameter.name(), value, parameter.type())
+            edits[parameter] = HttpParameter.parameter(parameter.name(), value, parameter.type())
         }
     }
 
-    fun clearEdits() = replacements.clear()
+    fun clearEdits() = edits.clear()
 
     fun replacementsFor(parsed: List<ParsedHttpParameter>): List<HttpParameter> =
-        if (replacements.isEmpty()) emptyList() else parsed.mapNotNull { replacements[it.parameterKey()] }
+        if (edits.isEmpty()) emptyList() else parsed.mapNotNull { edits[it.parameterKey()] }
 }
 
 // Offsets in the original request are not part of a parameter's identity.

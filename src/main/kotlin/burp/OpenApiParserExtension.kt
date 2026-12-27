@@ -14,15 +14,16 @@ import swurg.parameters.ParameterReplacements
 
 class OpenApiParserExtension : BurpExtension {
     override fun initialize(api: MontoyaApi) {
-        api.extension().setName(EXTENSION_NAME)
         val loader = CoroutineScope(SupervisorJob() + Dispatchers.Swing.immediate + CoroutineName("$EXTENSION_NAME loader"))
-        api.extension().registerUnloadingHandler { loader.cancel() }
+        with(api.extension()) {
+            setName(EXTENSION_NAME)
+            registerUnloadingHandler { loader.cancel() }
+        }
 
         val replacements = ParameterReplacements()
-        val tabs = ExtensionTabs(api, loader, replacements)
         val ui = api.userInterface()
         val log = api.logging()
-        ui.applyThemeToComponent(tabs)
+        val tabs = ExtensionTabs(api, loader, replacements).also(ui::applyThemeToComponent)
         ui.registerSuiteTab(EXTENSION_NAME, tabs)
         log.logToOutput("'$EXTENSION_NAME' tab initialised")
 

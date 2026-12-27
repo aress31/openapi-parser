@@ -63,18 +63,12 @@ internal class ParserTableModel :
             3 -> request.httpService().host()
             4 -> request.path()
             5 -> request.parameterNames()
-            6 -> rows[rowIndex].annotations().let { if (it.hasNotes()) it.notes() else "N/A" }
+            6 -> rows[rowIndex].annotations().run { if (hasNotes()) notes() else "N/A" }
             else -> error("Invalid column index: $columnIndex")
         }
     }
 
     fun requestAt(row: Int): HttpRequest = rows[row].request()
-
-    private fun HttpRequest.parameterNames(): String =
-        parameters()
-            .asSequence()
-            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
-            .joinToString { it.name() }
 
     fun removeRows(modelRows: List<Int>) {
         if (modelRows.isEmpty()) return
@@ -92,4 +86,10 @@ internal class ParserTableModel :
     ) {
         rows[row].annotations().setHighlightColor(color)
     }
+
+    private fun HttpRequest.parameterNames(): String =
+        parameters()
+            .asSequence()
+            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
+            .joinToString { it.name() }
 }

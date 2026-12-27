@@ -18,7 +18,7 @@ internal class ParametersTableModel(
     private val highlights = mutableMapOf<Int, HighlightColor>()
     private var parameters = emptyList<HttpParameter>()
 
-    fun setRequests(requests: List<HttpRequestResponse>) {
+    fun updateRequests(requests: List<HttpRequestResponse>) {
         replacements.clearEdits()
         highlights.clear()
         parameters =
@@ -48,7 +48,7 @@ internal class ParametersTableModel(
             1 -> parameter.name()
             2 -> parameter.type().toString()
             3 -> parameter.value()
-            4 -> replacements.editedValue(parameter)
+            4 -> replacements[parameter]
             else -> error("Invalid column index: $columnIndex")
         }
     }
@@ -59,7 +59,7 @@ internal class ParametersTableModel(
         columnIndex: Int,
     ) {
         require(isCellEditable(rowIndex, columnIndex)) { "Invalid column index: $columnIndex" }
-        replacements.setEditedValue(parameters[rowIndex], value?.toString().orEmpty())
+        replacements[parameters[rowIndex]] = value?.toString()
         fireTableCellUpdated(rowIndex, columnIndex)
     }
 

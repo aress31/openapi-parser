@@ -45,19 +45,19 @@ internal class ParametersPanel(
         add(editor, "editor")
     }
 
-    fun setRequests(
+    fun updateRequests(
         requests: List<HttpRequestResponse>,
         source: Source,
     ) {
         if (requests.isEmpty()) {
-            model?.setRequests(emptyList())
+            model?.updateRequests(emptyList())
             model = null
             editor.removeAll()
         } else {
             val activeModel = model ?: createEditor(source).also { model = it }
-            activeModel.setRequests(requests)
+            activeModel.updateRequests(requests)
         }
-        emptyState.setMessage(if (source == Source.NONE) NO_DOCUMENT else NO_PARAMETERS)
+        emptyState.message = if (source == Source.NONE) NO_DOCUMENT else NO_PARAMETERS
         val showEditor = (model?.rowCount ?: 0) > 0
         cards.show(this, if (showEditor) "editor" else "empty")
     }
@@ -77,7 +77,7 @@ internal class ParametersPanel(
                 resizeWeight = 0.75
                 isOneTouchExpandable = true
             }
-        editor.add(scopePanel(replacements), BorderLayout.NORTH)
+        editor.add(replacements.scopePanel(), BorderLayout.NORTH)
         editor.add(split)
         return parameters
     }
@@ -97,12 +97,12 @@ internal class ParametersPanel(
             caretPosition = 0
         }
 
-    private fun scopePanel(replacements: ParameterReplacements) =
+    private fun ParameterReplacements.scopePanel() =
         JPanel().apply {
             border = BorderFactory.createTitledBorder("Match/Replace Scope")
             for (tool in tools) {
-                val checkBox = JCheckBox(tool.toolName(), replacements.isInScope(tool))
-                checkBox.addItemListener { replacements.setInScope(tool, checkBox.isSelected) }
+                val checkBox = JCheckBox(tool.toolName(), tool.isInScope)
+                checkBox.addItemListener { tool.isInScope = checkBox.isSelected }
                 add(checkBox)
             }
         }
