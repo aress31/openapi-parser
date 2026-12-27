@@ -2,13 +2,11 @@ package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
-import org.apache.commons.csv.CSVFormat
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
 import java.awt.Point
 import java.awt.event.MouseEvent
-import java.io.File
 import java.io.IOException
 import javax.swing.JComponent
 import javax.swing.JFileChooser
@@ -70,13 +68,7 @@ internal class TablePanel(
     private fun installContextMenu(menu: JPopupMenu) {
         if (menu.componentCount > 0) menu.addSeparator()
         menu.add(highlightMenu())
-        menu.item("Export to CSV") {
-            try {
-                exportTableToCsv()
-            } catch (e: IOException) {
-                JOptionPane.showMessageDialog(this, e.message, "CSV export failed", JOptionPane.ERROR_MESSAGE)
-            }
-        }
+        menu.item("Export to CSV", ::exportSelection)
         table.componentPopupMenu = menu
     }
 
@@ -99,19 +91,13 @@ internal class TablePanel(
         foreground = if (color == null) null else Color.BLACK
     }
 
-    private fun exportTableToCsv() {
+    private fun exportSelection() {
         val chooser = JFileChooser().apply { dialogTitle = "Specify a file to save the CSV data" }
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return
-        val file = chooser.selectedFile
-        val output = if (file.name.endsWith(".csv", ignoreCase = true)) file else File(file.parentFile, "${file.name}.csv")
-
-        output.bufferedWriter().use { writer ->
-            CSVFormat.DEFAULT.print(writer).use { csv ->
-                csv.printRecord(tableModel.columnDescriptions)
-                for (row in table.selectedModelRows) {
-                    csv.printRecord(tableModel.columnDescriptions.indices.map { column -> tableModel.getValueAt(row, column) })
-                }
-            }
+        try {
+            tableModel.writeCsv(chooser.selectedFile, table.selectedModelRows)
+        } catch (e: IOException) {
+            JOptionPane.showMessageDialog(this, e.message, "CSV export failed", JOptionPane.ERROR_MESSAGE)
         }
     }
 }

@@ -1,6 +1,7 @@
 package swurg.parameters
 
 import burp.api.montoya.core.ToolType
+import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.params.ParsedHttpParameter
 import java.util.concurrent.ConcurrentHashMap
@@ -36,5 +37,12 @@ internal class ParameterReplacements {
         if (edits.isEmpty()) emptyList() else parsed.mapNotNull { edits[it.parameterKey()] }
 }
 
+internal fun List<HttpRequestResponse>.distinctParameters(): List<HttpParameter> =
+    asSequence()
+        .flatMap { it.request().parameters() }
+        .map { it.parameterKey() }
+        .distinct()
+        .toList()
+
 // Offsets in the original request are not part of a parameter's identity.
-internal fun ParsedHttpParameter.parameterKey(): HttpParameter = HttpParameter.parameter(name(), value(), type())
+private fun ParsedHttpParameter.parameterKey(): HttpParameter = HttpParameter.parameter(name(), value(), type())

@@ -1,7 +1,7 @@
 package swurg.ui
 
 import burp.api.montoya.MontoyaApi
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import org.kordamp.ikonli.swing.FontIcon
 import swurg.EXTENSION_NAME
@@ -25,18 +25,20 @@ private val accent = Color(0xf57534)
 
 internal class ExtensionTabs(
     api: MontoyaApi,
-    loader: CoroutineScope,
+    lifetime: Job,
     replacements: ParameterReplacements,
 ) : JTabbedPane() {
-    private val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements)
-    private val parser =
-        ParserPanel(api, loader) { requests, source ->
-            parameters.updateRequests(requests, source)
-            val hint = if (source == DocumentSource.EXAMPLE) "Example edits do not affect live requests" else null
-            setToolTipTextAt(indexOfComponent(parameters), hint)
-        }
+    private val parser: ParserPanel
 
     init {
+        val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements)
+        parser =
+            ParserPanel(api, lifetime) { requests, source ->
+                parameters.updateRequests(requests, source)
+                val hint = if (source == DocumentSource.EXAMPLE) "Example edits do not affect live requests" else null
+                setToolTipTextAt(indexOfComponent(parameters), hint)
+            }
+
         // Scope all look-and-feel customisation to this pane.
         putClientProperty("JTabbedPane.leadingComponent", brand())
         putClientProperty("JTabbedPane.tabHeight", 50)

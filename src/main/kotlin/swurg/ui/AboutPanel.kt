@@ -170,6 +170,27 @@ internal class AboutPanel(
             add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"))
         }
 
+    private fun link(
+        label: String,
+        url: String,
+        glyph: Feather = Feather.EXTERNAL_LINK,
+    ) = JButton(label).apply {
+        putClientProperty("JButton.buttonType", "toolBarButton")
+        horizontalTextPosition = SwingConstants.LEADING
+        icon = themedIcon(glyph)
+        iconTextGap = 6
+        cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        toolTipText = url
+        addActionListener {
+            try {
+                Desktop.getDesktop().browse(URI.create(url))
+            } catch (e: Exception) {
+                if (e !is IOException && e !is UnsupportedOperationException && e !is SecurityException) throw e
+                logging.logToError("Could not open $url", e)
+            }
+        }
+    }
+
     private fun card(
         axis: Int,
         padding: String,
@@ -190,26 +211,5 @@ internal class AboutPanel(
     private fun JComponent.styleCaption() {
         font = font.deriveFont(Font.PLAIN, font.size2D + 1)
         putClientProperty("FlatLaf.style", "[light]foreground: #536073; [dark]foreground: #b4bdca")
-    }
-
-    private fun link(
-        label: String,
-        url: String,
-        glyph: Feather = Feather.EXTERNAL_LINK,
-    ) = JButton(label).apply {
-        putClientProperty("JButton.buttonType", "toolBarButton")
-        horizontalTextPosition = SwingConstants.LEADING
-        icon = themedIcon(glyph)
-        iconTextGap = 6
-        cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        toolTipText = url
-        addActionListener {
-            try {
-                Desktop.getDesktop().browse(URI.create(url))
-            } catch (e: Exception) {
-                if (e !is IOException && e !is UnsupportedOperationException && e !is SecurityException) throw e
-                logging.logToError("Could not open $url", e)
-            }
-        }
     }
 }

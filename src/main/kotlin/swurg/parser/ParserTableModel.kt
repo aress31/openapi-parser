@@ -19,12 +19,7 @@ internal class ParserTableModel :
         "Description",
     ) {
     private val rows = mutableListOf<HttpRequestResponse>()
-
-    val entries: List<HttpRequestResponse>
-        get() = rows.toList()
-
-    var source: DocumentSource? = null
-        private set
+    private var source: DocumentSource? = null
 
     override fun getRowCount() = rows.size
 
@@ -45,6 +40,14 @@ internal class ParserTableModel :
         }
     }
 
+    fun requestAt(row: Int): HttpRequest = rows[row].request()
+
+    private fun HttpRequest.parameterNames(): String =
+        parameters()
+            .asSequence()
+            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
+            .joinToString { it.name() }
+
     override fun highlightAt(row: Int): HighlightColor? = rows[row].annotations().highlightColor()
 
     override fun setHighlight(
@@ -54,7 +57,9 @@ internal class ParserTableModel :
         rows[row].annotations().setHighlightColor(color)
     }
 
-    fun requestAt(row: Int): HttpRequest = rows[row].request()
+    fun onRequestsChanged(listener: (List<HttpRequestResponse>, DocumentSource?) -> Unit) {
+        addTableModelListener { listener(rows.toList(), source) }
+    }
 
     fun addDocument(document: ParsedDocument) {
         // Switching between the example and imports replaces the rows in a single update.
@@ -84,10 +89,4 @@ internal class ParserTableModel :
         rows.clear()
         if (last < 0) fireTableDataChanged() else fireTableRowsDeleted(0, last)
     }
-
-    private fun HttpRequest.parameterNames(): String =
-        parameters()
-            .asSequence()
-            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
-            .joinToString { it.name() }
 }

@@ -4,12 +4,7 @@ import burp.api.montoya.BurpExtension
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.core.Registration
 import burp.api.montoya.core.Version
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.swing.Swing
+import kotlinx.coroutines.Job
 import swurg.EXTENSION_NAME
 import swurg.MINIMUM_BURP_BUILD
 import swurg.MINIMUM_BURP_VERSION
@@ -25,11 +20,11 @@ class OpenApiParserExtension : BurpExtension {
         checkBurpVersion(api.burpSuite().version())
 
         val log = api.logging()
-        val loader = CoroutineScope(SupervisorJob() + Dispatchers.Swing.immediate + CoroutineName("$EXTENSION_NAME loader"))
+        val lifetime = Job()
         val registrations = ArrayDeque<Registration>()
 
         fun unload() {
-            loader.cancel()
+            lifetime.cancel()
             while (registrations.isNotEmpty()) {
                 val registration = registrations.removeLast()
                 try {
@@ -44,7 +39,7 @@ class OpenApiParserExtension : BurpExtension {
             registrations += extension.registerUnloadingHandler(::unload)
             val replacements = ParameterReplacements()
             val ui = api.userInterface()
-            val tabs = ExtensionTabs(api, loader, replacements).also(ui::applyThemeToComponent)
+            val tabs = ExtensionTabs(api, lifetime, replacements).also(ui::applyThemeToComponent)
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
             log.logToOutput("'$EXTENSION_NAME' tab initialised")
 

@@ -18,6 +18,45 @@ import javax.swing.JSplitPane
 
 private const val NO_DOCUMENT = "Load an API document in the Parser tab to view its parameters."
 private const val NO_PARAMETERS = "No supported parameters were found in this document."
+
+internal class ParametersPanel(
+    private val swingUtils: SwingUtils,
+    private val liveReplacements: ParameterReplacements,
+) : JPanel() {
+    private val cards = CardLayout()
+    private val emptyState = EmptyState("/images/empty-parameters.svg", "No parameters", NO_DOCUMENT)
+    private var editor: ParameterEditor? = null
+
+    init {
+        layout = cards
+        add(emptyState, "empty")
+    }
+
+    fun updateRequests(
+        requests: List<HttpRequestResponse>,
+        source: DocumentSource?,
+    ) {
+        val parameters = requests.distinctParameters()
+        val nextSource = source?.takeIf { parameters.isNotEmpty() }
+        if (editor?.source != nextSource) {
+            editor?.let {
+                it.replacements.clearEdits()
+                remove(it)
+            }
+            editor = nextSource?.let(::createEditor)
+        }
+        editor?.model?.updateParameters(parameters)
+        emptyState.message = if (source == null) NO_DOCUMENT else NO_PARAMETERS
+        cards.show(this, if (editor == null) "empty" else "editor")
+    }
+
+    private fun createEditor(source: DocumentSource): ParameterEditor {
+        // Sample edits and tool selections must never reach Burp's live HTTP handler.
+        val replacements = if (source == DocumentSource.EXAMPLE) ParameterReplacements() else liveReplacements
+        return ParameterEditor(source, replacements, swingUtils).also { add(it, "editor") }
+    }
+}
+
 private val tools =
     listOf(
         ToolType.EXTENSIONS,
@@ -29,44 +68,15 @@ private val tools =
         ToolType.TARGET,
     )
 
-internal class ParametersPanel(
-    private val swingUtils: SwingUtils,
-    private val liveReplacements: ParameterReplacements,
-) : JPanel() {
-    private val cards = CardLayout()
-    private val emptyState = EmptyState("/images/empty-parameters.svg", "No parameters", NO_DOCUMENT)
-    private val editor = JPanel(BorderLayout())
-    private var editorSource: DocumentSource? = null
-    private var model: ParametersTableModel? = null
+private class ParameterEditor(
+    val source: DocumentSource,
+    val replacements: ParameterReplacements,
+    swingUtils: SwingUtils,
+) : JPanel(BorderLayout()) {
+    val model = ParametersTableModel(replacements)
 
     init {
-        layout = cards
-        add(emptyState, "empty")
-        add(editor, "editor")
-    }
-
-    fun updateRequests(
-        requests: List<HttpRequestResponse>,
-        source: DocumentSource?,
-    ) {
-        val nextSource = source?.takeIf { requests.isNotEmpty() }
-        if (editorSource != nextSource) {
-            model?.updateRequests(emptyList())
-            editor.removeAll()
-            model = nextSource?.let(::createEditor)
-            editorSource = nextSource
-        }
-        model?.updateRequests(requests)
-        emptyState.message = if (source == null) NO_DOCUMENT else NO_PARAMETERS
-        val showEditor = (model?.rowCount ?: 0) > 0
-        cards.show(this, if (showEditor) "editor" else "empty")
-    }
-
-    private fun createEditor(source: DocumentSource): ParametersTableModel {
-        // Sample edits and tool selections must never reach Burp's live HTTP handler.
-        val replacements = if (source == DocumentSource.EXAMPLE) ParameterReplacements() else liveReplacements
-        val parameters = ParametersTableModel(replacements)
-        val table = TablePanel(parameters, swingUtils)
+        val table = TablePanel(model, swingUtils)
         val help =
             JScrollPane(helpPane()).apply {
                 border = BorderFactory.createTitledBorder("How To")
@@ -77,14 +87,13 @@ internal class ParametersPanel(
                 resizeWeight = 0.75
                 isOneTouchExpandable = true
             }
-        editor.add(replacements.scopePanel(), BorderLayout.NORTH)
-        editor.add(split)
-        return parameters
+        add(replacements.scopePanel(), BorderLayout.NORTH)
+        add(split)
     }
 
     private fun helpPane() =
         JEditorPane().apply {
-            val help = checkNotNull(ParametersPanel::class.java.getResource("/howTo.html")) { "Missing parameter help" }
+            val help = checkNotNull(ParameterEditor::class.java.getResource("/howTo.html")) { "Missing parameter help" }
             // Burp can disable HTML again when applying its theme to the bundled help.
             putClientProperty("html.disable", null)
             addPropertyChangeListener("html.disable") {

@@ -1,7 +1,6 @@
 package swurg.parameters
 
 import burp.api.montoya.core.HighlightColor
-import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameter
 import swurg.ui.tables.AnnotatedTableModel
 
@@ -58,16 +57,10 @@ internal class ParametersTableModel(
         if (color == HighlightColor.NONE) highlights.remove(row) else highlights[row] = color
     }
 
-    fun updateRequests(requests: List<HttpRequestResponse>) {
+    fun updateParameters(parameters: List<HttpParameter>) {
         replacements.clearEdits()
         highlights.clear()
-        parameters =
-            requests
-                .asSequence()
-                .flatMap { it.request().parameters() }
-                .map { it.parameterKey() }
-                .distinct()
-                .toList()
+        this.parameters = parameters
         fireTableDataChanged()
     }
 }
