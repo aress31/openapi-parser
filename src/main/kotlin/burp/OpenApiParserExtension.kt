@@ -7,8 +7,8 @@ import kotlinx.coroutines.Job
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
 import swurg.checkBurpVersion
-import swurg.parameters.ParameterReplacementHandler
-import swurg.parameters.ParameterReplacements
+import swurg.parameters.replacement.ParameterReplacementHandler
+import swurg.parameters.replacement.ParameterReplacements
 import swurg.parser.SendToParserMenuProvider
 import swurg.ui.ExtensionTabs
 

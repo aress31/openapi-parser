@@ -3,6 +3,10 @@ package swurg.parameters
 import burp.api.montoya.core.HighlightColor
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
+import swurg.parameters.replacement.ParameterReplacements
+import swurg.parameters.replacement.RequestTarget
+import swurg.parameters.replacement.supportsReplacement
+import swurg.parameters.replacement.target
 import swurg.ui.tables.AnnotatedTableModel
 import javax.swing.event.TableModelEvent
 

@@ -6,8 +6,8 @@ import kotlinx.coroutines.Job
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
-import swurg.parameters.ParameterReplacements
 import swurg.parameters.ParametersPanel
+import swurg.parameters.replacement.ParameterReplacements
 import swurg.parser.ParserPanel
 import swurg.ui.components.SvgImage
 import swurg.ui.theme.Styles

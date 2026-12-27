@@ -4,6 +4,7 @@ import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedRequest
+import swurg.parameters.replacement.ParameterReplacements
 import swurg.ui.components.EmptyState
 import swurg.ui.components.confirmClear
 import swurg.ui.components.toolbarButton

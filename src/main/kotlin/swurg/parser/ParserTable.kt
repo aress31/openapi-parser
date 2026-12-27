@@ -22,6 +22,7 @@ internal fun parserTable(
     table.moveColumn(viewIndex(ParserColumn.METHOD), 1)
     table.moveColumn(viewIndex(ParserColumn.DESCRIPTION), viewIndex(ParserColumn.PARAMETERS))
     val method = table.getColumn(ParserColumn.METHOD.title)
+    // TODO: Display HTTP methods as coloured badges.
     method.cellRenderer = AccentRenderer(::methodColor).apply { horizontalAlignment = SwingConstants.CENTER }
     method.minWidth = scaled(86)
     method.maxWidth = scaled(116)

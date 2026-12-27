@@ -3,6 +3,7 @@ package swurg.parameters
 import burp.api.montoya.core.ToolType
 import com.formdev.flatlaf.extras.components.FlatToggleButton
 import org.kordamp.ikonli.feather.Feather
+import swurg.parameters.replacement.ParameterReplacements
 import swurg.ui.components.Toolbar
 import swurg.ui.components.toolbarButton
 import swurg.ui.theme.Styles

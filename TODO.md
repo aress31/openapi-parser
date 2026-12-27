@@ -1,3 +1,0 @@
-- [ ] Display HTTP methods as coloured badges in the Parser table.
-- [x] Show document details, including the OpenAPI version, in the Parser tab.
-- [x] Use **Send to Comparer** for both single and multiple selections.

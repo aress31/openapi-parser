@@ -1,4 +1,4 @@
-package swurg.parameters
+package swurg.parameters.replacement
 
 import burp.api.montoya.core.ToolType
 import burp.api.montoya.http.message.params.HttpParameter
