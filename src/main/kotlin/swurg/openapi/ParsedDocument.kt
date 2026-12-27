@@ -1,13 +1,21 @@
 package swurg.openapi
 
-import burp.api.montoya.http.message.HttpRequestResponse
+import burp.api.montoya.core.Annotations
+import burp.api.montoya.http.message.requests.HttpRequest
 import io.swagger.parser.OpenAPIParser
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.parser.core.models.SwaggerParseResult
 
 internal data class ParsedDocument(
     val info: DocumentInfo,
-    val entries: List<HttpRequestResponse>,
+    val entries: List<ParsedRequest>,
+)
+
+internal class ParsedRequest(
+    val request: HttpRequest,
+    val annotations: Annotations,
+    val parameters: List<RequestParameter>,
+    val types: ParameterTypes,
 )
 
 internal class DocumentInfo(

@@ -7,10 +7,13 @@ import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
+import swurg.ui.components.scaled
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
+import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.DefaultComboBoxModel
+import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSeparator
@@ -23,11 +26,13 @@ private typealias TableFilter = RowFilter<AnnotatedTableModel, Int>
 internal class FilterPanel(
     table: AnnotatedTable<*>,
     private val rowName: String,
-    filterColumn: String,
-) : JPanel(MigLayout("insets 0, fillx, gap 10, hidemode 3, novisualpadding", "[grow,fill,110:420:520][]", "[fill]")) {
+    filterColumns: Array<out String>,
+) : JPanel(BorderLayout(scaled(12), 0)) {
     private val sorter = table.sorter
-    private val column = table.getColumn(filterColumn).modelIndex
-    private val allValues = "All ${filterColumn.lowercase()}s"
+    private val controls =
+        JPanel(MigLayout("insets 0, fillx, gapx 10!, hidemode 3, novisualpadding", "[grow,fill,110:420:520][pref!]", "[fill]")).apply {
+            isOpaque = false
+        }
     private val hits = JLabel().styled(Styles.MUTED)
     private val counts =
         JPanel(MigLayout("insets 0, align right center, gap 10, novisualpadding")).apply {
@@ -45,27 +50,35 @@ internal class FilterPanel(
             toolTipText = FILTER_HINT
         }
     private val choices =
-        FlatComboBox<String>().apply {
-            style = Styles.COLUMN_FILTER
-            accessibleContext.accessibleName = "Filter by $rowName ${filterColumn.lowercase()}"
-            addActionListener { updateFilter() }
+        filterColumns.associate { name ->
+            table.getColumn(name).modelIndex to
+                FlatComboBox<String>().apply {
+                    style = Styles.COLUMN_FILTER
+                    accessibleContext.accessibleName = "Filter by ${name.lowercase()}"
+                    addActionListener { updateFilter() }
+                }
         }
     private var restriction: ((Int) -> Boolean)? = null
 
     init {
         styled(Styles.FILTER_BAR)
-        add(filter)
-        add(choices)
-        add(counts, "dock east, gapleft 12")
+        controls.add(filter)
+        choices.values.forEach { controls.add(it) }
+        add(controls, BorderLayout.CENTER)
+        add(counts, BorderLayout.LINE_END)
         filter.onTextChange { updateFilter() }
         sorter.addRowSorterListener { updateCount() }
         sorter.model.onRowsChanged {
-            val previous = choices.selectedItem
+            val previous = selections()
             refreshChoices()
-            if (choices.selectedItem != previous) updateFilter() else updateCount()
+            if (selections() != previous) updateFilter() else updateCount()
         }
         refreshChoices()
         updateCount()
+    }
+
+    fun addChip(button: JButton) {
+        controls.add(button, "wmax 310")
     }
 
     fun addCount(label: JLabel) {
@@ -84,24 +97,31 @@ internal class FilterPanel(
     private fun matchesRestriction(row: Int) = restriction?.invoke(row) ?: true
 
     private fun refreshChoices(keepSelection: Boolean = true) {
-        val selected = choices.selectedItem
-        val values = sortedSetOf<String>()
-        for (row in 0 until sorter.model.rowCount) {
-            if (matchesRestriction(row)) values += sorter.model.getValueAt(row, column).toString()
-        }
-        choices.model =
-            DefaultComboBoxModel(arrayOf(allValues)).apply {
-                addAll(values)
-                if (keepSelection && selected is String && selected in values) selectedItem = selected
+        for ((column, combo) in choices) {
+            val selected = combo.selectedItem
+            val values = sortedSetOf<String>()
+            for (row in 0 until sorter.model.rowCount) {
+                if (matchesRestriction(row)) values += sorter.model.filterValuesAt(row, column)
             }
+            val allValues = "All ${sorter.model.getColumnName(column).lowercase()}s"
+            combo.model =
+                DefaultComboBoxModel(arrayOf(allValues)).apply {
+                    addAll(values)
+                    if (keepSelection && selected is String && selected in values) selectedItem = selected
+                }
+        }
     }
 
+    private fun selections() =
+        choices.filterValues { it.selectedIndex > 0 }.mapValues { (_, combo) -> combo.getItemAt(combo.selectedIndex) }
+
     private fun selectionFilter(): TableFilter? {
-        val selected = choices.selectedItem.takeIf { choices.selectedIndex > 0 }
-        if (selected == null && restriction == null) return null
+        val selected = selections()
+        if (selected.isEmpty() && restriction == null) return null
         return object : TableFilter() {
             override fun include(entry: Entry<out AnnotatedTableModel, out Int>) =
-                (selected == null || entry.getStringValue(column) == selected) && matchesRestriction(entry.identifier)
+                matchesRestriction(entry.identifier) &&
+                    selected.all { (column, value) -> value in entry.model.filterValuesAt(entry.identifier, column) }
         }
     }
 

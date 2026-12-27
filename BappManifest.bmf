@@ -7,7 +7,7 @@ SerialVersion: 26
 MinPlatformVersion: 15
 ProOnly: False
 Author: Alexandre Teyar, Aegis Cyber — www.aegiscyber.co.uk
-ShortDescription: Generate and preview HTTP requests from Swagger and OpenAPI documents in JSON or YAML.
+ShortDescription: Generate HTTP requests from OpenAPI or Swagger and send them to Repeater.
 EntryPoint: build/libs/openapi-parser-all.jar
 BuildCommand: ./gradlew shadowJar
 SupportedProducts: Pro, Community

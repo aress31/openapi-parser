@@ -5,24 +5,43 @@
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](#build-from-source)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-Turn an API definition into HTTP requests you can inspect in **Burp Suite** and edit in **Repeater**.
+OpenAPI Parser turns an API document into a searchable list of HTTP requests in **Burp Suite**. Inspect each operation and its parameters, then send a request to **Repeater** to edit it.
 
-OpenAPI Parser supports **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** in JSON or YAML.
+Supports **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** in JSON or YAML.
 
-## Get started
+## Install
 
-1. In Burp Suite Community Edition or Professional, install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) from **Extensions → BApp Store**.
-2. Open the **OpenAPI Parser** tab and load a document from a file or URL.
-3. Select an operation to preview its request. To edit it, right-click the row and choose **Send to Repeater**.
+- **Published release** — In Burp, go to **Extensions → BApp Store** and install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
+- **Version 5.0** — [Build from source](#build-from-source) to use the features described below. Requires **Burp Suite 2026.7 or later** (Community Edition or Professional).
 
-> [!IMPORTANT]
-> **Parameter edits can affect other hosts**, even when using the sample. In selected tools, replacements apply whenever the name, type and original value match. Filters only change what you see.
+## Explore an API
+
+1. Open **OpenAPI Parser → Parser** and choose **Try a sample**, open a file or paste a URL. You can also right-click a document in Burp's site map and choose **Send to OpenAPI Parser**.
+2. Filter by HTTP method or regex, then select an operation to preview the request.
+3. Choose **Open in Parameters** to inspect its values, or right-click the operation and choose **Send to Repeater** to edit the full request.
+
+Select **Update order status** in the [Atlas Store sample](src/main/resources/examples/store.yaml). The request `PATCH /v1/orders/1001?notify=false` shows how the three parameter filters work together.
+
+| Name | Location | Parameter Type | Data Type | Original Value |
+| --- | --- | --- | --- | --- |
+| orderId | Path | — | integer | 1001 |
+| notify | Query | URL | boolean | false |
+
+**Location** tells you where the value appears. **Parameter Type** is Burp's classification, and **Data Type** comes from the OpenAPI schema. A dash (—) means Burp has no corresponding type for that path or header value.
+
+## Automatic replacement
+
+**Off by default.** In **Parameters**, double-click **Replacement Value** for a `URL`, `BODY` or `COOKIE` parameter, then select which Burp tools should apply the rule. All other parameters are read-only.
+
+Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, parameter name, type and original value. Previews and new Repeater tabs keep the original values.
+
+**Filtering only changes what you see.** Deselect all tools to pause replacement. Adding or removing requests clears all rules.
 
 ## Build from source
 
-With JDK 21 or 25 installed, run `./gradlew shadowJar` (`.\gradlew.bat shadowJar` in PowerShell).
+With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root. In PowerShell, run `.\gradlew.bat shadowJar`.
 
-In **Burp Suite 2026.7 or later**, load `build/libs/openapi-parser-all.jar` under **Extensions → Installed → Add extension**. Choose **Parser → Try a sample** to explore the bundled example.
+In Burp, go to **Extensions → Installed → Add extension**, select **Java** and load `build/libs/openapi-parser-all.jar`.
 
 ## Support
 

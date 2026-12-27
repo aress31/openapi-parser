@@ -1,0 +1,115 @@
+package swurg.openapi
+
+import com.fasterxml.jackson.databind.JsonNode
+import com.github.fge.uritemplate.expression.ExpressionType
+import com.github.fge.uritemplate.expression.TemplateExpression
+import com.github.fge.uritemplate.vars.VariableMap
+import com.github.fge.uritemplate.vars.specs.ExplodedVariable
+import com.github.fge.uritemplate.vars.specs.SimpleVariable
+import com.google.common.net.PercentEscaper
+import io.swagger.v3.oas.models.media.MediaType
+import io.swagger.v3.oas.models.parameters.Parameter
+import io.swagger.v3.oas.models.parameters.Parameter.StyleEnum
+import java.net.URLEncoder
+import java.nio.charset.Charset
+import io.swagger.v3.oas.models.media.Encoding.StyleEnum as FormStyle
+
+private val component = PercentEscaper("-._~", false)
+
+// With allowReserved, leave reserved characters and valid percent escapes intact, except '&', '#' and '+'.
+private val dataToEncode = Regex("%(?![0-9a-fA-F]{2})|[^%:/?!$'()*,;=@]+")
+
+internal val JsonNode.fieldValue: String get() = if (isContainerNode) toString() else asText()
+
+internal fun Parameter.pathValue(value: JsonNode): String {
+    val type =
+        when (style) {
+            StyleEnum.LABEL -> ExpressionType.NAME_LABELS
+            StyleEnum.MATRIX -> ExpressionType.PATH_PARAMETERS
+            else -> ExpressionType.SIMPLE
+        }
+    val key = component.escape(name)
+    val variable = if (explode == true) ExplodedVariable(key) else SimpleVariable(key)
+    val variables = VariableMap.newBuilder()
+    when {
+        value.isArray -> variables.addListValue(key, value.map { it.fieldValue })
+        value.isObject -> variables.addMapValue(key, value.properties().associate { it.key to it.value.fieldValue })
+        else -> variables.addScalarValue(key, value.fieldValue)
+    }
+    return TemplateExpression(type, listOf(variable)).expand(variables.freeze())
+}
+
+internal fun Parameter.headerValue(value: JsonNode): String =
+    when {
+        value.isArray -> {
+            value.joinToString(",") { it.fieldValue }
+        }
+
+        value.isObject -> {
+            value.properties().joinToString(",") { (key, item) ->
+                if (explode == true) "$key=${item.fieldValue}" else "$key,${item.fieldValue}"
+            }
+        }
+
+        else -> {
+            value.fieldValue
+        }
+    }
+
+internal fun Parameter.encodedFields(value: JsonNode): List<Pair<String, String>> =
+    value.fields(name, FormStyle.fromString(style?.toString()), explode, component::escape, `in` == "query" && allowReserved == true)
+
+internal fun MediaType.formBody(
+    sample: JsonNode,
+    charset: Charset,
+): String? {
+    if (!sample.isObject) return sample.textValue()
+
+    fun encode(text: String) = URLEncoder.encode(text, charset)
+    return sample
+        .properties()
+        .flatMap { (name, value) ->
+            val format = encoding?.get(name)
+            val json =
+                format?.contentType?.parseMediaType()?.isJson == true ||
+                    (value.isObject && format?.style == null && format?.explode == null)
+            if (json) {
+                listOf(encode(name) to encode(value.toString()))
+            } else {
+                value.fields(name, format?.style, format?.explode, ::encode, format?.allowReserved == true)
+            }
+        }.encodedString()
+}
+
+internal fun List<Pair<String, String>>.encodedString() = joinToString("&") { (name, value) -> "$name=$value" }
+
+// Queries and URL-encoded forms share OpenAPI styles, but encode spaces differently.
+private fun JsonNode.fields(
+    name: String,
+    style: FormStyle?,
+    explode: Boolean?,
+    encoder: (String) -> String,
+    allowReserved: Boolean,
+): List<Pair<String, String>> {
+    val key = encoder(name)
+
+    fun encode(value: String) = if (allowReserved) dataToEncode.replace(value) { encoder(it.value) } else encoder(value)
+
+    val expanded = explode ?: (style == null || style == FormStyle.FORM)
+    if (!isContainerNode) return listOf(key to encode(fieldValue))
+    if (isArray && expanded) return map { key to encode(it.fieldValue) }
+    if (isObject && (expanded || style == FormStyle.DEEP_OBJECT)) {
+        return properties().map { (field, value) ->
+            val fieldName = if (style == FormStyle.DEEP_OBJECT) "$name[$field]" else field
+            encoder(fieldName) to encode(value.fieldValue)
+        }
+    }
+    val separator =
+        when (style) {
+            FormStyle.SPACE_DELIMITED -> "%20"
+            FormStyle.PIPE_DELIMITED -> "%7C"
+            else -> ","
+        }
+    val parts = if (isArray) map { it.fieldValue } else properties().flatMap { (field, value) -> listOf(field, value.fieldValue) }
+    return listOf(key to parts.joinToString(separator, transform = ::encode))
+}

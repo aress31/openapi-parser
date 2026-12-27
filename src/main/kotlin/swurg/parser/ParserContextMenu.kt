@@ -48,9 +48,9 @@ internal class ParserContextMenu(
         }
         addSeparator()
         requestItem("Send to Intruder", Feather.TARGET) { api.intruder().sendToIntruder(it) }
-        requestItem("Send to Repeater", Feather.REPEAT) {
-            val title = "${it.httpService().host()} -> ${it.method()} ${it.path()}"
-            api.repeater().sendToRepeater(it, title)
+        requestItem("Send to Repeater", Feather.REPEAT) { request ->
+            val title = "${request.httpService().host()} -> ${request.method()} ${request.path()}"
+            api.repeater().sendToRepeater(request, title)
         }
         requestItem("Send to Organizer", Feather.BOOKMARK) { api.organizer().sendToOrganizer(it) }
         requestItem("Send to Comparer (request)", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }

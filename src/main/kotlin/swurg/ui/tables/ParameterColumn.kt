@@ -1,0 +1,41 @@
+package swurg.ui.tables
+
+import swurg.openapi.RequestParameter
+import javax.swing.table.DefaultTableCellRenderer
+
+private const val NO_PARAMETER_TYPE = "\u2014"
+
+// The request preview and the replacement table share the same parameter columns.
+internal enum class ParameterColumn(
+    val title: String,
+) {
+    NAME("Name"),
+    LOCATION("Location"),
+    TYPE("Parameter Type"),
+    DATA_TYPE("Data Type"),
+    ORIGINAL("Original Value"),
+    ;
+
+    fun value(
+        parameter: RequestParameter,
+        dataTypes: Set<String>,
+    ): String =
+        when (this) {
+            NAME -> parameter.name
+            LOCATION -> parameter.location.replaceFirstChar(Char::uppercaseChar)
+            TYPE -> parameter.type?.name ?: NO_PARAMETER_TYPE
+            DATA_TYPE -> dataTypes.joinToString(" | ").ifEmpty { "Unknown" }
+            ORIGINAL -> parameter.value
+        }
+
+    companion object {
+        val titles = entries.map { it.title }.toTypedArray()
+    }
+}
+
+internal class ParameterTypeRenderer : DefaultTableCellRenderer() {
+    override fun setValue(value: Any?) {
+        super.setValue(value)
+        toolTipText = if (value == NO_PARAMETER_TYPE) "Burp has no corresponding parameter type for path or header values." else null
+    }
+}

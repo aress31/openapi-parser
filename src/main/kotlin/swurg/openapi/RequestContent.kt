@@ -1,0 +1,111 @@
+package swurg.openapi
+
+import burp.api.montoya.core.ByteArray
+import com.fasterxml.jackson.databind.JsonNode
+import io.swagger.v3.oas.models.Components
+import io.swagger.v3.oas.models.media.Encoding
+import io.swagger.v3.oas.models.media.MediaType
+import io.swagger.v3.oas.models.parameters.RequestBody
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+import com.google.common.net.MediaType as MimeType
+
+private val json = MimeType.JSON_UTF_8.withoutParameters()
+private val plainText = MimeType.PLAIN_TEXT_UTF_8.withoutParameters()
+private val multipart = MimeType.create("multipart", "form-data")
+
+internal class RequestContent(
+    type: MimeType,
+    data: kotlin.ByteArray? = null,
+) {
+    val mediaType = type.toString()
+    val bytes = data?.let { ByteArray.byteArray(*it) }
+}
+
+internal fun RequestBody.sampleContent(
+    components: Components?,
+    types: ParameterTypes,
+): RequestContent? {
+    val content = resolve("requestBodies", components?.requestBodies) { it.`$ref` }?.content ?: return null
+    // Prefer explicitly declared JSON, then try the other formats in document order.
+    val choices =
+        content
+            .mapNotNull { (name, media) -> name.parseMediaType()?.let { it to media } }
+            .sortedByDescending { (type, _) -> type.isJson }
+    for ((type, media) in choices) {
+        val body = media?.encode(type.concreteType, components) ?: continue
+        types.addBody(media.schema, components)
+        return body
+    }
+    return choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
+}
+
+private val MimeType.concreteType: MimeType
+    get() =
+        when {
+            // Swagger Parser uses a wildcard when Swagger 2.0 omits "consumes".
+            this == MimeType.ANY_TYPE || this == MimeType.ANY_APPLICATION_TYPE -> json
+
+            isJson && textCharset != Charsets.UTF_8 -> withCharset(Charsets.UTF_8)
+
+            else -> this
+        }
+
+private fun MediaType.encode(
+    type: MimeType,
+    components: Components?,
+): RequestContent? {
+    val sample = sample(components) ?: return null
+    val mime = type.withoutParameters()
+    val charset = type.textCharset
+    return when {
+        type.isJson -> RequestContent(type, sample.toString().encodeToByteArray())
+        mime == MimeType.FORM_DATA -> formBody(sample, charset)?.let { RequestContent(type, it.encodeToByteArray()) }
+        mime == multipart && sample.isObject -> multipartForm(type, sample)
+        mime == plainText && sample.isValueNode -> RequestContent(type, sample.asText().toByteArray(charset))
+        mime.isXml -> sample.xmlExample()?.let { RequestContent(type, it.toByteArray(charset)) }
+        else -> null
+    }
+}
+
+private fun JsonNode.xmlExample(): String? = textValue()?.takeIf { it.trimStart().startsWith('<') }
+
+private fun Encoding?.disposition(name: String): String {
+    val default = "form-data; name=\"$name\""
+    val header = this?.headers?.entries?.firstOrNull { it.key.equals("Content-Disposition", ignoreCase = true) }
+    val example = header?.value?.example as? String ?: return default
+    // Preserve attributes such as filename without changing the field name or adding header lines.
+    return example.takeIf { it.startsWith("$default;") && it.none(Char::isISOControl) } ?: default
+}
+
+private fun MediaType.multipartForm(
+    type: MimeType,
+    sample: JsonNode,
+): RequestContent? {
+    val boundary = UUID.randomUUID().toString()
+    val body = ByteArrayOutputStream()
+
+    fun line(text: String = "") = body.writeBytes("$text\r\n".encodeToByteArray())
+
+    for ((name, field) in sample.properties()) {
+        if (name.any { it.isISOControl() || it == '"' || it == '\\' }) continue
+        val format = encoding?.get(name)
+        val declared = format?.contentType?.parseMediaType()?.concreteType
+        val disposition = format.disposition(name)
+        val values = if (field.isArray && declared?.isJson != true) field else listOf(field)
+        for (value in values) {
+            val part = declared ?: if (value.isContainerNode) json else null
+            val charset = part?.textCharset ?: type.textCharset
+            line("--$boundary")
+            line("Content-Disposition: $disposition")
+            if (part != null) line("Content-Type: $part")
+            line()
+            val text = if (part?.isJson == true) value.toString() else value.fieldValue
+            body.writeBytes(text.toByteArray(charset))
+            line()
+        }
+    }
+    if (body.size() == 0) return null
+    line("--$boundary--")
+    return RequestContent(type.withParameter("boundary", boundary), body.toByteArray())
+}

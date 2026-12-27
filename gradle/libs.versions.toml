@@ -15,8 +15,12 @@ miglayout-swing = "com.miglayout:miglayout-swing:11.5.2"
 # When upgrading Montoya, update the minimum Burp release and build in ExtensionInfo.kt.
 montoya-api = "net.portswigger.burp.extensions:montoya-api:2026.7"
 swagger-parser = "io.swagger.parser.v3:swagger-parser:2.1.49"
-# Use the models version selected by Swagger Parser.
+# Use the versions selected by Swagger Parser.
+swagger-core = { module = "io.swagger.core.v3:swagger-core" }
 swagger-models = { module = "io.swagger.core.v3:swagger-models" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
+uri-template = { module = "com.github.java-json-tools:uri-template" }
+guava = { module = "com.google.guava:guava" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.5.0" }

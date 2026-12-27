@@ -1,10 +1,10 @@
 package swurg.parser
 
 import burp.api.montoya.core.HighlightColor
-import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.requests.HttpRequest
 import swurg.openapi.DocumentInfo
 import swurg.openapi.ParsedDocument
+import swurg.openapi.ParsedRequest
 import swurg.ui.tables.AnnotatedTableModel
 
 internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "Server", "Path", "Parameters", "Description") {
@@ -28,21 +28,23 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
             3 -> row.server
             4 -> row.request.path()
             5 -> row.parameterNames
-            6 -> row.entry.annotations().run { if (hasNotes()) notes() else "" }
+            6 -> row.entry.annotations.run { if (hasNotes()) notes() else "" }
             else -> error("Invalid column index: $columnIndex")
         }
     }
 
-    override fun highlightAt(row: Int): HighlightColor? = rows[row].entry.annotations().highlightColor()
+    override fun highlightAt(row: Int): HighlightColor? = rows[row].entry.annotations.highlightColor()
 
     override fun setHighlight(
         row: Int,
         color: HighlightColor,
     ) {
-        rows[row].entry.annotations().setHighlightColor(color)
+        rows[row].entry.annotations.setHighlightColor(color)
     }
 
     fun requestAt(row: Int): HttpRequest = rows[row].request
+
+    fun entryAt(row: Int) = rows[row].entry
 
     fun addDocument(document: ParsedDocument) {
         if (document.entries.isEmpty()) return
@@ -65,10 +67,10 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
 
     // Keep the document's identity without retaining deleted requests through its entry list.
     private class Operation(
-        val entry: HttpRequestResponse,
+        val entry: ParsedRequest,
         val document: DocumentInfo,
     ) {
-        val request: HttpRequest = entry.request()
+        val request = entry.request
         private val service = request.httpService()
         val scheme = if (service.secure()) "HTTPS" else "HTTP"
         val server =
@@ -77,6 +79,6 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
                 if (port() == defaultPort) host() else "${host()}:${port()}"
             }
         val origin = "${scheme.lowercase()}://$server"
-        val parameterNames = request.parameters().joinToString { it.name() }
+        val parameterNames = entry.parameters.joinToString { it.name }
     }
 }

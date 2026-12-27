@@ -15,11 +15,11 @@ internal class TablePanel<M : AnnotatedTableModel>(
     tableModel: M,
     swingUtils: SwingUtils,
     rowName: String,
-    filterColumn: String,
+    vararg filterColumns: String,
     contextMenu: (AnnotatedTable<M>) -> JPopupMenu = { JPopupMenu() },
 ) : JPanel(BorderLayout()) {
     val table = AnnotatedTable(tableModel, swingUtils)
-    val filters = FilterPanel(table, rowName, filterColumn)
+    val filters = FilterPanel(table, rowName, filterColumns)
 
     init {
         table.componentPopupMenu = contextMenu(table).withTableActions(table)

@@ -20,9 +20,9 @@ private val tools =
 
 internal class ParameterToolbar(
     private val replacements: ParameterReplacements,
-    clearEdits: () -> Unit,
-) : TableToolbar("Tool scope", Feather.SLIDERS) {
-    val clearButton = toolbarButton(Feather.TRASH_2, "Clear all edits, including filtered rows", "Clear all edits", clearEdits)
+    clearRules: () -> Unit,
+) : TableToolbar("Automatic replacement", Feather.SLIDERS) {
+    val clearButton = toolbarButton(Feather.TRASH_2, "Clear all rules, including filtered rows", "Clear all rules", clearRules)
 
     init {
         tools.forEach { add(toolToggle(it)) }
@@ -33,7 +33,7 @@ internal class ParameterToolbar(
         FlatToggleButton().apply {
             text = tool.toolName()
             style = Styles.TOOL_TOGGLE
-            toolTipText = "Apply parameter edits in $text"
+            toolTipText = "Apply replacement rules when $text sends a matching request"
             with(replacements) {
                 isSelected = tool.isInScope
                 addActionListener { tool.isInScope = isSelected }

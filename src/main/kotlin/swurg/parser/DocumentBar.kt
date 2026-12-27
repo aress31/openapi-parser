@@ -42,7 +42,7 @@ internal class DocumentBar(
                 showInput()
                 input.startAdding()
             }
-        val clear = toolbarButton(Feather.TRASH_2, "Clear all requests and parameter edits", "Clear log", onClear)
+        val clear = toolbarButton(Feather.TRASH_2, "Clear all requests and replacement rules", "Clear log", onClear)
 
         summary.apply {
             add(version, "wmax 140")

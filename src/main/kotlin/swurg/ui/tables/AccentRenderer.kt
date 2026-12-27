@@ -8,7 +8,7 @@ import javax.swing.JTable
 import javax.swing.UIManager
 import javax.swing.table.DefaultTableCellRenderer
 
-internal class AccentRenderer(
+internal open class AccentRenderer(
     private val colorFor: (String) -> FlatIconColors?,
 ) : DefaultTableCellRenderer() {
     init {

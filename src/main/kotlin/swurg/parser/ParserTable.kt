@@ -6,7 +6,6 @@ import swurg.ui.components.scaled
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.TablePanel
 import javax.swing.SwingConstants
-import javax.swing.table.DefaultTableCellRenderer
 
 internal fun parserTable(
     api: MontoyaApi,
@@ -14,7 +13,7 @@ internal fun parserTable(
     clearLog: () -> Unit,
 ): TablePanel<ParserTableModel> {
     val panel =
-        TablePanel(model, api.userInterface().swingUtils(), "operation", filterColumn = "Method") {
+        TablePanel(model, api.userInterface().swingUtils(), "operation", "Method") {
             ParserContextMenu(api, it, clearLog)
         }
     val table = panel.table
@@ -25,7 +24,6 @@ internal fun parserTable(
     method.cellRenderer = AccentRenderer(::methodColor).apply { horizontalAlignment = SwingConstants.CENTER }
     method.minWidth = scaled(86)
     method.maxWidth = scaled(116)
-    table.getColumn("Path").cellRenderer = PathRenderer()
     table.getColumn("Path").preferredWidth = scaled(250)
     table.getColumn("Description").preferredWidth = scaled(230)
     table.getColumn("Parameters").preferredWidth = scaled(170)
@@ -61,16 +59,6 @@ private fun methodColor(method: String) =
         "PUT" -> FlatIconColors.ACTIONS_YELLOW
         "PATCH" -> FlatIconColors.OBJECTS_PURPLE
         "DELETE" -> FlatIconColors.ACTIONS_RED
+        "OPTIONS" -> FlatIconColors.OBJECTS_PINK
         else -> null
     }
-
-private class PathRenderer : DefaultTableCellRenderer() {
-    init {
-        putClientProperty("html.disable", true)
-    }
-
-    override fun setValue(value: Any?) {
-        // Keep the query in the request editor, regex filter and CSV export.
-        text = value.toString().substringBefore('?')
-    }
-}

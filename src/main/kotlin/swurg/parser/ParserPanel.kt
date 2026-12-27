@@ -1,12 +1,11 @@
 package swurg.parser
 
 import burp.api.montoya.MontoyaApi
-import burp.api.montoya.http.message.HttpRequestResponse
-import burp.api.montoya.http.message.requests.HttpRequest
 import com.formdev.flatlaf.extras.components.FlatSplitPane
 import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedDocument
+import swurg.openapi.ParsedRequest
 import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
 import swurg.ui.components.confirmClear
@@ -22,8 +21,8 @@ import javax.swing.JSplitPane
 internal class ParserPanel(
     api: MontoyaApi,
     lifetime: Job,
-    editValues: (HttpRequest) -> Unit,
-    onRequestsChanged: (List<HttpRequestResponse>) -> Unit,
+    showParameters: (ParsedRequest) -> Unit,
+    onRequestsChanged: (List<ParsedRequest>) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParserTableModel()
     private val logging = api.logging()
@@ -39,13 +38,13 @@ internal class ParserPanel(
             loadResources(listOf(it))
         }
     private val operations = parserTable(api, tableModel, ::clearLog)
-    private val preview = RequestPreview(api.userInterface(), editValues)
+    private val preview = RequestPreview(api.userInterface(), showParameters)
 
     init {
         add(documentBar, BorderLayout.NORTH)
         add(splitPane().withEmptyState(tableModel, emptyState()))
         add(errorLabel, BorderLayout.SOUTH)
-        operations.onSelectionChanged { row -> preview.request = row?.let(tableModel::requestAt) }
+        operations.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
         tableModel.onRowsChanged { onRequestsChanged(tableModel.requests) }
     }
 
@@ -78,7 +77,7 @@ internal class ParserPanel(
     }
 
     private fun clearLog() {
-        if (!confirmClear("Clear log", "Clear all loaded requests and parameter edits?")) return
+        if (!confirmClear("Clear log", "Clear all loaded requests and replacement rules?")) return
 
         loader.cancelPending()
         tableModel.clear()

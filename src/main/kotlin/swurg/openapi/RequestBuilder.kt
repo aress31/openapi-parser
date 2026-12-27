@@ -3,19 +3,18 @@ package swurg.openapi
 import burp.api.montoya.core.Annotations
 import burp.api.montoya.http.HttpService
 import burp.api.montoya.http.message.HttpHeader
-import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.requests.HttpRequest
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.PathItem.HttpMethod
-import io.swagger.v3.oas.models.media.Schema
+import io.swagger.v3.oas.models.parameters.Parameter
 import io.swagger.v3.oas.models.servers.Server
-import io.swagger.v3.parser.reference.ReferenceUtils
 import java.net.URI
 
 private val headerName = Regex("[!#$%&'*+.^_`|~0-9a-z-]+")
+private val fallbackServer = URI.create("https://example.com")
 
 // OpenAPI reserves the first three. Burp manages message framing and the host.
 private val reservedHeaders =
@@ -30,91 +29,121 @@ private val reservedHeaders =
         "cookie",
     )
 
-internal fun OpenAPI.buildRequests(): List<HttpRequestResponse> =
+internal fun OpenAPI.buildRequests(): List<ParsedRequest> =
     buildList {
-        if (paths.isNullOrEmpty()) return@buildList
-        for (server in servers.orEmpty().ifEmpty { listOf(Server()) }) {
-            val url = server.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: "https://example.com"
-            val base = URI.create(url)
-            val service = HttpService.httpService(url)
-            for ((path, item) in paths) {
-                if (item == null) continue
-                for ((method, operation) in item.readOperationsMap()) {
-                    if (method == HttpMethod.OPTIONS) continue
-                    val request = operation.buildRequest(service, base, path, method, components)
-                    val notes = Annotations.annotations(operation.description.orEmpty())
-                    add(HttpRequestResponse.httpRequestResponse(request, null, notes))
+        val services = mutableMapOf<URI, HttpService>()
+        val rootServers = servers.orEmpty().map(Server::baseUri).ifEmpty { listOf(fallbackServer) }
+        for ((path, item) in paths.orEmpty()) {
+            if (item == null) continue
+            val pathServers =
+                item.servers
+                    .orEmpty()
+                    .map(Server::baseUri)
+                    .ifEmpty { rootServers }
+            for ((method, operation) in item.readOperationsMap()) {
+                val bases =
+                    operation.servers
+                        .orEmpty()
+                        .map(Server::baseUri)
+                        .ifEmpty { pathServers }
+                for (base in bases) {
+                    val service = services.getOrPut(base) { HttpService.httpService(base.toString()) }
+                    add(operation.buildRequest(service, base, path, method, item.parameters.orEmpty(), components))
                 }
             }
         }
     }
+
+private fun Server.baseUri(): URI {
+    var address = url ?: return fallbackServer
+    for ((name, variable) in variables.orEmpty()) {
+        variable.default?.let { address = address.replace("{$name}", it) }
+    }
+    val base =
+        try {
+            fallbackServer.resolve(address)
+        } catch (_: IllegalArgumentException) {
+            return fallbackServer
+        }
+    return base.takeIf { (it.scheme == "http" || it.scheme == "https") && it.host != null && it.userInfo == null } ?: fallbackServer
+}
 
 private fun Operation.buildRequest(
     service: HttpService,
     base: URI,
     path: String,
     method: HttpMethod,
+    inherited: List<Parameter>,
     components: Components?,
-): HttpRequest {
-    val headers =
-        mutableListOf(
-            HttpHeader.httpHeader(":scheme", base.scheme),
-            HttpHeader.httpHeader(":method", method.name),
-            HttpHeader.httpHeader(":path", base.path + path),
-            HttpHeader.httpHeader(":authority", base.authority),
-        )
-    responses
-        ?.get("200")
-        ?.content
-        ?.keys
-        ?.let { headers += HttpHeader.httpHeader("accept", it.joinToString(",")) }
-
-    val params = mutableListOf<HttpParameter>()
-    for (parameter in parameters.orEmpty()) {
-        val name = parameter.name?.takeIf(String::isNotBlank) ?: continue
-        val value = parameter.schema.typeName
+): ParsedRequest {
+    var target = base.rawPath.trimEnd('/') + path
+    val types = ParameterTypes()
+    val parameters = mutableListOf<RequestParameter>()
+    val query = mutableListOf<Pair<String, String>>()
+    val cookies = mutableListOf<HttpParameter>()
+    val headers = mutableListOf<HttpHeader>()
+    for (parameter in effectiveParameters(inherited, components)) {
+        val name = parameter.name
+        val value = parameter.sample(components) ?: continue
         when (parameter.`in`) {
-            "header" -> {
-                val header = name.lowercase()
-                if (header.matches(headerName) && header !in reservedHeaders && value.none(Char::isISOControl)) {
-                    headers += HttpHeader.httpHeader(header, value)
-                }
-            }
-
-            "cookie" -> {
-                params += HttpParameter.cookieParameter(name, value)
+            "path" -> {
+                if ("{$name}" !in target) continue
+                val text = parameter.pathValue(value)
+                target = target.replace("{$name}", text)
+                parameters += RequestParameter(name, parameter.`in`, text)
             }
 
             "query" -> {
-                params += HttpParameter.urlParameter(name, value)
+                query += parameter.encodedFields(value)
+            }
+
+            "cookie" -> {
+                parameter.encodedFields(value).mapTo(cookies) { (key, item) -> HttpParameter.cookieParameter(key, item) }
+            }
+
+            "header" -> {
+                val header = name.lowercase()
+                val text = parameter.headerValue(value)
+                if (!header.matches(headerName) || header in reservedHeaders || text.any(Char::isISOControl)) continue
+                headers += HttpHeader.httpHeader(header, text)
+                parameters += RequestParameter(name, parameter.`in`, text)
+            }
+
+            else -> {
+                continue
             }
         }
-    }
-    requestBody?.content?.entries?.firstOrNull()?.let { (mediaType, media) ->
-        headers += HttpHeader.httpHeader("content-type", mediaType)
-        media?.schema?.let { params += it.bodyParameters(components) }
+        types.add(parameter, components)
     }
 
-    val request = HttpRequest.http2Request(service, headers, "")
-    if (params.isEmpty()) return request
-    val populated = request.withAddedParameters(params)
-    // Let Montoya calculate Content-Length for a populated body.
-    return if (populated.body().length() == 0) populated else populated.withBody(populated.body())
-}
-
-private fun Schema<*>.bodyParameters(components: Components?): List<HttpParameter> {
-    val ref = `$ref`
-    val schema =
-        when {
-            ref == null -> this
-            ref.startsWith("#/components/schemas/") -> components?.schemas?.get(ReferenceUtils.getRefName(ref))
-            else -> null
+    if (query.isNotEmpty()) target += "?${query.encodedString()}"
+    val body = requestBody?.sampleContent(components, types)
+    val requestHeaders =
+        buildList {
+            add(HttpHeader.httpHeader(":scheme", base.scheme))
+            add(HttpHeader.httpHeader(":method", method.name))
+            add(HttpHeader.httpHeader(":path", target))
+            add(HttpHeader.httpHeader(":authority", base.rawAuthority))
+            val accepted = responses?.acceptedTypes(components).orEmpty()
+            if (accepted.isNotEmpty()) add(HttpHeader.httpHeader("accept", accepted.joinToString()))
+            addAll(headers)
+            if (body != null) add(HttpHeader.httpHeader("content-type", body.mediaType))
         }
-    return schema?.properties.orEmpty().map { (name, property) ->
-        HttpParameter.bodyParameter(name, property.example?.toString() ?: property.typeName)
-    }
+    val request = HttpRequest.http2Request(service, requestHeaders, "")
+    val populated = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
+    val preview = body?.bytes?.let(populated::withBody) ?: populated
+    val notes = Annotations.annotations(description.orEmpty())
+    preview.parameters().mapTo(parameters, ::RequestParameter)
+    return ParsedRequest(preview, notes, parameters, types)
 }
 
-// OpenAPI 3.1 can describe a nullable field with multiple JSON Schema types.
-private val Schema<*>?.typeName: String
-    get() = this?.type ?: this?.types?.firstOrNull { it != "null" }.orEmpty()
+// An operation overrides a path-level parameter with the same name and location.
+private fun Operation.effectiveParameters(
+    inherited: List<Parameter>,
+    components: Components?,
+): Collection<Parameter> =
+    (inherited + parameters.orEmpty())
+        .mapNotNull { it.resolve("parameters", components?.parameters) { parameter -> parameter.`$ref` } }
+        .filter { !it.name.isNullOrBlank() }
+        .associateBy { it.`in` to if (it.`in` == "header") it.name.lowercase() else it.name }
+        .values

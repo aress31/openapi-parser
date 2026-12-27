@@ -13,7 +13,7 @@ internal class ParameterReplacementHandler(
         val tool = request.toolSource().toolType()
         val updates =
             with(replacements) {
-                if (tool.isInScope && request.hasParameters()) replacementsFor(request.parameters()) else emptyList()
+                if (tool.isInScope) replacementsFor(request) else emptyList()
             }
         return RequestToBeSentAction.continueWith(if (updates.isEmpty()) request else request.withUpdatedParameters(updates))
     }

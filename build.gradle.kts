@@ -15,8 +15,15 @@ dependencies {
     compileOnly(libs.montoya.api)
 
     implementation(libs.coroutines.swing)
-    implementation(libs.swagger.parser)
+    implementation(libs.swagger.parser) {
+        // Swagger Core 2 already provides the javax.validation classes used by the Swagger 2 converter.
+        exclude(group = "javax.validation", module = "validation-api")
+    }
+    implementation(libs.swagger.core)
     implementation(libs.swagger.models)
+    implementation(libs.jackson.databind)
+    implementation(libs.uri.template)
+    implementation(libs.guava)
     implementation(libs.commons.csv)
     // Bundle the native file chooser and Extras components. Burp owns the look and feel.
     implementation(libs.flatlaf.core)

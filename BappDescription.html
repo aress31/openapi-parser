@@ -1,30 +1,38 @@
-<p>OpenAPI Parser turns Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x documents into a searchable table
-  of HTTP requests in Burp Suite. It accepts JSON and YAML.</p>
+<p>OpenAPI Parser turns an API document into a searchable list of HTTP requests in Burp Suite.
+  Preview each operation, inspect its parameters and send requests to Repeater for editing.</p>
 
-<p><strong>Requires Burp Suite 2026.7 or later.</strong></p>
+<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x in JSON or YAML.
+  Requires <strong>Burp Suite 2026.7 or later</strong> (Community Edition or Professional).</p>
 
 <h2>Explore an API</h2>
 <ol>
-  <li>In the <strong>Parser</strong> tab, choose <strong>Try a sample</strong>, open a file,
-    or paste a document URL and press <strong>Enter</strong>.</li>
-  <li>Filter by HTTP method, regular expression or both. Select a row to preview the request.</li>
-  <li>Right-click a row and choose <strong>Send to Repeater</strong> to edit the full request.
-    You can also highlight rows or export them to CSV.</li>
+  <li>In <strong>Parser</strong>, choose <strong>Try a sample</strong>, open a file or paste a URL.
+    You can also right-click a document in Burp's site map and choose <strong>Send to OpenAPI Parser</strong>.</li>
+  <li>Filter by HTTP method or regular expression. Select an operation to preview the request.</li>
+  <li>Choose <strong>Open in Parameters</strong> to inspect its values. Right-click the operation
+    to send it to Repeater, highlight it or export it to CSV.</li>
 </ol>
 
-<p>You can also right-click a document in Burp's site map and choose <strong>Send to OpenAPI Parser</strong>.</p>
+<p>Previews use examples and defaults from the document. The parser prefers JSON when several body
+  formats are available. It also supports URL-encoded forms, basic multipart forms, plain text and XML
+  examples. Review generated values and supply any files before sending.</p>
 
-<h2>Replace parameter values</h2>
-<p>Click <strong>Edit values</strong> to see the selected request's parameters. Filter by type or regular
-  expression and double-click an <strong>Edited Value</strong> cell to set a replacement.
-  <strong>Tool scope</strong> defaults to Proxy and Repeater.</p>
+<h2>Inspect parameters</h2>
+<p>Filter by <strong>Location</strong>, <strong>Parameter Type</strong> or <strong>Data Type</strong>.
+  In the sample's <strong>Update order status</strong> request, <code>notify=false</code> appears in
+  the query string. Burp classifies it as <code>URL</code> and the OpenAPI schema declares it as
+  <code>boolean</code>.</p>
+<p>Path and header values show a dash (&mdash;) under <strong>Parameter Type</strong> because Burp
+  has no corresponding type.</p>
 
-<p><strong>Edits apply across hosts, including edits made in the sample.</strong> Selected tools replace
-  parameters that match by name, type and original value. Filters only change which rows you see.
-  Adding or removing requests clears all edits.</p>
-
-<h2>Limitations</h2>
-<p>The parser skips <code>OPTIONS</code> operations and generates request bodies from top-level properties only.</p>
+<h2>Automatic replacement</h2>
+<p><strong>Off by default.</strong> Double-click <strong>Replacement Value</strong> for a
+  <code>URL</code>, <code>BODY</code> or <code>COOKIE</code> parameter, then select which Burp tools
+  should apply the rule. All other parameters are read-only. You can edit them in Repeater.</p>
+<p>Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method,
+  parameter name, type and original value. Previews and new Repeater tabs keep the original values.</p>
+<p><strong>Filters only change which rows you see.</strong> Clear a cell to remove its rule or
+  deselect all tools to pause replacement. Adding or removing requests clears all rules.</p>
 
 <p><a href="https://github.com/aress31/openapi-parser">Project on GitHub</a> &middot;
   <a href="https://github.com/aress31/openapi-parser/issues/new/choose">Report an issue</a></p>

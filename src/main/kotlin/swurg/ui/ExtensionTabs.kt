@@ -32,7 +32,7 @@ internal class ExtensionTabs(
             ParserPanel(
                 api,
                 lifetime,
-                editValues = { request ->
+                showParameters = { request ->
                     parameters.showParametersFor(request)
                     selectedComponent = parameters
                 },
