@@ -1,77 +1,22 @@
 <html>
+<body>
+    <h3>Replace a value</h3>
+    <p>Double-click a cell in <strong>Edited Value</strong>, enter a replacement and press
+        Enter. Clear the cell to stop replacing that value.</p>
 
-<body style="
-      text-align: justify;
-      text-justify: inter-word;
-      font-family: Arial, sans-serif;
-    ">
-  <p>
-    This tab allows for the visualization and editing of detected parameters,
-    including their parsed types and values, within parsed OpenAPI files found
-    in the 'Parser' tab.
-  </p>
+    <p>Burp applies a replacement when all of the following match:</p>
+    <ul>
+        <li>The tool is selected under <strong>Match/Replace Scope</strong>.</li>
+        <li>The parameter name, type and original value match the row.</li>
+    </ul>
 
-  <p>
-    To effectively utilize the match and replace feature when assessing
-    RESTful APIs based on OpenAPI, ensure that valid test values are set in
-    the 'Edited Value' column. The match and replace functionality will only
-    be applied to requests that meet the following conditions:
-  </p>
+    <p><strong>Check the scope.</strong> Replacements can affect other hosts.
+        Proxy and Repeater are selected by default.</p>
+    <p>Adding or removing requests in <strong>Parser</strong> resets the table
+        and clears your edits. Filtering and sorting preserve them.</p>
 
-  <ul>
-    <li>
-      The BurpSuite tool for monitoring/processing is selected in the
-      'Match/Replace Scope' section of this tab.
-    </li>
-    <li>
-      The request contains at least one parameter with a name and type that
-      match the 'Parameter' and 'Type' fields, respectively, and its value
-      matches the 'Parsed Value'.
-    </li>
-  </ul>
-
-  <p>
-    For optimal results and accuracy, populate the 'Edited Value' column with
-    valid test parameters that trigger an HTTP 200 response before initiating
-    any scans.
-  </p>
-
-  <p>
-    <u>Warning:</u> Operations performed in the 'Parser' tab, such as clicking
-    'Clear item(s)' or 'Clear all' options in the contextual menu, or clicking
-    the 'Browse/Load' button, will reset the 'Parameters' tab. These operations include:
-  </p>
-
-  <ul>
-    <li>
-      Any click on the 'Clear item(s)' or 'Clear all' options in the
-      contextual menu.
-    </li>
-    <li>Any click on the 'Browse/Load' button.</li>
-  </ul>
-
-
-  <p>Known bugs <b>(Pull Requests are welcome)</b>:</p>
-  <ul>
-    <li>
-      Body parameters can only be formatted as
-      'application/x-www-form-urlencoded' due to current limitations in the
-      Burp Extender API.
-      </s>
-    </li>
-    <li>
-      <s>
-        Editing the 'Edited Value' column in the 'Parameters' tab while
-        filtering the table may result in the edited value being set to
-        'null'.
-      </s>
-    </li>
-    <li>
-      To register a change made in the 'Edited Value' column, you should press
-      the Enter key first and then press the Escape key.
-    </li>
-    <li>Deep/recursive parsing of OpenAPI Schema fields is not supported.</li>
-  </ul>
+    <h3>Request bodies</h3>
+    <p>The parser creates form parameters from top-level properties.
+        It does not expand nested objects or generate a complete JSON body.</p>
 </body>
-
 </html>

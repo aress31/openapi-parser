@@ -1,11 +1,13 @@
 package swurg.gui.components.tables.models;
 
 import burp.api.montoya.core.Annotations;
+import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameterType;
 import burp.api.montoya.http.message.params.ParsedHttpParameter;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,9 +25,12 @@ public class ParserTableModel extends AnnotatedTableModel {
         fireTableRowsInserted(first, entries.size() - 1);
     }
 
-    public void removeRow(int index) {
-        entries.remove(index);
-        fireTableRowsDeleted(index, index);
+    public void removeRows(int[] modelRows) {
+        if (modelRows.length == 0) return;
+        Arrays.sort(modelRows);
+        for (int i = modelRows.length - 1; i >= 0; i--) entries.remove(modelRows[i]);
+        // A selection can span non-contiguous model rows after sorting or filtering.
+        fireTableDataChanged();
     }
 
     public void clear() {
@@ -36,8 +41,13 @@ public class ParserTableModel extends AnnotatedTableModel {
     }
 
     @Override
-    public Annotations annotationsAt(int row) {
-        return entries.get(row).annotations();
+    public HighlightColor highlightAt(int row) {
+        return entries.get(row).annotations().highlightColor();
+    }
+
+    @Override
+    public void setHighlight(int row, HighlightColor color) {
+        entries.get(row).annotations().setHighlightColor(color);
     }
 
     public HttpRequest requestAt(int row) {
@@ -69,7 +79,7 @@ public class ParserTableModel extends AnnotatedTableModel {
                         .map(ParsedHttpParameter::name)
                         .collect(Collectors.joining(", "));
             case 6 -> {
-                Annotations annotations = annotationsAt(row);
+                Annotations annotations = entries.get(row).annotations();
                 yield annotations.hasNotes() ? annotations.notes() : "N/A";
             }
             default -> throw new IllegalArgumentException("Invalid column index");

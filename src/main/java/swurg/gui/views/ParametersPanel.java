@@ -11,10 +11,6 @@ import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Frame;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.ItemEvent;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -23,6 +19,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import swurg.gui.components.StatusPanel;
 import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParametersTableModel;
@@ -30,12 +27,6 @@ import swurg.utilities.HtmlResourceLoader;
 
 public class ParametersPanel extends JPanel implements HttpHandler {
 
-    private final MontoyaApi montoyaApi;
-    private final Frame suiteFrame;
-
-    private final ParametersTableModel parametersTableModel;
-
-    private final Set<ToolType> toolsInScope = new CopyOnWriteArraySet<>();
     private static final List<ToolType> TOOLS = List.of(
             ToolType.EXTENSIONS,
             ToolType.INTRUDER,
@@ -45,82 +36,39 @@ public class ParametersPanel extends JPanel implements HttpHandler {
             ToolType.SEQUENCER,
             ToolType.TARGET);
 
-    private JScrollPane scrollPane;
+    private final ParametersTableModel parametersTableModel = new ParametersTableModel();
+    private final Set<ToolType> toolsInScope = new CopyOnWriteArraySet<>(Set.of(ToolType.PROXY, ToolType.REPEATER));
 
     public ParametersPanel(MontoyaApi montoyaApi) {
-        this.montoyaApi = montoyaApi;
-        this.suiteFrame = montoyaApi.userInterface().swingUtils().suiteFrame();
+        super(new BorderLayout());
 
-        this.parametersTableModel = new ParametersTableModel();
-
-        initComponents();
-        addComponentListeners();
-    }
-
-    private void addComponentListeners() {
-        this.addComponentListener(new ComponentAdapter() {
-            private void setScrollPanePreferredSize() {
-                int newWidth = (int) (suiteFrame.getWidth() * 0.25);
-                int newHeight = suiteFrame.getHeight() - 210;
-
-                scrollPane.setPreferredSize(new Dimension(newWidth, newHeight));
-            }
-
-            @Override
-            public void componentResized(ComponentEvent e) {
-                setScrollPanePreferredSize();
-            }
-
-            @Override
-            public void componentShown(ComponentEvent e) {
-                setScrollPanePreferredSize();
-            }
-        });
-    }
-
-    private void initComponents() {
-        this.setLayout(new BorderLayout());
-
-        TablePanel tablePanel =
+        TablePanel table =
                 new TablePanel(parametersTableModel, montoyaApi.userInterface().swingUtils());
-        tablePanel.setContextMenu(new JPopupMenu());
+        table.setContextMenu(new JPopupMenu());
 
-        this.add(createNorthPanel(), BorderLayout.NORTH);
-        this.add(tablePanel, BorderLayout.CENTER);
-        this.add(createEastPanel(), BorderLayout.EAST);
-        this.add(new StatusPanel(), BorderLayout.SOUTH);
+        JScrollPane help = new JScrollPane(HtmlResourceLoader.createEditorPane("howTo.html"));
+        help.setBorder(BorderFactory.createTitledBorder("How To"));
+        help.setPreferredSize(new Dimension(300, 200));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, table, help);
+        split.setResizeWeight(0.75);
+        split.setOneTouchExpandable(true);
+
+        add(createScopePanel(), BorderLayout.NORTH);
+        add(split, BorderLayout.CENTER);
+        add(new StatusPanel(), BorderLayout.SOUTH);
     }
 
-    private JPanel createNorthPanel() {
-        JPanel northPanel = new JPanel();
-        northPanel.setBorder(BorderFactory.createTitledBorder("Match/Replace Scope"));
-
-        TOOLS.forEach(tool -> {
-            JCheckBox checkBox = new JCheckBox(tool.name());
-            checkBox.setSelected(tool.equals(ToolType.PROXY) || tool.equals(ToolType.REPEATER));
-
-            if (checkBox.isSelected()) toolsInScope.add(tool);
-
+    private JPanel createScopePanel() {
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createTitledBorder("Match/Replace Scope"));
+        for (ToolType tool : TOOLS) {
+            JCheckBox checkBox = new JCheckBox(tool.toolName(), toolsInScope.contains(tool));
             checkBox.addItemListener(e -> {
-                if (e.getStateChange() == ItemEvent.SELECTED) toolsInScope.add(tool);
+                if (checkBox.isSelected()) toolsInScope.add(tool);
                 else toolsInScope.remove(tool);
             });
-
-            northPanel.add(checkBox);
-        });
-
-        return northPanel;
-    }
-
-    private JPanel createEastPanel() {
-        JPanel panel = new JPanel();
-        panel.setBorder(BorderFactory.createTitledBorder("How To"));
-
-        this.scrollPane = new JScrollPane(HtmlResourceLoader.createEditorPane("howTo.html"));
-        this.scrollPane.setBorder(null);
-
-        panel.add(this.scrollPane);
-
+            panel.add(checkBox);
+        }
         return panel;
     }
 

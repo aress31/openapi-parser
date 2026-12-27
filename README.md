@@ -56,7 +56,7 @@ You can also right-click a specification in **Target → Site map** and choose *
 - **Find an operation.** Sort by column or enter a case-sensitive regular expression in **Filter**. For example, `^GET$` matches rows with a `GET` method.
 - **Review or edit a request.** Right-click a row and choose **Send to Repeater** to edit it. The menu also offers Comparer, Intruder, Organizer, Scanner, scope and site map actions where available.
 - **Organise and export.** Select one or more rows, then right-click and choose **Highlight** or **Export to CSV**. CSV export saves only the selected rows in UTF-8 and preserves commas, quotes and line breaks in fields.
-- **Start over.** Loading another document appends rows. Choose **Clear log** from the context menu to empty the table first.
+- **Start over.** Loading another document appends rows. Choose **Clear log** from the context menu to empty the table and discard pending results.
 
 ### Parameter replacements
 
@@ -71,7 +71,7 @@ The **Parameters** tab appears once the parser has generated requests. Enter a r
 | --- | --- |
 | The extension fails to load | Check **Extensions → Installed → OpenAPI Parser → Errors**. For a local build, confirm you selected the JAR ending in `-all.jar`. |
 | A request shows `example.com` | The parser uses this fallback for relative server URLs. Check the document's server URL and use an absolute HTTP or HTTPS URL. |
-| An operation or field is missing | The parser skips `OPTIONS` operations. Request body generation handles top-level properties of referenced schemas and does not recursively expand nested objects. |
+| An operation or field is missing | The parser skips `OPTIONS` operations. It creates form parameters from top-level properties of inline or locally referenced schemas. It does not expand nested objects or generate complete JSON bodies. |
 
 ## Build from source
 

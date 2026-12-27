@@ -1,6 +1,6 @@
 package swurg.gui.components.tables.models;
 
-import burp.api.montoya.core.Annotations;
+import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.params.HttpParameter;
 import burp.api.montoya.http.message.params.ParsedHttpParameter;
@@ -21,13 +21,13 @@ public class ParametersTableModel extends AnnotatedTableModel {
     }
 
     private List<HttpParameter> parameters = List.of();
-    private final Map<Integer, Annotations> annotations = new HashMap<>();
+    private final Map<Integer, HighlightColor> highlights = new HashMap<>();
     // Swing edits these values while Burp's HTTP handler reads them.
     private final Map<HttpParameter, HttpParameter> replacements = new ConcurrentHashMap<>();
 
     public void setRequests(List<HttpRequestResponse> requests) {
         replacements.clear();
-        annotations.clear();
+        highlights.clear();
         parameters = requests.stream()
                 .flatMap(entry -> entry.request().parameters().stream())
                 .map(ParametersTableModel::parameterKey)
@@ -37,8 +37,14 @@ public class ParametersTableModel extends AnnotatedTableModel {
     }
 
     @Override
-    public Annotations annotationsAt(int row) {
-        return annotations.computeIfAbsent(row, ignored -> Annotations.annotations());
+    public HighlightColor highlightAt(int row) {
+        return highlights.getOrDefault(row, HighlightColor.NONE);
+    }
+
+    @Override
+    public void setHighlight(int row, HighlightColor color) {
+        if (color == HighlightColor.NONE) highlights.remove(row);
+        else highlights.put(row, color);
     }
 
     // Offsets in the original request are not part of a parameter's identity.

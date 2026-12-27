@@ -1,76 +1,58 @@
 package swurg.gui.components;
 
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.util.regex.PatternSyntaxException;
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.RowFilter;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.TableRowSorter;
 
 public class FilterPanel extends JPanel {
+    private final TableRowSorter<?> sorter;
+    private final JTextField filter = new JTextField(32);
+    private boolean invalid;
+    private final JLabel hits = new JLabel();
 
-    private final TableRowSorter<?> tableRowSorter;
+    public FilterPanel(TableRowSorter<?> sorter) {
+        super(new BorderLayout(6, 0));
+        setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        this.sorter = sorter;
+        JLabel label = new JLabel("Filter (regex, case-sensitive):");
+        label.setLabelFor(filter);
+        add(label, BorderLayout.WEST);
+        add(filter, BorderLayout.CENTER);
+        add(hits, BorderLayout.EAST);
 
-    private final JLabel eastLabel = new JLabel("0 hits");
-    private final JTextField filterTextField = new JTextField(32);
-
-    public FilterPanel(TableRowSorter<?> tableRowSorter) {
-        this.tableRowSorter = tableRowSorter;
-
-        initComponents();
-
-        addDocumentListener();
+        filter.getDocument().addDocumentListener(new TextChangeListener(this::updateFilter));
+        sorter.addRowSorterListener(event -> updateCount());
     }
 
-    public void initComponents() {
-        // Ensures JTextField size stability during resizing...
-        this.filterTextField.setMinimumSize(new Dimension(this.filterTextField.getPreferredSize()));
-
-        this.add(new JLabel("Filter (regex, case-sensitive):"));
-        this.add(this.filterTextField);
-        this.add(this.eastLabel);
+    private void updateFilter() {
+        String regex = filter.getText();
+        try {
+            sorter.setRowFilter(regex.isBlank() ? null : RowFilter.regexFilter(regex));
+            invalid = false;
+            filter.setToolTipText(null);
+        } catch (PatternSyntaxException e) {
+            invalid = true;
+            filter.setToolTipText(e.getDescription());
+            sorter.setRowFilter(null);
+        }
+        updateCount();
     }
 
-    private void addDocumentListener() {
-        this.filterTextField.getDocument().addDocumentListener(new DocumentListener() {
-            private void updateFilter() {
-                SwingUtilities.invokeLater(() -> {
-                    String regex = filterTextField.getText();
-
-                    try {
-                        if (regex.isBlank()) {
-                            tableRowSorter.setRowFilter(null);
-                            eastLabel.setText("0 hits");
-                        } else {
-                            tableRowSorter.setRowFilter(RowFilter.regexFilter(regex));
-
-                            int rowCount = tableRowSorter.getViewRowCount();
-                            eastLabel.setText(String.format("%d hit%s", rowCount, (rowCount != 1 ? "s" : "")));
-                        }
-                    } catch (PatternSyntaxException e) {
-                        // Show an error message if the regex pattern is invalid.
-                    }
-                });
-            }
-
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                updateFilter();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                updateFilter();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                // TODO Auto-generated method stub
-            }
-        });
+    private void updateCount() {
+        if (invalid) {
+            hits.setText("Invalid regex");
+            return;
+        }
+        if (sorter.getRowFilter() == null) {
+            hits.setText("");
+            return;
+        }
+        int count = sorter.getViewRowCount();
+        hits.setText(count == 1 ? "1 hit" : count + " hits");
     }
 }

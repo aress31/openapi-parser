@@ -8,7 +8,6 @@ import burp.api.montoya.scanner.AuditConfiguration;
 import burp.api.montoya.scanner.BuiltInAuditConfiguration;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
-import java.util.Collections;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import javax.swing.JMenuItem;
@@ -22,12 +21,14 @@ public class ParserContextMenu extends JPopupMenu {
     private final ParserTableModel model;
 
     private final JTable table;
+    private final Runnable clearLog;
 
-    public ParserContextMenu(MontoyaApi montoyaApi, JTable table) {
+    public ParserContextMenu(MontoyaApi montoyaApi, JTable table, Runnable clearLog) {
         this.montoyaApi = montoyaApi;
         this.model = (ParserTableModel) table.getModel();
 
         this.table = table;
+        this.clearLog = clearLog;
 
         initComponents();
     }
@@ -56,10 +57,6 @@ public class ParserContextMenu extends JPopupMenu {
         this.add(createAddToSiteMapMenuItem());
     }
 
-    private HttpRequest getHttpRequestAt(int index) {
-        return model.requestAt(index);
-    }
-
     private void processSelectedRows(Consumer<Integer> action) {
         for (int row : table.getSelectedRows()) action.accept(table.convertRowIndexToModel(row));
     }
@@ -71,13 +68,13 @@ public class ParserContextMenu extends JPopupMenu {
             int row = table.getSelectedRow();
             if (!event.getValueIsAdjusting() && row >= 0) {
                 copyToClipboard.setText(
-                        getHttpRequestAt(table.convertRowIndexToModel(row)).url());
+                        model.requestAt(table.convertRowIndexToModel(row)).url());
             }
         });
         copyToClipboard.addActionListener(e -> {
             int row = table.getSelectedRow();
             if (row < 0) return;
-            HttpRequest httpRequest = getHttpRequestAt(table.convertRowIndexToModel(row));
+            HttpRequest httpRequest = model.requestAt(table.convertRowIndexToModel(row));
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(httpRequest.url()), null);
         });
 
@@ -88,7 +85,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem addToScope = new JMenuItem("Add to scope");
 
         addToScope.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi.scope().includeInScope(httpRequest.url());
         }));
 
@@ -99,7 +96,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToScanner = new JMenuItem("Do passive scan");
 
         sendToScanner.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi
                     .scanner()
                     .startAudit(AuditConfiguration.auditConfiguration(
@@ -114,7 +111,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToScanner = new JMenuItem("Do active scan");
 
         sendToScanner.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi
                     .scanner()
                     .startAudit(
@@ -129,7 +126,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToIntruder = new JMenuItem("Send to Intruder");
 
         sendToIntruder.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi.intruder().sendToIntruder(httpRequest);
         }));
 
@@ -140,7 +137,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToRepeater = new JMenuItem("Send to Repeater");
 
         sendToRepeater.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             String title =
                     "%s -> %s %s".formatted(httpRequest.httpService().host(), httpRequest.method(), httpRequest.path());
             montoyaApi.repeater().sendToRepeater(httpRequest, title);
@@ -153,7 +150,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToOrganizer = new JMenuItem("Send to Organizer");
 
         sendToOrganizer.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi.organizer().sendToOrganizer(httpRequest);
         }));
 
@@ -164,7 +161,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem sendToComparer = new JMenuItem("Send to Comparer (request)");
 
         sendToComparer.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi.comparer().sendToComparer(httpRequest.toByteArray());
         }));
 
@@ -173,17 +170,15 @@ public class ParserContextMenu extends JPopupMenu {
 
     private JMenuItem createClearItemsMenuItem() {
         JMenuItem clear = new JMenuItem("Delete item");
-        clear.addActionListener(e -> IntStream.of(table.getSelectedRows())
+        clear.addActionListener(e -> model.removeRows(IntStream.of(table.getSelectedRows())
                 .map(table::convertRowIndexToModel)
-                .boxed()
-                .sorted(Collections.reverseOrder())
-                .forEach(model::removeRow));
+                .toArray()));
         return clear;
     }
 
     private JMenuItem createClearAllMenuItem() {
         JMenuItem clearAll = new JMenuItem("Clear log");
-        clearAll.addActionListener(e -> model.clear());
+        clearAll.addActionListener(e -> clearLog.run());
         return clearAll;
     }
 
@@ -191,7 +186,7 @@ public class ParserContextMenu extends JPopupMenu {
         JMenuItem addToSiteMap = new JMenuItem("Add to site map");
 
         addToSiteMap.addActionListener(e -> processSelectedRows(index -> {
-            HttpRequest httpRequest = getHttpRequestAt(index);
+            HttpRequest httpRequest = model.requestAt(index);
             montoyaApi.siteMap().add(HttpRequestResponse.httpRequestResponse(httpRequest, HttpResponse.httpResponse()));
         }));
 

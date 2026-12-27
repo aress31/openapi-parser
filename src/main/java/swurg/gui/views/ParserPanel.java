@@ -1,29 +1,20 @@
 package swurg.gui.views;
 
 import static burp.MyBurpExtension.COPYRIGHT;
+import static burp.MyBurpExtension.EXTENSION;
 
 import burp.api.montoya.MontoyaApi;
-import burp.api.montoya.logging.Logging;
+import burp.api.montoya.ui.editor.EditorOptions;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
 import io.swagger.v3.oas.models.OpenAPI;
 import java.awt.BorderLayout;
-import java.awt.Font;
-import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Image;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.image.BufferedImage;
-import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.prefs.Preferences;
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -32,210 +23,139 @@ import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import lombok.Getter;
 import swurg.gui.components.HistoryFileChooser;
 import swurg.gui.components.StatusPanel;
+import swurg.gui.components.TextChangeListener;
 import swurg.gui.components.menus.ParserContextMenu;
 import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.workers.Worker;
 
 public class ParserPanel extends JPanel {
-
-    private static final String TOOLTIP_TEXT =
-            "You need to parse an OpenAPI specification to see its metadata within this tooltip.";
+    private static final String TOOLTIP_TEXT = "Load an OpenAPI document to see its metadata.";
 
     private final MontoyaApi montoyaApi;
-    private final Logging logging;
     private final ExecutorService loader = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().daemon().name("OpenAPI Parser loader").factory());
+            Thread.ofPlatform().daemon().name(EXTENSION + " loader").factory());
+    // Clear log invalidates both queued loads and results waiting for Swing.
+    private volatile long generation;
 
     @Getter
-    private final ParserTableModel parserTableModel;
+    private final ParserTableModel parserTableModel = new ParserTableModel();
 
     private final StatusPanel statusPanel = new StatusPanel();
-
-    private final JLabel metadataLabel = new JLabel();
-
+    private final JLabel metadataLabel = new JLabel(UIManager.getIcon("OptionPane.informationIcon"));
     private final JTextField resourceTextField = new JTextField();
 
-    private JButton loadButton;
-
     public ParserPanel(MontoyaApi montoyaApi) {
+        super(new BorderLayout());
         this.montoyaApi = montoyaApi;
-        this.logging = montoyaApi.logging();
         montoyaApi.extension().registerUnloadingHandler(loader::shutdownNow);
-
-        this.parserTableModel = new ParserTableModel();
-
-        initComponents();
-        addDocumentListener();
+        add(createResourcePanel(), BorderLayout.NORTH);
+        add(createSplitPane(), BorderLayout.CENTER);
+        add(statusPanel, BorderLayout.SOUTH);
         parserTableModel.addTableModelListener(event -> {
             if (parserTableModel.getRowCount() == 0) metadataLabel.setToolTipText(TOOLTIP_TEXT);
         });
-
-        ToolTipManager.sharedInstance().setInitialDelay(0);
-        ToolTipManager.sharedInstance().setDismissDelay(Integer.MAX_VALUE);
     }
 
-    private void addDocumentListener() {
-        this.resourceTextField.getDocument().addDocumentListener(new DocumentListener() {
-            private void updateLoadButton() {
-                loadButton.setEnabled(!resourceTextField.getText().isBlank());
-            }
+    private JPanel createResourcePanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(4, 5, 4, 5));
+        JLabel label = new JLabel("Parse from local file or URL:");
+        label.setLabelFor(resourceTextField);
+        panel.add(label);
+        GridBagConstraints field = new GridBagConstraints();
+        field.weightx = 1;
+        field.insets = new Insets(0, 5, 0, 0);
+        field.fill = GridBagConstraints.HORIZONTAL;
+        panel.add(resourceTextField, field);
 
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                updateLoadButton();
-            }
+        JButton load = new JButton("Load");
+        load.addActionListener(event -> loadResources(List.of(resourceTextField.getText())));
+        load.setEnabled(false);
+        resourceTextField.addActionListener(event -> load.doClick(0));
+        resourceTextField
+                .getDocument()
+                .addDocumentListener(new TextChangeListener(
+                        () -> load.setEnabled(!resourceTextField.getText().isBlank())));
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                updateLoadButton();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                updateLoadButton();
+        JButton browse = new JButton("Browse");
+        browse.addActionListener(event -> {
+            HistoryFileChooser chooser =
+                    new HistoryFileChooser(montoyaApi.persistence().preferences());
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                resourceTextField.setText(chooser.getSelectedFile().getAbsolutePath());
             }
         });
-    }
 
-    private void initComponents() {
-        setLayout(new BorderLayout());
-
-        this.add(createNorthPanel(), BorderLayout.NORTH);
-        this.add(createSplitPane(), BorderLayout.CENTER);
-        this.add(this.statusPanel, BorderLayout.SOUTH);
-    }
-
-    public JPanel createNorthPanel() {
-        JPanel resourcePanel = new JPanel(new GridBagLayout());
-
-        resourcePanel.setBorder(BorderFactory.createMatteBorder(
-                0, 0, 1, 0, UIManager.getLookAndFeelDefaults().getColor("Separator.foreground")));
-
-        this.loadButton = createButton("Load", e -> loadResources(List.of(resourceTextField.getText())));
-        this.loadButton.setEnabled(false);
-
-        Icon icon = resizeIcon(UIManager.getIcon("OptionPane.informationIcon"), 26);
-        this.metadataLabel.setIcon(icon);
-        this.metadataLabel.setToolTipText(this.TOOLTIP_TEXT);
-
-        JPanel eastPanel = new JPanel();
-        eastPanel.add(this.metadataLabel);
-        eastPanel.add(createButton("Browse", new BrowseButtonListener()));
-        eastPanel.add(this.loadButton);
-
-        GridBagConstraints gbc = new GridBagConstraints();
-
-        gbc.insets = new Insets(0, 5, 0, 5);
-        resourcePanel.add(new JLabel("Parse from local file or URL:"), gbc);
-
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.gridx = 1;
-        gbc.weightx = 1;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        resourcePanel.add(this.resourceTextField, gbc);
-
-        gbc.gridx = 2;
-        gbc.weightx = 0;
-        gbc.insets = new Insets(0, 0, 0, 5);
-        resourcePanel.add(eastPanel, gbc);
-
-        return resourcePanel;
+        JPanel actions = new JPanel();
+        metadataLabel.setToolTipText(TOOLTIP_TEXT);
+        actions.add(metadataLabel);
+        actions.add(browse);
+        actions.add(load);
+        panel.add(actions);
+        return panel;
     }
 
     private JSplitPane createSplitPane() {
-        HttpRequestEditor requestViewer = this.montoyaApi
-                .userInterface()
-                .createHttpRequestEditor(burp.api.montoya.ui.editor.EditorOptions.READ_ONLY);
+        var ui = montoyaApi.userInterface();
+        HttpRequestEditor viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY);
+        TablePanel table = new TablePanel(parserTableModel, ui.swingUtils(), viewer);
+        table.setContextMenu(new ParserContextMenu(montoyaApi, table.getTable(), this::clearLog));
 
-        TablePanel tablePanel =
-                new TablePanel(this.parserTableModel, montoyaApi.userInterface().swingUtils(), requestViewer);
-        ParserContextMenu contextMenu = new ParserContextMenu(this.montoyaApi, tablePanel.getTable());
-        tablePanel.setContextMenu(contextMenu);
-
-        JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.addTab("Request", requestViewer.uiComponent());
-
-        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        splitPane.setTopComponent(tablePanel);
-        splitPane.setBottomComponent(tabbedPane);
-        splitPane.setResizeWeight(0.6);
-
-        return splitPane;
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Request", viewer.uiComponent());
+        // Give the resize weight control over the initial split, too.
+        table.setPreferredSize(table.getMinimumSize());
+        tabs.setPreferredSize(tabs.getMinimumSize());
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs);
+        split.setResizeWeight(0.6);
+        return split;
     }
 
-    private JButton createButton(String buttonText, ActionListener listener) {
-        JButton button = new JButton(buttonText);
-        button.setBackground(UIManager.getColor("Burp.burpOrange"));
-        button.setFont(
-                new Font(button.getFont().getName(), Font.BOLD, button.getFont().getSize()));
-        button.setForeground(UIManager.getColor("Burp.primaryButtonForeground"));
-        button.addActionListener(listener);
-
-        return button;
-    }
-
-    private Icon resizeIcon(Icon originalIcon, int iconWidth) {
-        BufferedImage bufferedImage = new BufferedImage(
-                originalIcon.getIconWidth(), originalIcon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
-
-        Graphics2D graphics2D = bufferedImage.createGraphics();
-        originalIcon.paintIcon(null, graphics2D, 0, 0);
-        graphics2D.dispose();
-
-        Image scaledImage = bufferedImage.getScaledInstance(iconWidth, iconWidth, Image.SCALE_SMOOTH);
-
-        return new ImageIcon(scaledImage);
-    }
-
-    class BrowseButtonListener implements ActionListener {
-        @Override
-        public void actionPerformed(ActionEvent e) {
-            Preferences prefs = Preferences.userRoot().node(getClass().getName());
-            HistoryFileChooser fileChooser =
-                    new HistoryFileChooser(prefs.get("LAST_USED_FOLDER", new File(".").getAbsolutePath()));
-            if (fileChooser.showOpenDialog(ParserPanel.this) == JFileChooser.APPROVE_OPTION) {
-                File file = fileChooser.getSelectedFile();
-                prefs.put("LAST_USED_FOLDER", file.getParent());
-                fileChooser.addFileToHistory(file);
-                resourceTextField.setText(file.getAbsolutePath());
-            }
-        }
+    private void clearLog() {
+        generation++;
+        parserTableModel.clear();
+        metadataLabel.setToolTipText(TOOLTIP_TEXT);
+        statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
     }
 
     public void loadResources(List<String> resources) {
-        if (resources.isEmpty()) return;
+        if (resources.isEmpty() || loader.isShutdown()) return;
         resourceTextField.setText(resources.getLast());
-        // Read the selected documents in order without blocking Swing's event thread.
+        long batch = generation;
         loader.execute(() -> {
             Worker worker = new Worker();
             for (String resource : resources) {
-                if (loader.isShutdown()) return;
+                if (batch != generation || loader.isShutdown()) return;
                 try {
                     OpenAPI document = worker.processOpenAPI(resource);
                     String metadata = worker.parseMetadata(document);
                     var entries = worker.parseOpenAPI(document);
-                    SwingUtilities.invokeLater(() -> {
-                        if (loader.isShutdown()) return;
+                    publish(batch, () -> {
                         parserTableModel.addRows(entries);
                         metadataLabel.setToolTipText(metadata);
                         statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
                     });
                 } catch (Exception exception) {
                     String message = "Unable to read the OpenAPI resource: " + resource;
-                    logging.logToError(message, exception);
-                    SwingUtilities.invokeLater(() -> statusPanel.updateStatus(
-                            message + ". Check the extension's error log for details.",
-                            UIManager.getColor("BurpPalette.red1")));
+                    publish(batch, () -> {
+                        montoyaApi.logging().logToError(message, exception);
+                        statusPanel.updateStatus(
+                                message + ". Check the extension's error log for details.",
+                                UIManager.getColor("BurpPalette.red1"));
+                    });
                 }
             }
+        });
+    }
+
+    private void publish(long batch, Runnable update) {
+        SwingUtilities.invokeLater(() -> {
+            if (batch == generation && !loader.isShutdown()) update.run();
         });
     }
 }

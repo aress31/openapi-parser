@@ -3,9 +3,9 @@ package swurg.gui.components.tables;
 import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
 import burp.api.montoya.ui.swing.SwingUtils;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.event.MouseAdapter;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
@@ -38,27 +38,35 @@ public class TablePanel extends JPanel {
     private final SwingUtils swingUtils;
 
     public TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
-        super(new GridBagLayout());
+        super(new BorderLayout());
         this.model = model;
         this.swingUtils = swingUtils;
-        table = new JTable(model);
+        table = new JTable(model) {
+            @Override
+            public Point getPopupLocation(MouseEvent event) {
+                if (event != null) {
+                    int row = rowAtPoint(event.getPoint());
+                    if (row >= 0 && !isRowSelected(row)) setRowSelectionInterval(row, row);
+                }
+                return super.getPopupLocation(event);
+            }
+        };
+        var columns = table.getColumnModel();
+        columns.getColumn(0).setMaxWidth(table.getFontMetrics(table.getFont()).stringWidth("000000") + 10);
+        // Keep the full column descriptions in the model for CSV exports.
+        for (int i = 0; i < columns.getColumnCount(); i++) {
+            String name = model.getColumnName(i);
+            int details = name.indexOf(" (");
+            if (details > 0) columns.getColumn(i).setHeaderValue(name.substring(0, details));
+        }
+        table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         table.setDefaultRenderer(Object.class, new CustomTableCellRenderer(swingUtils));
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(model);
+        sorter.setSortsOnUpdates(true);
         table.setRowSorter(sorter);
 
-        JScrollPane scrollPane = new JScrollPane(table);
-        JPanel filterPanel = new FilterPanel(sorter);
-
-        GridBagConstraints gbc = new GridBagConstraints();
-
-        gbc.anchor = GridBagConstraints.NORTHWEST;
-        this.add(filterPanel, gbc);
-
-        gbc.fill = GridBagConstraints.BOTH;
-        gbc.gridy = 1;
-        gbc.weightx = 1;
-        gbc.weighty = 1;
-        this.add(scrollPane, gbc);
+        add(new FilterPanel(sorter), BorderLayout.NORTH);
+        add(new JScrollPane(table), BorderLayout.CENTER);
     }
 
     public TablePanel(ParserTableModel model, SwingUtils swingUtils, HttpRequestEditor viewer) {
@@ -82,18 +90,21 @@ public class TablePanel extends JPanel {
         if (contextMenu.getComponentCount() > 0) contextMenu.addSeparator();
         contextMenu.add(createHighlightMenu());
         contextMenu.add(exportCsvMenuItem);
-        table.addMouseListener(new TableMouseListener(contextMenu));
+        table.setComponentPopupMenu(contextMenu);
     }
 
     private JMenu createHighlightMenu() {
         JMenu menu = new JMenu("Highlight");
         for (HighlightColor color : HighlightColor.values()) {
-            JMenuItem item = new JMenuItem();
+            JMenuItem item = new JMenuItem(color.displayName());
             item.setOpaque(true);
-            if (color != HighlightColor.NONE) item.setBackground(swingUtils.colorForHighLight(color));
+            if (color != HighlightColor.NONE) {
+                item.setBackground(swingUtils.colorForHighLight(color));
+                item.setForeground(Color.BLACK);
+            }
             item.addActionListener(e -> {
                 for (int row : table.getSelectedRows()) {
-                    model.annotationsAt(table.convertRowIndexToModel(row)).setHighlightColor(color);
+                    model.setHighlight(table.convertRowIndexToModel(row), color);
                 }
                 table.repaint();
             });
@@ -124,36 +135,6 @@ public class TablePanel extends JPanel {
                     csv.print(model.getValueAt(modelRow, column));
                 }
                 csv.println();
-            }
-        }
-    }
-
-    private class TableMouseListener extends MouseAdapter {
-
-        private final JPopupMenu contextMenu;
-
-        public TableMouseListener(JPopupMenu contextMenu) {
-            this.contextMenu = contextMenu;
-        }
-
-        @Override
-        public void mouseReleased(MouseEvent e) {
-            handleContextMenuEvent(e);
-        }
-
-        @Override
-        public void mousePressed(MouseEvent e) {
-            handleContextMenuEvent(e);
-        }
-
-        private void handleContextMenuEvent(MouseEvent e) {
-            if (e.isPopupTrigger() && e.getComponent() instanceof JTable) {
-                int selectedRow = table.rowAtPoint(e.getPoint());
-                if (selectedRow < 0) return;
-
-                if (!table.isRowSelected(selectedRow)) table.setRowSelectionInterval(selectedRow, selectedRow);
-
-                contextMenu.show(e.getComponent(), e.getX(), e.getY());
             }
         }
     }

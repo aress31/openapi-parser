@@ -4,139 +4,84 @@ import static burp.MyBurpExtension.EXTENSION;
 import static burp.MyBurpExtension.VERSION;
 
 import burp.api.montoya.MontoyaApi;
+import burp.api.montoya.logging.Logging;
+import com.github.weisj.jsvg.SVGDocument;
+import com.github.weisj.jsvg.parser.SVGLoader;
+import com.github.weisj.jsvg.view.ViewBox;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Desktop;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Frame;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.io.IOException;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Map;
 import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
-import org.apache.batik.swing.JSVGCanvas;
 import swurg.gui.components.StatusPanel;
 import swurg.utilities.HtmlResourceLoader;
 
 public class AboutPanel extends JPanel {
-
-    private final int INSET = 16;
-
-    private final Frame suiteFrame;
-
-    private JPanel northPanel;
+    private static final int INSET = 16;
+    private final Logging logging;
 
     public AboutPanel(MontoyaApi montoyaApi) {
-        this.suiteFrame = montoyaApi.userInterface().swingUtils().suiteFrame();
+        super(new BorderLayout(0, INSET));
+        logging = montoyaApi.logging();
+        setBorder(new EmptyBorder(INSET, INSET, 0, INSET));
 
-        initComponents();
-        addComponentListeners();
+        JScrollPane content = new JScrollPane(HtmlResourceLoader.createEditorPane("about.html", VERSION, EXTENSION));
+        content.setBorder(null);
+
+        JPanel links = new JPanel(new GridLayout(2, 2, 8, 8));
+        links.add(link("Contact Aegis Cyber", "https://www.aegiscyber.co.uk"));
+        links.add(link("Open project on GitHub", "https://github.com/aress31/openapi-parser"));
+        links.add(link("Connect on LinkedIn", "https://www.linkedin.com/in/alexandre-teyar"));
+        links.add(link("Follow Alexandre on GitHub", "https://github.com/aress31"));
+
+        Box footer = Box.createVerticalBox();
+        footer.add(links);
+        footer.add(new StatusPanel());
+
+        add(logo(), BorderLayout.NORTH);
+        add(content, BorderLayout.CENTER);
+        add(footer, BorderLayout.SOUTH);
     }
 
-    private void addComponentListeners() {
-        this.addComponentListener(new ComponentAdapter() {
-            private void setNorthPanelPreferredHeight() {
-                int newHeight = (int) (suiteFrame.getHeight() * 0.2);
-
-                northPanel.setPreferredSize(new Dimension(northPanel.getPreferredSize().width, newHeight));
-            }
-
+    private JComponent logo() {
+        SVGDocument logo = new SVGLoader().load(getClass().getResource("/images/logo.svg"));
+        if (logo == null) return new JLabel("OpenAPI", JLabel.CENTER);
+        JComponent image = new JComponent() {
             @Override
-            public void componentResized(ComponentEvent e) {
-                setNorthPanelPreferredHeight();
-            }
-
-            @Override
-            public void componentShown(ComponentEvent e) {
-                setNorthPanelPreferredHeight();
-            }
-        });
-    }
-
-    private void initComponents() {
-        this.setLayout(new BorderLayout());
-        this.setBorder(new EmptyBorder(this.INSET, this.INSET, 0, this.INSET));
-
-        this.northPanel = createNorthPanel();
-        this.northPanel.setBorder(new EmptyBorder(0, 0, this.INSET, 0));
-
-        this.add(northPanel, BorderLayout.NORTH);
-        this.add(createCenterPanel(), BorderLayout.CENTER);
-        this.add(new StatusPanel(), BorderLayout.SOUTH);
-    }
-
-    private JPanel createNorthPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        JSVGCanvas svgCanvas = new JSVGCanvas();
-
-        svgCanvas.setURI(getClass().getResource("/images/logo.svg").toExternalForm());
-
-        svgCanvas.setOpaque(false);
-        svgCanvas.setBackground(new Color(0, 0, 0, 0));
-
-        panel.add(svgCanvas, BorderLayout.CENTER);
-
-        return panel;
-    }
-
-    private JPanel createCenterPanel() {
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-
-        JScrollPane scrollPane = new JScrollPane(HtmlResourceLoader.createEditorPane("about.html", VERSION, EXTENSION));
-        scrollPane.setBorder(null);
-
-        panel.add(scrollPane);
-        panel.add(Box.createVerticalStrut(this.INSET));
-        panel.add(createButtonPanel());
-
-        return panel;
-    }
-
-    private JPanel createButtonPanel() {
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-
-        Map<String, String> buttonMap = Map.of(
-                "<html>Get in touch with <b>Aegis Cyber</b></html>", "https://www.aegiscyber.co.uk",
-                "<html>Connect with me on <b>LinkedIn</b></html>", "https://www.linkedin.com/in/alexandre-teyar",
-                "<html>Follow me on <b>GitHub</b></html>", "https://github.com/aress31",
-                "<html>Submit a <b>pull request</b> or report a <b>bug</b></html>",
-                        "https://github.com/aress31/openapi-parser");
-
-        buttonMap.forEach((key, value) -> {
-            JButton button = new JButton(key);
-            button.putClientProperty("html.disable", null);
-            button.setAlignmentX(CENTER_ALIGNMENT);
-
-            button.addActionListener(e -> {
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
                 try {
-                    Desktop.getDesktop().browse(new URI(value));
-                } catch (IOException | URISyntaxException ex) {
-                    // Do nothing
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    logo.render(this, g, new ViewBox(getWidth(), getHeight()));
+                } finally {
+                    g.dispose();
                 }
-            });
-
-            if (key.equals(buttonMap.keySet().iterator().next())) {
-                button.setBackground(UIManager.getColor("Burp.burpOrange"));
-                button.setFont(new Font(
-                        button.getFont().getName(), Font.BOLD, button.getFont().getSize()));
-                button.setForeground(UIManager.getColor("Burp.primaryButtonForeground"));
             }
+        };
+        image.setPreferredSize(new Dimension(320, 96));
+        return image;
+    }
 
-            buttonPanel.add(button);
-            buttonPanel.add(Box.createVerticalStrut(4));
+    private JButton link(String label, String url) {
+        JButton button = new JButton(label);
+        button.addActionListener(event -> {
+            try {
+                Desktop.getDesktop().browse(URI.create(url));
+            } catch (IOException | UnsupportedOperationException | SecurityException e) {
+                logging.logToError("Could not open " + url, e);
+            }
         });
-
-        return buttonPanel;
+        return button;
     }
 }

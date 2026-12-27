@@ -1,6 +1,6 @@
 package swurg.gui.components.tables.models;
 
-import burp.api.montoya.core.Annotations;
+import burp.api.montoya.core.HighlightColor;
 import javax.swing.table.AbstractTableModel;
 
 public abstract class AnnotatedTableModel extends AbstractTableModel {
@@ -10,7 +10,9 @@ public abstract class AnnotatedTableModel extends AbstractTableModel {
         this.columns = columns;
     }
 
-    public abstract Annotations annotationsAt(int row);
+    public abstract HighlightColor highlightAt(int row);
+
+    public abstract void setHighlight(int row, HighlightColor color);
 
     @Override
     public int getColumnCount() {

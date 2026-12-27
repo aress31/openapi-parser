@@ -18,7 +18,7 @@ dependencies {
     implementation libs.swagger.parser
     implementation libs.swagger.models
     implementation libs.commons.csv
-    implementation libs.batik.swing
+    implementation libs.jsvg
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -34,9 +34,12 @@ spotless {
 }
 
 tasks.named('shadowJar') {
-    // Preserve service providers from all of the parser and Batik dependencies.
-    filesMatching('META-INF/services/**') {
+    // Let Shadow merge service providers and retain each dependency's notices.
+    def notices = ['META-INF/LICENSE', 'META-INF/NOTICE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE.txt',
+                   'META-INF/LICENSE.md', 'META-INF/NOTICE.md']
+    filesMatching(['META-INF/services/**'] + notices) {
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
     mergeServiceFiles()
+    notices.each { append(it) }
 }

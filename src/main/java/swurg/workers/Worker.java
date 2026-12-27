@@ -11,7 +11,6 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem.HttpMethod;
-import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
@@ -22,10 +21,24 @@ import io.swagger.v3.parser.reference.ReferenceUtils;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 public class Worker {
+    private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9a-z-]+");
+    // OpenAPI reserves the first three. Burp manages message framing and the host.
+    private static final Set<String> RESERVED_HEADERS = Set.of(
+            "accept",
+            "authorization",
+            "content-type",
+            "host",
+            "content-length",
+            "transfer-encoding",
+            "connection",
+            "cookie");
 
     public OpenAPI processOpenAPI(String resource) {
         SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
@@ -37,11 +50,17 @@ public class Worker {
 
     public String parseMetadata(OpenAPI api) {
         List<String> metadata = new ArrayList<>();
-        if (api.getSpecVersion() != null) metadata.add("Specification Version: " + api.getSpecVersion());
+        if (api.getOpenapi() != null) metadata.add("OpenAPI " + api.getOpenapi());
+        var info = api.getInfo();
+        if (info != null) {
+            if (info.getTitle() != null) metadata.add("Title: " + info.getTitle());
+            if (info.getVersion() != null) metadata.add("Version: " + info.getVersion());
+        }
         if (api.getJsonSchemaDialect() != null) metadata.add("JSON Schema Dialect: " + api.getJsonSchemaDialect());
-        if (api.getExternalDocs() != null) metadata.add("External Documentation: " + api.getExternalDocs());
-        if (api.getInfo() != null) metadata.add("Information: " + api.getInfo());
-        return String.join("\n", metadata);
+        if (api.getExternalDocs() != null && api.getExternalDocs().getUrl() != null) {
+            metadata.add("Documentation: " + api.getExternalDocs().getUrl());
+        }
+        return String.join(" · ", metadata);
     }
 
     public List<HttpRequestResponse> parseOpenAPI(OpenAPI api) {
@@ -60,13 +79,7 @@ public class Worker {
                 if (item == null) return;
                 item.readOperationsMap().forEach((method, operation) -> {
                     if (method == HttpMethod.OPTIONS) return;
-                    List<HttpHeader> headers = buildHeaders(base, path, method, operation);
-                    HttpRequest request = HttpRequest.http2Request(service, headers, "")
-                            .withAddedParameters(buildParameters(operation, api.getComponents()));
-                    if (request.body().length() > 0) {
-                        // Montoya updates Content-Length when setting the body.
-                        request = request.withBody(request.body());
-                    }
+                    HttpRequest request = buildRequest(service, base, path, method, operation, api.getComponents());
                     Annotations notes = Annotations.annotations(Objects.toString(operation.getDescription(), ""));
                     entries.add(HttpRequestResponse.httpRequestResponse(request, null, notes));
                 });
@@ -75,7 +88,8 @@ public class Worker {
         return entries;
     }
 
-    private List<HttpHeader> buildHeaders(URI base, String path, HttpMethod method, Operation operation) {
+    private HttpRequest buildRequest(
+            HttpService service, URI base, String path, HttpMethod method, Operation operation, Components components) {
         List<HttpHeader> headers = new ArrayList<>();
         headers.add(HttpHeader.httpHeader(":scheme", base.getScheme()));
         headers.add(HttpHeader.httpHeader(":method", method.name()));
@@ -88,41 +102,70 @@ public class Worker {
                 .map(content -> String.join(",", content.keySet()))
                 .ifPresent(value -> headers.add(HttpHeader.httpHeader("accept", value)));
 
-        Optional.ofNullable(operation.getRequestBody())
-                .map(RequestBody::getContent)
-                .flatMap(content -> content.keySet().stream().findFirst())
-                .ifPresent(value -> headers.add(HttpHeader.httpHeader("content-type", value)));
-        return headers;
-    }
-
-    private List<HttpParameter> buildParameters(Operation operation, Components components) {
         List<HttpParameter> parameters = new ArrayList<>();
         if (operation.getParameters() != null) {
             for (Parameter parameter : operation.getParameters()) {
                 String name = parameter.getName();
-                String value = Optional.ofNullable(parameter.getSchema())
-                        .map(Schema::getType)
-                        .orElse(null);
-                if ("header".equals(parameter.getIn())) parameters.add(HttpParameter.cookieParameter(name, value));
-                else if ("query".equals(parameter.getIn())) parameters.add(HttpParameter.urlParameter(name, value));
+                if (name == null || name.isBlank()) continue;
+                String value = schemaType(parameter.getSchema());
+                switch (parameter.getIn()) {
+                    case "header" -> {
+                        String header = name.toLowerCase(Locale.ROOT);
+                        if (HEADER_NAME.matcher(header).matches()
+                                && !RESERVED_HEADERS.contains(header)
+                                && value.chars().noneMatch(Character::isISOControl)) {
+                            headers.add(HttpHeader.httpHeader(header, value));
+                        }
+                    }
+                    case "cookie" -> parameters.add(HttpParameter.cookieParameter(name, value));
+                    case "query" -> parameters.add(HttpParameter.urlParameter(name, value));
+                    case null, default -> {
+                        // Other locations do not map to Montoya parameters.
+                    }
+                }
             }
         }
 
-        if (components == null || components.getSchemas() == null) return parameters;
-        Schema<?> schema = Optional.ofNullable(operation.getRequestBody())
+        Optional.ofNullable(operation.getRequestBody())
                 .map(RequestBody::getContent)
-                .flatMap(content -> content.values().stream().findFirst())
-                .map(MediaType::getSchema)
-                .map(Schema::get$ref)
-                .map(ReferenceUtils::getRefName)
-                .map(components.getSchemas()::get)
-                .orElse(null);
-        if (schema != null && schema.getProperties() != null) {
-            schema.getProperties().forEach((name, property) -> {
-                String value = Objects.toString(property.getExample(), property.getType());
-                parameters.add(HttpParameter.bodyParameter(name, value));
-            });
+                .flatMap(content -> content.entrySet().stream().findFirst())
+                .ifPresent(media -> {
+                    headers.add(HttpHeader.httpHeader("content-type", media.getKey()));
+                    if (media.getValue() != null) {
+                        addBodyParameters(parameters, media.getValue().getSchema(), components);
+                    }
+                });
+
+        HttpRequest request = HttpRequest.http2Request(service, headers, "");
+        if (parameters.isEmpty()) return request;
+        request = request.withAddedParameters(parameters);
+        // Let Montoya calculate Content-Length for a populated body.
+        return request.body().length() == 0 ? request : request.withBody(request.body());
+    }
+
+    private void addBodyParameters(List<HttpParameter> parameters, Schema<?> schema, Components components) {
+        if (schema == null) return;
+        String ref = schema.get$ref();
+        if (ref != null) {
+            if (!ref.startsWith("#/components/schemas/") || components == null || components.getSchemas() == null)
+                return;
+            schema = components.getSchemas().get(ReferenceUtils.getRefName(ref));
         }
-        return parameters;
+        if (schema == null || schema.getProperties() == null) return;
+        schema.getProperties().forEach((name, property) -> {
+            String value = Objects.toString(property.getExample(), schemaType(property));
+            parameters.add(HttpParameter.bodyParameter(name, value));
+        });
+    }
+
+    private String schemaType(Schema<?> schema) {
+        if (schema == null) return "";
+        if (schema.getType() != null) return schema.getType();
+        // OpenAPI 3.1 can model nullable fields with more than one JSON Schema type.
+        if (schema.getTypes() == null) return "";
+        return schema.getTypes().stream()
+                .filter(type -> !"null".equals(type))
+                .findFirst()
+                .orElse("");
     }
 }

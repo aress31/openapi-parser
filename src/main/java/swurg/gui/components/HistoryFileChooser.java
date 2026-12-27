@@ -1,12 +1,10 @@
 package swurg.gui.components;
 
+import burp.api.montoya.persistence.Preferences;
 import java.awt.Dimension;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.prefs.Preferences;
-import java.util.stream.Collectors;
-import javax.swing.JComponent;
+import java.util.LinkedHashSet;
+import java.util.Objects;
 import javax.swing.JFileChooser;
 import javax.swing.JList;
 import javax.swing.JScrollPane;
@@ -14,55 +12,43 @@ import javax.swing.ListSelectionModel;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class HistoryFileChooser extends JFileChooser {
-
     private static final String FILE_HISTORY_KEY = "fileHistory";
     private static final int MAX_HISTORY_SIZE = 10;
 
-    private final List<File> fileHistory = new ArrayList<>();
     private final Preferences preferences;
+    private final LinkedHashSet<String> paths = new LinkedHashSet<>();
 
-    public HistoryFileChooser(String currentDirectoryPath) {
-        super(currentDirectoryPath);
-        preferences = Preferences.userRoot().node(getClass().getName());
-        preferences
-                .get(FILE_HISTORY_KEY, "")
-                .lines()
-                .filter(path -> !path.isEmpty())
-                .map(File::new)
-                .forEach(fileHistory::add);
-        setFileFilter(createFileFilter());
-        setAccessory(createHistoryAccessory());
-    }
+    public HistoryFileChooser(Preferences preferences) {
+        this.preferences = preferences;
+        // Keep existing users' recent files until the first selection is saved through Burp.
+        String history = Objects.requireNonNullElseGet(
+                preferences.getString(FILE_HISTORY_KEY),
+                () -> java.util.prefs.Preferences.userRoot()
+                        .node(HistoryFileChooser.class.getName())
+                        .get(FILE_HISTORY_KEY, ""));
+        history.lines().filter(path -> !path.isBlank()).limit(MAX_HISTORY_SIZE).forEach(paths::add);
+        if (!paths.isEmpty()) setCurrentDirectory(new File(paths.getFirst()).getParentFile());
 
-    private FileNameExtensionFilter createFileFilter() {
-        return new FileNameExtensionFilter("OpenAPI JSON or YAML File (*.json, *.yml, *.yaml)", "json", "yml", "yaml");
-    }
-
-    public void addFileToHistory(File file) {
-        if (!fileHistory.contains(file)) {
-            fileHistory.addFirst(file);
-            if (fileHistory.size() > MAX_HISTORY_SIZE) fileHistory.removeLast();
-            preferences.put(
-                    FILE_HISTORY_KEY,
-                    fileHistory.stream().map(File::getAbsolutePath).collect(Collectors.joining("\n")));
-        }
-    }
-
-    private JComponent createHistoryAccessory() {
-        // Create the JList with the file history
-        JList<File> fileList = new JList<>(fileHistory.toArray(new File[0]));
-        fileList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        fileList.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                File selectedFile = fileList.getSelectedValue();
-                setSelectedFile(selectedFile);
+        setFileFilter(new FileNameExtensionFilter(
+                "OpenAPI JSON or YAML File (*.json, *.yml, *.yaml)", "json", "yml", "yaml"));
+        JList<String> recent = new JList<>(paths.toArray(String[]::new));
+        recent.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        recent.addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && !recent.isSelectionEmpty()) {
+                setSelectedFile(new File(recent.getSelectedValue()));
             }
         });
-
-        // Wrap the JList inside a JScrollPane for better display and scrolling
-        JScrollPane scrollPane = new JScrollPane(fileList);
+        JScrollPane scrollPane = new JScrollPane(recent);
         scrollPane.setPreferredSize(new Dimension(300, 200));
+        setAccessory(scrollPane);
+    }
 
-        return scrollPane;
+    @Override
+    public void approveSelection() {
+        if (getSelectedFile() == null) return;
+        paths.addFirst(getSelectedFile().getAbsolutePath());
+        if (paths.size() > MAX_HISTORY_SIZE) paths.removeLast();
+        preferences.setString(FILE_HISTORY_KEY, String.join("\n", paths));
+        super.approveSelection();
     }
 }

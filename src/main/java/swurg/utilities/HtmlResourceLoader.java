@@ -15,7 +15,9 @@ public final class HtmlResourceLoader {
             String html = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
             if (values.length > 0) html = MessageFormat.format(html, values);
             JEditorPane pane = new JEditorPane("text/html", html);
+            pane.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
             pane.setEditable(false);
+            pane.setCaretPosition(0);
             return pane;
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read " + resourceName, e);
