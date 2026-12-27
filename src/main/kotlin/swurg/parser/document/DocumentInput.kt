@@ -68,10 +68,12 @@ internal class DocumentInput(
             FlatButton().apply {
                 text = "Open"
                 style = Styles.FIELD_ACTION
+                isVisible = false
                 toolTipText = "Open this URL or path (Enter)"
                 addActionListener { locationField.postActionEvent() }
             }
-        locationField.onTextChange { locationField.trailingComponent = if (it.isBlank()) null else open }
+        locationField.trailingComponent = open
+        locationField.onTextChange { open.isVisible = it.isNotBlank() }
         registerKeyboardAction({ if (canCancel) cancel.doClick(0) }, KeyStroke.getKeyStroke("ESCAPE"), WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
         add(file)
         add(JLabel("or").styled(Styles.MUTED))

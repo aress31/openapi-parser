@@ -37,13 +37,14 @@ internal class FilterPanel(
     ) {
     private val sorter = table.sorter
     private val hits = JLabel().styled(Styles.MUTED)
-    private val invalidRegex = JLabel("Invalid regex").styled(Styles.FIELD_ERROR)
+    private val invalidRegex = JLabel("Invalid regex").styled(Styles.FIELD_ERROR).apply { isVisible = false }
     private val filter =
         FlatTextField().apply {
             style = Styles.FIELD
             placeholderText = "Filter ${rowName}s by regex"
             accessibleContext.accessibleName = "Filter ${rowName}s"
             leadingIcon = themedIcon(Feather.SEARCH)
+            trailingComponent = invalidRegex
             isShowClearButton = true
             toolTipText = FILTER_HINT
         }
@@ -124,18 +125,18 @@ internal class FilterPanel(
 
     private fun updateFilter() {
         val regex = filter.text
+        var error: String? = null
         val textFilter: TableFilter? =
             try {
-                filter.outline = null
-                filter.trailingComponent = null
-                filter.toolTipText = FILTER_HINT
                 if (regex.isBlank()) null else RowFilter.regexFilter(regex)
             } catch (e: PatternSyntaxException) {
-                filter.outline = OUTLINE_ERROR
-                filter.trailingComponent = invalidRegex
-                filter.toolTipText = e.description
+                error = e.description
                 null
             }
+        filter.outline = if (error == null) null else OUTLINE_ERROR
+        filter.toolTipText = error ?: FILTER_HINT
+        invalidRegex.isVisible = error != null
+
         val filters = listOfNotNull(selectionFilter(), textFilter)
         sorter.rowFilter =
             when (filters.size) {
