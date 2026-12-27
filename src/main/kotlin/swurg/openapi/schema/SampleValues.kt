@@ -22,21 +22,34 @@ private const val MAX_DECIMAL_SCALE = 256
 private val mapper = Json.mapper()
 
 internal fun Parameter.sample(components: Components?): JsonNode? =
-    example?.let { mapper.valueToTree<JsonNode>(it) }
+    example?.let(::sampleNode)
         ?: examples.firstValue(components)
         ?: schema?.let { SchemaSample(components).generate(it) }
         ?: content?.firstEntry()?.value?.sample(components)
 
 internal fun MediaType.sample(components: Components?): JsonNode? {
-    if (exampleSetFlag) return mapper.valueToTree(example)
+    if (exampleSetFlag) return sampleNode(example)
     return examples.firstValue(components) ?: schema?.let { SchemaSample(components).generate(it) }
 }
 
 private fun Map<String, Example>?.firstValue(components: Components?): JsonNode? =
     orEmpty().values.firstNotNullOfOrNull { entry ->
         val named = entry.resolve("examples", components?.examples) { it.`$ref` }
-        if (named?.valueSetFlag == true) mapper.valueToTree<JsonNode>(named.value) else null
+        if (named?.valueSetFlag == true) sampleNode(named.value) else null
     }
+
+private fun sampleNode(
+    value: Any?,
+    format: String? = null,
+): JsonNode {
+    if (value is JsonNode) return value
+    // Swagger Parser represents OpenAPI 3.0 date examples as midnight UTC.
+    if (value is Date && format == "date") {
+        val date = LocalDate.ofInstant(value.toInstant(), ZoneOffset.UTC)
+        return mapper.nodeFactory.textNode(date.toString())
+    }
+    return mapper.valueToTree(value)
+}
 
 private class SchemaSample(
     private val components: Components?,
@@ -67,16 +80,7 @@ private class SchemaSample(
                 !enum.isNullOrEmpty() -> enum.first()
                 else -> return null
             }
-        return asNode(value)
-    }
-
-    private fun Schema<*>.asNode(value: Any?): JsonNode {
-        // Swagger Parser represents OpenAPI 3.0 date examples as midnight UTC.
-        if (value is Date && format == "date") {
-            val date = LocalDate.ofInstant(value.toInstant(), ZoneOffset.UTC)
-            return mapper.nodeFactory.textNode(date.toString())
-        }
-        return mapper.valueToTree(value)
+        return sampleNode(value, format)
     }
 
     private fun Schema<*>.sample(): JsonNode? {
@@ -117,7 +121,7 @@ private class SchemaSample(
                 val schema = item.requestSchema(components) ?: break
                 if (schema.`const` != null) break
                 val choices = schema.enum?.take(MAX_ARRAY_ITEMS) ?: break
-                val alternative = choices.firstNotNullOfOrNull { schema.asNode(it).takeUnless(array::contains) } ?: break
+                val alternative = choices.firstNotNullOfOrNull { sampleNode(it, schema.format).takeUnless(array::contains) } ?: break
                 array.add(alternative)
             } else {
                 array.add(value)

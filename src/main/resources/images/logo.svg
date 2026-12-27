@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="OpenAPI Parser">
-  <g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#ff843b" d="M44 9 16 25q-5 3-5 9v28q0 6 5 9l7 4"/>
-    <path stroke="#ef541c" d="m52 87 28-16q5-3 5-9V34q0-6-5-9l-7-4"/>
-    <path stroke="currentColor" stroke-width="8" d="m39 65 18-34"/>
+  <g fill="none" stroke-width="10" stroke-linecap="round">
+    <path stroke="#ff792d" d="M40 8 14 23q-5 3-5 9v32q0 6 5 9l26 15"/>
+    <path stroke="#f05a1d" d="M56 8 82 23q5 3 5 9v32q0 6-5 9L56 88"/>
   </g>
   <g fill="currentColor">
-    <circle cx="39" cy="65" r="9"/>
-    <circle cx="57" cy="31" r="9"/>
+    <path fill="none" stroke="currentColor" stroke-width="6" d="M30 48H45M61 32 45 48 61 64"/>
+    <circle cx="30" cy="48" r="8"/>
+    <circle cx="61" cy="32" r="8"/>
+    <circle cx="61" cy="64" r="8"/>
   </g>
 </svg>

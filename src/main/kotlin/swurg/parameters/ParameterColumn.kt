@@ -31,7 +31,7 @@ internal enum class ParameterColumn(
         }
 
     companion object {
-        val titles get() = entries.map { it.title }.toTypedArray()
+        val titles get() = Array(entries.size) { entries[it].title }
     }
 }
 

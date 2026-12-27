@@ -54,8 +54,9 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
 
     fun removeRows(modelRows: List<Int>) {
         if (modelRows.isEmpty()) return
-        modelRows.sortedDescending().forEach(rows::removeAt)
         // Selected rows can be non-contiguous after sorting or filtering.
+        val selected = modelRows.mapTo(hashSetOf(), rows::get)
+        rows.removeAll(selected)
         fireTableDataChanged()
     }
 
