@@ -21,20 +21,23 @@ dependencies {
     // Bundle the native file chooser and Extras components. Burp owns the look and feel.
     implementation(libs.flatlaf.core)
     implementation(libs.flatlaf.extras)
+    implementation(libs.miglayout.swing)
     implementation(libs.ikonli.swing)
     implementation(libs.ikonli.feather)
     implementation(libs.jsvg)
 }
 
-// Keep both bytecode and JDK API usage compatible with Burp when building on JDK 25.
+// Keep the published JVM version, bytecode and available JDK APIs aligned on newer JDKs.
+val burpJvm = JvmTarget.JVM_21
+
 java {
-    targetCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.toVersion(burpJvm.target)
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-        freeCompilerArgs.add("-Xjdk-release=21")
+        jvmTarget = burpJvm
+        freeCompilerArgs.add("-Xjdk-release=${burpJvm.target}")
     }
 }
 

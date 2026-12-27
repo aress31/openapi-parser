@@ -2,12 +2,12 @@ package swurg.ui.tables
 
 import com.formdev.flatlaf.FlatClientProperties.OUTLINE_ERROR
 import com.formdev.flatlaf.extras.components.FlatTextField
+import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
-import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.JLabel
 import javax.swing.JPanel
@@ -18,7 +18,7 @@ private const val FILTER_HINT = "Case-sensitive regular expression"
 
 internal class FilterPanel(
     private val sorter: TableRowSorter<AnnotatedTableModel>,
-) : JPanel(BorderLayout(8, 0)) {
+) : JPanel(MigLayout("insets 0, fillx, gap 8, novisualpadding")) {
     private val hits = JLabel().styled(Styles.FIELD_SUFFIX)
     private val filter =
         FlatTextField().apply {
@@ -33,8 +33,8 @@ internal class FilterPanel(
 
     init {
         styled(Styles.TOOLBAR)
-        add(JLabel("Filter").apply { labelFor = filter }, BorderLayout.WEST)
-        add(filter)
+        add(JLabel("Filter").apply { labelFor = filter })
+        add(filter, "growx, pushx")
         filter.onTextChange(::updateFilter)
         sorter.addRowSorterListener { updateCount() }
     }

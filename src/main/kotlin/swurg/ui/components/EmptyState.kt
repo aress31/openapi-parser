@@ -1,10 +1,9 @@
 package swurg.ui.components
 
-import java.awt.Dimension
-import javax.swing.Box
-import javax.swing.BoxLayout
+import com.formdev.flatlaf.extras.components.FlatLabel
+import com.formdev.flatlaf.extras.components.FlatLabel.LabelType
+import net.miginfocom.swing.MigLayout
 import javax.swing.JButton
-import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 
@@ -14,9 +13,9 @@ internal class EmptyState(
     text: String,
     action: JButton? = null,
     footnote: String? = null,
-) : JPanel() {
-    private val firstLine = JLabel("", JLabel.CENTER)
-    private val continuation = JLabel("", JLabel.CENTER)
+) : JPanel(MigLayout("insets 0, gap 0, wrap 1, align center center, hidemode 3, novisualpadding", "[center]")) {
+    private val firstLine = messageLine()
+    private val continuation = messageLine()
 
     var message: String = ""
         set(value) {
@@ -27,25 +26,18 @@ internal class EmptyState(
         }
 
     init {
-        layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        add(Box.createVerticalGlue())
-        addRow(SvgImage(illustration, 260, 154).apply { minimumSize = Dimension() })
-
-        addRow(JLabel(heading).styled(Styles.EMPTY_TITLE), 16)
         message = text
-        addRow(firstLine.styled(Styles.EMPTY_MESSAGE), 8)
-        addRow(continuation.styled(Styles.EMPTY_MESSAGE))
-        action?.let { addRow(it.styled(Styles.SAMPLE), 20) }
-        footnote?.let { addRow(JLabel(it).styled(Styles.MUTED), 24) }
-        add(Box.createVerticalGlue())
+        add(SvgImage(illustration, 260, 154))
+        add(JLabel(heading).styled(Styles.EMPTY_TITLE), "gaptop 16")
+        add(firstLine, "gaptop 8")
+        add(continuation)
+        action?.let { add(it.styled(Styles.SAMPLE), "gaptop 20") }
+        footnote?.let { add(JLabel(it).styled(Styles.MUTED), "gaptop 24") }
     }
 
-    private fun addRow(
-        component: JComponent,
-        gap: Int = 0,
-    ) {
-        component.alignmentX = CENTER_ALIGNMENT
-        if (gap > 0) add(Box.createVerticalStrut(gap))
-        add(component)
-    }
+    private fun messageLine() =
+        FlatLabel().apply {
+            labelType = LabelType.large
+            style = Styles.MUTED
+        }
 }

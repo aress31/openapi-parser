@@ -5,6 +5,8 @@ import burp.api.montoya.http.message.params.HttpParameter
 import swurg.openapi.DocumentSource
 import swurg.ui.tables.AnnotatedTableModel
 
+private const val EDITED_VALUE_COLUMN = 4
+
 internal class ParametersTableModel(
     private val liveReplacements: ParameterReplacements,
 ) : AnnotatedTableModel(
@@ -33,7 +35,7 @@ internal class ParametersTableModel(
             1 -> parameter.name()
             2 -> parameter.type().toString()
             3 -> parameter.value()
-            4 -> replacements[parameter]
+            EDITED_VALUE_COLUMN -> replacements[parameter]
             else -> error("Invalid column index: $columnIndex")
         }
     }
@@ -41,7 +43,7 @@ internal class ParametersTableModel(
     override fun isCellEditable(
         rowIndex: Int,
         columnIndex: Int,
-    ) = columnIndex == 4
+    ) = columnIndex == EDITED_VALUE_COLUMN
 
     override fun setValueAt(
         value: Any?,

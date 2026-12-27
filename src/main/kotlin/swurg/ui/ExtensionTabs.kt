@@ -3,20 +3,19 @@ package swurg.ui
 import burp.api.montoya.MontoyaApi
 import com.formdev.flatlaf.extras.components.FlatTabbedPane
 import kotlinx.coroutines.Job
+import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
-import org.kordamp.ikonli.swing.FontIcon
 import swurg.EXTENSION_NAME
 import swurg.openapi.DocumentSource
 import swurg.parameters.ParameterReplacements
 import swurg.parameters.ParametersPanel
 import swurg.parser.ParserPanel
-import swurg.ui.components.ICON_SIZE
 import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
 import swurg.ui.components.styled
+import swurg.ui.components.themedIcon
 import java.awt.Color
-import java.awt.Dimension
-import java.awt.GridBagLayout
+import java.awt.Insets
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSeparator
@@ -41,28 +40,32 @@ internal class ExtensionTabs(
             }
 
         style = Styles.TABS
+        tabLayoutPolicy = SCROLL_TAB_LAYOUT
+        tabHeight = 48
+        tabInsets = Insets(0, 16, 0, 16)
         leadingComponent = brand()
-        addTab("Parser", FontIcon.of(Feather.GRID, ICON_SIZE), parser)
-        addTab("Parameters", FontIcon.of(Feather.SLIDERS, ICON_SIZE), parameters)
-        addTab("About", FontIcon.of(Feather.INFO, ICON_SIZE), AboutPanel(api.logging()))
-        addChangeListener { updateIconColors() }
-        addPropertyChangeListener("foreground") { updateIconColors() }
-        updateIconColors()
+        addTab("Parser", Feather.GRID, parser)
+        addTab("Parameters", Feather.SLIDERS, parameters)
+        addTab("About", Feather.INFO, AboutPanel(api.logging()))
     }
 
     fun loadResources(resources: List<String>) = parser.loadResources(resources)
 
+    private fun addTab(
+        title: String,
+        glyph: Feather,
+        page: JPanel,
+    ) {
+        fun tint() = if (selectedComponent === page) accent else foreground
+        val icon = themedIcon(glyph, ::tint)
+        addChangeListener { tint()?.let(icon::setIconColor) }
+        addTab(title, icon, page)
+    }
+
     private fun brand() =
-        JPanel(GridBagLayout()).styled(Styles.BRAND_BAR).apply {
+        JPanel(MigLayout("insets 0 18 0 12, aligny center", "[]10[]18[]")).apply {
             add(SvgImage("/images/logo.svg", 28))
             add(JLabel(EXTENSION_NAME).styled(Styles.BRAND))
-            add(JSeparator(SwingConstants.VERTICAL).apply { preferredSize = Dimension(preferredSize.width, 22) })
+            add(JSeparator(SwingConstants.VERTICAL), "h 22!")
         }
-
-    private fun updateIconColors() {
-        val normal = foreground ?: return
-        for (index in 0 until tabCount) {
-            (getIconAt(index) as? FontIcon)?.iconColor = if (index == selectedIndex) accent else normal
-        }
-    }
 }

@@ -3,8 +3,6 @@ package swurg.ui.tables
 import burp.api.montoya.core.HighlightColor
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
-import org.kordamp.ikonli.swing.FontIcon
-import swurg.ui.components.ICON_SIZE
 import swurg.ui.components.Styles
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
@@ -35,7 +33,12 @@ private fun AnnotatedTable<*>.highlightMenu() =
         popupMenu.styled(Styles.POPUP)
         for (highlight in HighlightColor.entries) {
             add(highlight.displayName()).styled(Styles.MENU_ITEM).apply {
-                icon = highlightColor(highlight)?.let { FontIcon.of(Feather.CIRCLE, ICON_SIZE, it) } ?: themedIcon(Feather.SLASH)
+                icon =
+                    if (highlight == HighlightColor.NONE) {
+                        themedIcon(Feather.SLASH)
+                    } else {
+                        themedIcon(Feather.CIRCLE) { highlightColor(highlight) ?: foreground }
+                    }
                 addActionListener { highlightSelection(highlight) }
             }
         }

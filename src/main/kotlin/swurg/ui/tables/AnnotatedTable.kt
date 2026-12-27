@@ -2,7 +2,9 @@ package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
+import com.formdev.flatlaf.util.ColorFunctions
 import swurg.ui.components.Styles
+import swurg.ui.components.scaled
 import swurg.ui.components.styled
 import java.awt.Color
 import java.awt.Component
@@ -12,6 +14,9 @@ import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableCellRenderer
 import javax.swing.table.TableRowSorter
+
+// Relative luminance at which black and white text have equal contrast.
+private const val CONTRAST_CROSSOVER = 0.17913f
 
 internal class AnnotatedTable<M : AnnotatedTableModel>(
     val tableModel: M,
@@ -29,7 +34,8 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         styled(Styles.TABLE)
         tableHeader.styled(Styles.HEADER)
         rowSorter = sorter
-        getColumn("#").maxWidth = getFontMetrics(font).stringWidth("000000") + 16
+        updateIndexWidth()
+        addPropertyChangeListener("font") { updateIndexWidth() }
         putClientProperty("terminateEditOnFocusLost", true)
         // Descriptions and parameter values can contain literal HTML.
         val textRenderer = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
@@ -45,7 +51,7 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         if (renderer is DefaultTableCellRenderer) {
             val color = highlightColor(tableModel.highlightAt(convertRowIndexToModel(row)))
             renderer.background = color
-            renderer.foreground = if (color == null) null else Color.BLACK
+            renderer.foreground = color?.contrastingText
         }
         return super.prepareRenderer(renderer, row, column)
     }
@@ -66,4 +72,12 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         selectedModelRows.forEach { tableModel.setHighlight(it, color) }
         repaint()
     }
+
+    private fun updateIndexWidth() {
+        val metrics = getFontMetrics(font ?: return)
+        getColumn("#").maxWidth = metrics.stringWidth("000000") + scaled(2 * Styles.CELL_PADDING)
+    }
 }
+
+private val Color.contrastingText: Color
+    get() = if (ColorFunctions.luma(this) < CONTRAST_CROSSOVER) Color.WHITE else Color.BLACK

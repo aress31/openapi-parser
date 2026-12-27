@@ -3,6 +3,9 @@ package swurg.ui
 import burp.api.montoya.logging.Logging
 import com.formdev.flatlaf.extras.components.FlatButton
 import com.formdev.flatlaf.extras.components.FlatButton.ButtonType
+import com.formdev.flatlaf.extras.components.FlatLabel
+import com.formdev.flatlaf.extras.components.FlatLabel.LabelType
+import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
@@ -13,16 +16,10 @@ import swurg.ui.components.themedIcon
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Desktop
-import java.awt.Dimension
-import java.awt.GridBagLayout
-import java.awt.GridLayout
 import java.io.IOException
 import java.net.URI
 import java.time.Year
-import javax.swing.Box
-import javax.swing.BoxLayout
 import javax.swing.JButton
-import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JScrollPane
@@ -37,68 +34,45 @@ internal class AboutPanel(
     private val logging: Logging,
 ) : JPanel(BorderLayout()) {
     init {
-        val column =
-            object : Box(BoxLayout.Y_AXIS) {
-                override fun getPreferredSize(): Dimension =
-                    super.getPreferredSize().apply {
-                        width = maxOf(width, minOf(800, this@AboutPanel.width - 64))
-                    }
+        val page =
+            JPanel(MigLayout("insets 24 20 24 20, wrap 1, gap 0, align center center, novisualpadding", "[grow,fill,::800]")).apply {
+                // Let the column set the width even after the text area has been laid out.
+                add(header(), "w 0:0")
+                add(heading("Project resources"), "gaptop 14")
+                add(resources(), "gaptop 9")
+                add(heading("Developer"), "gaptop 22")
+                add(developer(), "gaptop 9")
+                add(caption("© 2016\u2013${Year.now()} Alexandre Teyar, Aegis Cyber"), "split 2, gaptop 14")
+                add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"), "gapleft push, gaptop 14")
             }
-        with(column) {
-            add(header())
-            add(Box.createVerticalStrut(14))
-            add(heading("Project resources"))
-            add(Box.createVerticalStrut(9))
-            add(resources())
-            add(Box.createVerticalStrut(22))
-            add(heading("Developer"))
-            add(Box.createVerticalStrut(9))
-            add(developer())
-            add(Box.createVerticalStrut(14))
-            add(footer())
-            components.filterIsInstance<JComponent>().forEach { it.alignmentX = LEFT_ALIGNMENT }
-        }
-        val page = JPanel(GridBagLayout()).styled(Styles.ABOUT).apply { add(column) }
         add(JScrollPane(page).styled(Styles.FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
     }
 
-    private fun header(): Box {
-        val version = JLabel("v$EXTENSION_VERSION").styled(Styles.VERSION)
-        val title =
-            Box.createHorizontalBox().apply {
-                add(JLabel(EXTENSION_NAME).styled(Styles.TITLE))
-                add(Box.createHorizontalStrut(12))
-                add(version)
-                add(Box.createHorizontalGlue())
-            }
-        val description =
-            JTextArea(
-                "Inspect requests from Swagger 2.0 and OpenAPI 3.0.x or 3.1.x documents in Burp Suite.",
-                2,
-                0,
-            ).styled(Styles.DESCRIPTION).apply {
-                lineWrap = true
-                wrapStyleWord = true
-                isEditable = false
-                isFocusable = false
-                isOpaque = false
-            }
-        val identity =
-            JPanel(BorderLayout(0, 8)).apply {
-                isOpaque = false
-                add(title, BorderLayout.NORTH)
-                add(description)
-                maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
-            }
-        return Box.createHorizontalBox().apply {
-            add(SvgImage("/images/logo.svg", 68))
-            add(Box.createHorizontalStrut(20))
-            add(identity)
+    private fun header() =
+        JPanel(MigLayout("insets 0, fillx, gapy 8", "[]20[]12[grow]")).apply {
+            add(SvgImage("/images/logo.svg", 68), "spany 2")
+            add(heading(EXTENSION_NAME, LabelType.h1))
+            val version =
+                FlatLabel().apply {
+                    text = "v$EXTENSION_VERSION"
+                    labelType = LabelType.monospaced
+                    style = Styles.VERSION
+                }
+            add(version, "wrap")
+            val description =
+                JTextArea().styled(Styles.DESCRIPTION).apply {
+                    text = "Inspect requests from Swagger 2.0 and OpenAPI 3.0.x or 3.1.x documents in Burp Suite."
+                    lineWrap = true
+                    wrapStyleWord = true
+                    isEditable = false
+                    isFocusable = false
+                    isOpaque = false
+                }
+            add(description, "span 2, growx, wmin 0")
         }
-    }
 
     private fun resources() =
-        card(BoxLayout.Y_AXIS, Styles.RESOURCES).apply {
+        JPanel(MigLayout("insets 0, gap 0, wrap 1, novisualpadding", "[grow,fill,0:0]")).styled(Styles.RESOURCES).apply {
             add(resource("GitHub repository", Feather.GITHUB, "aress31/openapi-parser", REPOSITORY))
             add(JSeparator())
             add(resource("BApp Store", Feather.PACKAGE, "PortSwigger", STORE))
@@ -123,35 +97,19 @@ internal class AboutPanel(
         return link(title, url, glyph, Styles.RESOURCE_LINK).apply {
             horizontalTextPosition = SwingConstants.TRAILING
             horizontalAlignment = SwingConstants.LEADING
-            maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
-            alignmentX = CENTER_ALIGNMENT
             layout = BorderLayout()
             add(target, BorderLayout.LINE_END)
         }
     }
 
     private fun developer() =
-        card(BoxLayout.X_AXIS, Styles.DEVELOPER).apply {
+        JPanel(MigLayout("insets 0, gap 0 3, fillx, novisualpadding", "[]16[grow][][][]")).styled(Styles.DEVELOPER).apply {
             add(SvgImage("/images/aegis-cyber-icon.svg", 44))
-            add(Box.createHorizontalStrut(16))
-            add(
-                JPanel(GridLayout(2, 1, 0, 3)).apply {
-                    isOpaque = false
-                    add(heading("Alexandre Teyar"))
-                    add(caption("Aegis Cyber"))
-                },
-            )
-            add(Box.createHorizontalGlue())
+            add(heading("Alexandre Teyar"), "split 2, flowy")
+            add(caption("Aegis Cyber"))
             add(link("Website", "https://www.aegiscyber.co.uk/"))
             add(link("GitHub", "https://github.com/aress31"))
             add(link("LinkedIn", "https://www.linkedin.com/in/alexandre-teyar/"))
-        }
-
-    private fun footer() =
-        Box.createHorizontalBox().apply {
-            add(caption("© 2016–${Year.now()} Alexandre Teyar, Aegis Cyber"))
-            add(Box.createHorizontalGlue())
-            add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"))
         }
 
     private fun link(
@@ -177,12 +135,13 @@ internal class AboutPanel(
         }
     }
 
-    private fun card(
-        axis: Int,
-        style: String,
-    ) = JPanel().styled(style).apply { layout = BoxLayout(this, axis) }
-
-    private fun heading(text: String) = JLabel(text).styled(Styles.SECTION)
+    private fun heading(
+        title: String,
+        type: LabelType = LabelType.h3,
+    ) = FlatLabel().apply {
+        text = title
+        labelType = type
+    }
 
     private fun caption(text: String) = JLabel(text).styled(Styles.CAPTION)
 }

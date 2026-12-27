@@ -9,22 +9,22 @@ private const val MAX_HISTORY_SIZE = 10
 internal class RecentFiles(
     private val preferences: Preferences,
 ) {
-    private val history =
+    val paths: Set<String>
+        field = readHistory()
+
+    fun remember(path: String) {
+        paths.addFirst(path)
+        if (paths.size > MAX_HISTORY_SIZE) paths.removeLast()
+        preferences.setString(FILE_HISTORY_KEY, paths.joinToString("\n"))
+    }
+
+    private fun readHistory() =
         (preferences.getString(FILE_HISTORY_KEY) ?: legacyHistory())
             .lineSequence()
             .filter(String::isNotBlank)
             .distinct()
             .take(MAX_HISTORY_SIZE)
             .toCollection(linkedSetOf())
-
-    val paths: Set<String>
-        get() = history
-
-    fun remember(path: String) {
-        history.addFirst(path)
-        if (history.size > MAX_HISTORY_SIZE) history.removeLast()
-        preferences.setString(FILE_HISTORY_KEY, history.joinToString("\n"))
-    }
 
     // Read the former Java preferences until the first selection is saved through Burp.
     private fun legacyHistory(): String =

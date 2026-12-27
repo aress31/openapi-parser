@@ -11,16 +11,12 @@ import javax.swing.JLabel
 // FlatSVGIcon registers a global UIManager listener that can retain the extension's class loader after unload.
 internal class SvgImage(
     path: String,
-    width: Int,
-    height: Int = width,
+    private val imageWidth: Int,
+    private val imageHeight: Int = imageWidth,
 ) : JLabel() {
     private val document = SVGLoader().load(SvgImage::class.java.getResource(path))
 
-    init {
-        preferredSize = Dimension(width, height)
-        minimumSize = preferredSize
-        maximumSize = preferredSize
-    }
+    override fun getPreferredSize() = Dimension(scaled(imageWidth), scaled(imageHeight))
 
     override fun paintComponent(graphics: Graphics) {
         val image = document ?: return super.paintComponent(graphics)

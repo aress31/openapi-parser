@@ -3,6 +3,7 @@ package swurg.parser
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.ui.editor.EditorOptions
+import com.formdev.flatlaf.extras.components.FlatTabbedPane
 import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.DocumentSource
@@ -18,7 +19,6 @@ import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSplitPane
-import javax.swing.JTabbedPane
 
 internal class ParserPanel(
     api: MontoyaApi,
@@ -79,7 +79,12 @@ internal class ParserPanel(
         val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
         val table = TablePanel(tableModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
         table.onSelectionChanged { row -> viewer.setRequest(row?.let(tableModel::requestAt)) }
-        val tabs = JTabbedPane().styled(Styles.REQUEST_TABS).apply { addTab("Request", viewer.uiComponent()) }
+        val tabs =
+            FlatTabbedPane().apply {
+                style = Styles.REQUEST_TABS
+                tabHeight = 32
+                addTab("Request", viewer.uiComponent())
+            }
         // Let resizeWeight control the initial split too.
         table.preferredSize = table.minimumSize
         tabs.preferredSize = tabs.minimumSize
