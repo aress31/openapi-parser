@@ -5,7 +5,7 @@ import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 
 internal const val REPLACEMENT_TITLE = "Replacement Value"
-internal const val UNKNOWN_DATA_TYPE = "Unknown"
+internal const val UNKNOWN_DATA_TYPE = "unknown"
 private const val NO_PARAMETER_TYPE = "\u2014"
 
 // The request preview and the replacement table share the same parameter columns.
@@ -25,7 +25,7 @@ internal enum class ParameterColumn(
     ): String =
         when (this) {
             NAME -> parameter.name
-            LOCATION -> parameter.location.replaceFirstChar(Char::uppercaseChar)
+            LOCATION -> parameter.location.value
             TYPE -> parameter.type?.name ?: NO_PARAMETER_TYPE
             DATA_TYPE -> dataTypes().joinToString(" | ").ifEmpty { UNKNOWN_DATA_TYPE }
             ORIGINAL -> parameter.value

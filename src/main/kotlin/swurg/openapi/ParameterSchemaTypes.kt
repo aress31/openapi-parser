@@ -8,16 +8,18 @@ import swurg.openapi.schema.forEachRequestProperty
 import swurg.openapi.schema.requestSchema
 import java.net.URLDecoder
 
+private val formStyleLocations = setOf(ParameterLocation.QUERY, ParameterLocation.COOKIE)
+
 // Wire values alone cannot distinguish a string such as "120" from an integer.
 internal class ParameterSchemaTypes(
     private val components: Components?,
 ) {
-    private val declarations = mutableMapOf<Pair<String, String>, MutableSet<String>>()
+    private val declarations = mutableMapOf<Pair<ParameterLocation, String>, MutableSet<String>>()
 
     fun resolve(parameter: RequestParameter): Set<String> {
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
-        if (location != "query" && location != "cookie" && parameter.type != HttpParameterType.BODY) return emptySet()
+        if (location !in formStyleLocations && parameter.type != HttpParameterType.BODY) return emptySet()
         val decoded =
             try {
                 URLDecoder.decode(name, Charsets.UTF_8)
@@ -28,7 +30,7 @@ internal class ParameterSchemaTypes(
     }
 
     fun add(parameter: Parameter) {
-        val location = parameter.`in`
+        val location = parameter.location ?: return
         val schema =
             parameter.schema ?: parameter.content
                 ?.firstEntry()
@@ -36,7 +38,7 @@ internal class ParameterSchemaTypes(
                 ?.schema
         val resolved = schema?.requestSchema(components) ?: return
         record(location, parameter.name, resolved)
-        if (location != "query" && location != "cookie") return
+        if (location !in formStyleLocations) return
         if (parameter.explode == false || parameter.content != null) return
         for ((key, property) in resolved.properties.orEmpty()) {
             val name = if (parameter.style == Parameter.StyleEnum.DEEPOBJECT) "${parameter.name}[$key]" else key
@@ -45,11 +47,11 @@ internal class ParameterSchemaTypes(
     }
 
     fun addBody(schema: Schema<*>?) {
-        schema?.forEachRequestProperty(components) { name, field -> record("body", name, field) }
+        schema?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
     }
 
     private fun record(
-        location: String,
+        location: ParameterLocation,
         name: String,
         schema: Schema<*>,
     ) {

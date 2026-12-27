@@ -40,7 +40,7 @@ internal class ParametersTableModel(
         val parameter = parameters[row]
         return when (column) {
             ParameterColumn.DATA_TYPE.ordinal + 1 -> parameter.displayTypes.ifEmpty { setOf(UNKNOWN_DATA_TYPE) }
-            ParameterColumn.TYPE.ordinal + 1 -> setOf(parameter.key.type?.name ?: "No parameter type")
+            ParameterColumn.TYPE.ordinal + 1 -> setOf(parameter.key.type?.name ?: "N/A")
             else -> super.filterValuesAt(row, column)
         }
     }

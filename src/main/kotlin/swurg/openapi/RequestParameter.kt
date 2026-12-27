@@ -2,20 +2,37 @@ package swurg.openapi
 
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.params.HttpParameterType
+import io.swagger.v3.oas.models.parameters.Parameter
+
+// Our location filter needs BODY, which Swagger's ParameterIn lacks.
+internal enum class ParameterLocation {
+    QUERY,
+    PATH,
+    HEADER,
+    COOKIE,
+    BODY,
+    ;
+
+    val value = name.lowercase()
+}
+
+private val locations = ParameterLocation.entries.associateBy { it.value }
+
+internal val Parameter.location: ParameterLocation? get() = locations[`in`]
 
 // OpenAPI path and header parameters have no corresponding Montoya parameter type.
 internal data class RequestParameter(
     val name: String,
-    val location: String,
+    val location: ParameterLocation,
     val value: String,
     val type: HttpParameterType? = null,
 ) {
     constructor(parameter: HttpParameter) : this(
         parameter.name(),
         when (parameter.type()) {
-            HttpParameterType.URL -> "query"
-            HttpParameterType.COOKIE -> "cookie"
-            else -> "body"
+            HttpParameterType.URL -> ParameterLocation.QUERY
+            HttpParameterType.COOKIE -> ParameterLocation.COOKIE
+            else -> ParameterLocation.BODY
         },
         parameter.value(),
         parameter.type(),

@@ -12,6 +12,8 @@ import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.MediaType
 import io.swagger.v3.oas.models.parameters.Parameter
 import io.swagger.v3.oas.models.parameters.Parameter.StyleEnum
+import swurg.openapi.ParameterLocation
+import swurg.openapi.location
 import swurg.openapi.schema.sample
 import java.net.URLEncoder
 import java.nio.charset.Charset
@@ -57,7 +59,13 @@ internal fun Parameter.headerValue(value: JsonNode): String {
 }
 
 internal fun Parameter.encodedFields(value: JsonNode): List<Pair<String, String>> =
-    value.fields(name, FormStyle.fromString(style?.toString()), explode, component::escape, `in` == "query" && allowReserved == true)
+    value.fields(
+        name,
+        FormStyle.fromString(style?.toString()),
+        explode,
+        component::escape,
+        allowReserved = location == ParameterLocation.QUERY && allowReserved == true,
+    )
 
 internal fun MediaType.formBody(
     sample: JsonNode,

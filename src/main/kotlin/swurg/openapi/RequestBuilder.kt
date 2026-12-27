@@ -87,31 +87,31 @@ private fun Operation.buildRequest(
     for (parameter in effectiveParameters(inherited, components)) {
         val name = parameter.name
         val value = parameter.encodedSample(components) ?: continue
-        when (parameter.`in`) {
-            "path" -> {
+        when (val location = parameter.location) {
+            ParameterLocation.PATH -> {
                 if ("{$name}" !in target) continue
                 val text = parameter.pathValue(value)
                 target = target.replace("{$name}", text)
-                parameters += RequestParameter(name, parameter.`in`, text)
+                parameters += RequestParameter(name, location, text)
             }
 
-            "query" -> {
+            ParameterLocation.QUERY -> {
                 query += parameter.encodedFields(value)
             }
 
-            "cookie" -> {
+            ParameterLocation.COOKIE -> {
                 parameter.encodedFields(value).mapTo(cookies) { (key, item) -> HttpParameter.cookieParameter(key, item) }
             }
 
-            "header" -> {
+            ParameterLocation.HEADER -> {
                 val header = name.lowercase()
                 val text = parameter.headerValue(value)
                 if (!header.matches(headerName) || header in reservedHeaders || text.any(Char::isISOControl)) continue
                 headers += HttpHeader.httpHeader(header, text)
-                parameters += RequestParameter(name, parameter.`in`, text)
+                parameters += RequestParameter(name, location, text)
             }
 
-            else -> {
+            ParameterLocation.BODY, null -> {
                 continue
             }
         }
@@ -148,5 +148,7 @@ private fun Operation.effectiveParameters(
     (inherited.asSequence() + parameters.orEmpty())
         .mapNotNull { it.resolve("parameters", components?.parameters) { parameter -> parameter.`$ref` } }
         .filter { !it.name.isNullOrBlank() }
-        .associateBy { it.`in` to if (it.`in` == "header") it.name.lowercase() else it.name }
-        .values
+        .associateBy {
+            val location = it.location
+            location to if (location == ParameterLocation.HEADER) it.name.lowercase() else it.name
+        }.values

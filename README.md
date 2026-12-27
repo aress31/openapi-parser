@@ -24,8 +24,8 @@ Select **Update order status** in the [Atlas Store sample](src/main/resources/ex
 
 | Name | Location | Parameter Type | Data Type | Original Value |
 | --- | --- | --- | --- | --- |
-| orderId | Path | — | integer | 1001 |
-| notify | Query | URL | boolean | false |
+| orderId | path | — | integer | 1001 |
+| notify | query | URL | boolean | false |
 
 **Location** tells you where the value appears. **Parameter Type** is Burp's classification, and **Data Type** comes from the OpenAPI schema. A dash (—) means Burp has no corresponding type for that path or header value.
 
