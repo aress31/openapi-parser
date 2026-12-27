@@ -17,7 +17,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import swurg.gui.components.StatusPanel;
@@ -41,9 +40,8 @@ public final class ParametersPanel extends JPanel implements HttpHandler {
     public ParametersPanel(MontoyaApi montoyaApi) {
         super(new BorderLayout());
 
-        TablePanel table =
-                new TablePanel(parametersTableModel, montoyaApi.userInterface().swingUtils());
-        table.setContextMenu(new JPopupMenu());
+        TablePanel table = TablePanel.forParameters(
+                parametersTableModel, montoyaApi.userInterface().swingUtils());
 
         JScrollPane help = new JScrollPane(HtmlResourceLoader.createEditorPane("howTo.html"));
         help.setBorder(BorderFactory.createTitledBorder("How To"));

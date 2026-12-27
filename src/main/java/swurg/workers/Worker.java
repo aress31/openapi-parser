@@ -40,15 +40,18 @@ public final class Worker {
             "connection",
             "cookie");
 
-    public OpenAPI processOpenAPI(String resource) {
+    private Worker() {}
+
+    public static ParsedDocument load(String resource) {
         SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
-        if (result.getOpenAPI() == null) {
+        OpenAPI document = result.getOpenAPI();
+        if (document == null) {
             throw new IllegalArgumentException(String.join(System.lineSeparator(), result.getMessages()));
         }
-        return result.getOpenAPI();
+        return new ParsedDocument(parseMetadata(document), buildRequests(document));
     }
 
-    public String parseMetadata(OpenAPI api) {
+    private static String parseMetadata(OpenAPI api) {
         List<String> metadata = new ArrayList<>();
         if (api.getOpenapi() != null) metadata.add("OpenAPI " + api.getOpenapi());
         var info = api.getInfo();
@@ -63,7 +66,7 @@ public final class Worker {
         return String.join(" · ", metadata);
     }
 
-    public List<HttpRequestResponse> parseOpenAPI(OpenAPI api) {
+    private static List<HttpRequestResponse> buildRequests(OpenAPI api) {
         if (api.getPaths() == null || api.getPaths().isEmpty()) return List.of();
 
         List<HttpRequestResponse> entries = new ArrayList<>();
@@ -167,5 +170,11 @@ public final class Worker {
                 .filter(type -> !"null".equals(type))
                 .findFirst()
                 .orElse("");
+    }
+
+    public record ParsedDocument(String metadata, List<HttpRequestResponse> entries) {
+        public ParsedDocument {
+            entries = List.copyOf(entries);
+        }
     }
 }

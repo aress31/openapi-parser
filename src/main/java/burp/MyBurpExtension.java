@@ -3,7 +3,6 @@ package burp;
 import burp.api.montoya.BurpExtension;
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.logging.Logging;
-import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
 import java.time.Year;
 import swurg.gui.MainTabGroup;
 
@@ -26,13 +25,12 @@ public final class MyBurpExtension implements BurpExtension {
         montoyaApi.userInterface().registerSuiteTab(EXTENSION, mainTabGroup);
         logging.logToOutput(String.format("'%s' tab initialised", EXTENSION));
 
-        ContextMenuItemsProvider myContextMenuItemsProvider =
-                new MyContextMenuItemsProvider(mainTabGroup.getParserPanel());
-
-        montoyaApi.userInterface().registerContextMenuItemsProvider(myContextMenuItemsProvider);
+        montoyaApi
+                .userInterface()
+                .registerContextMenuItemsProvider(new MyContextMenuItemsProvider(mainTabGroup.getResourceLoader()));
         logging.logToOutput(String.format("'Send to %s' option added to the context menu", EXTENSION));
 
-        montoyaApi.http().registerHttpHandler(mainTabGroup.getParametersPanel());
+        montoyaApi.http().registerHttpHandler(mainTabGroup.getHttpHandler());
         logging.logToOutput("HTTPListener registered");
     }
 }

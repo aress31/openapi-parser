@@ -1,5 +1,6 @@
 package swurg.gui.components.tables;
 
+import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.core.HighlightColor;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
 import burp.api.montoya.ui.swing.SwingUtils;
@@ -21,22 +22,21 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
-import lombok.Getter;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import swurg.gui.components.FilterPanel;
+import swurg.gui.components.menus.ParserContextMenu;
 import swurg.gui.components.tables.models.AnnotatedTableModel;
+import swurg.gui.components.tables.models.ParametersTableModel;
 import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 
 public final class TablePanel extends JPanel {
     private final AnnotatedTableModel model;
     private final SwingUtils swingUtils;
-
-    @Getter
     private final JTable table;
 
-    public TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
+    private TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
         super(new BorderLayout());
         this.model = model;
         this.swingUtils = swingUtils;
@@ -68,16 +68,26 @@ public final class TablePanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
     }
 
-    public TablePanel(ParserTableModel model, SwingUtils swingUtils, HttpRequestEditor viewer) {
-        this(model, swingUtils);
+    public static TablePanel forParser(
+            ParserTableModel model, MontoyaApi montoyaApi, HttpRequestEditor viewer, Runnable clearLog) {
+        TablePanel panel = new TablePanel(model, montoyaApi.userInterface().swingUtils());
+        JTable table = panel.table;
         table.getSelectionModel().addListSelectionListener(event -> {
             if (event.getValueIsAdjusting()) return;
             int row = table.getSelectedRow();
             viewer.setRequest(row < 0 ? null : model.requestAt(table.convertRowIndexToModel(row)));
         });
+        panel.installContextMenu(new ParserContextMenu(montoyaApi, table, clearLog));
+        return panel;
     }
 
-    public void setContextMenu(JPopupMenu contextMenu) {
+    public static TablePanel forParameters(ParametersTableModel model, SwingUtils swingUtils) {
+        TablePanel panel = new TablePanel(model, swingUtils);
+        panel.installContextMenu(new JPopupMenu());
+        return panel;
+    }
+
+    private void installContextMenu(JPopupMenu contextMenu) {
         JMenuItem exportCsvMenuItem = new JMenuItem("Export to CSV");
         exportCsvMenuItem.addActionListener(e -> {
             try {

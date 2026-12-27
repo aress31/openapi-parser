@@ -6,7 +6,6 @@ import static burp.MyBurpExtension.EXTENSION;
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.ui.editor.EditorOptions;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
-import io.swagger.v3.oas.models.OpenAPI;
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -24,11 +23,9 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import lombok.Getter;
 import swurg.gui.components.HistoryFileChooser;
 import swurg.gui.components.StatusPanel;
 import swurg.gui.components.TextChangeListener;
-import swurg.gui.components.menus.ParserContextMenu;
 import swurg.gui.components.tables.TablePanel;
 import swurg.gui.components.tables.models.ParserTableModel;
 import swurg.workers.Worker;
@@ -37,11 +34,9 @@ public final class ParserPanel extends JPanel {
     private static final String TOOLTIP_TEXT = "Load an OpenAPI document to see its metadata.";
 
     private final MontoyaApi montoyaApi;
+    private final ParserTableModel parserTableModel;
     private final ExecutorService loader = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name(EXTENSION + " loader").factory());
-
-    @Getter
-    private final ParserTableModel parserTableModel = new ParserTableModel();
 
     private final StatusPanel statusPanel = new StatusPanel();
     private final JLabel metadataLabel = new JLabel(UIManager.getIcon("OptionPane.informationIcon"));
@@ -50,9 +45,10 @@ public final class ParserPanel extends JPanel {
     // Clear log invalidates both queued loads and results waiting for Swing.
     private volatile long generation;
 
-    public ParserPanel(MontoyaApi montoyaApi) {
+    public ParserPanel(MontoyaApi montoyaApi, ParserTableModel parserTableModel) {
         super(new BorderLayout());
         this.montoyaApi = montoyaApi;
+        this.parserTableModel = parserTableModel;
         montoyaApi.extension().registerUnloadingHandler(loader::shutdownNow);
         add(createResourcePanel(), BorderLayout.NORTH);
         add(createSplitPane(), BorderLayout.CENTER);
@@ -67,16 +63,13 @@ public final class ParserPanel extends JPanel {
         resourceTextField.setText(resources.getLast());
         long batch = generation;
         loader.execute(() -> {
-            Worker worker = new Worker();
             for (String resource : resources) {
                 if (batch != generation || loader.isShutdown()) return;
                 try {
-                    OpenAPI document = worker.processOpenAPI(resource);
-                    String metadata = worker.parseMetadata(document);
-                    var entries = worker.parseOpenAPI(document);
+                    var document = Worker.load(resource);
                     publish(batch, () -> {
-                        parserTableModel.addRows(entries);
-                        metadataLabel.setToolTipText(metadata);
+                        parserTableModel.addRows(document.entries());
+                        metadataLabel.setToolTipText(document.metadata());
                         statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
                     });
                 } catch (Exception exception) {
@@ -134,8 +127,7 @@ public final class ParserPanel extends JPanel {
     private JSplitPane createSplitPane() {
         var ui = montoyaApi.userInterface();
         HttpRequestEditor viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY);
-        TablePanel table = new TablePanel(parserTableModel, ui.swingUtils(), viewer);
-        table.setContextMenu(new ParserContextMenu(montoyaApi, table.getTable(), this::clearLog));
+        TablePanel table = TablePanel.forParser(parserTableModel, montoyaApi, viewer, this::clearLog);
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Request", viewer.uiComponent());
