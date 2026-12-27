@@ -6,12 +6,15 @@ import burp.api.montoya.ui.editor.HttpRequestEditor;
 import burp.api.montoya.ui.swing.SwingUtils;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
+import java.util.stream.IntStream;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -20,7 +23,8 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.table.TableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
@@ -29,7 +33,6 @@ import swurg.gui.components.menus.ParserContextMenu;
 import swurg.gui.components.tables.models.AnnotatedTableModel;
 import swurg.gui.components.tables.models.ParametersTableModel;
 import swurg.gui.components.tables.models.ParserTableModel;
-import swurg.gui.components.tables.renderers.CustomTableCellRenderer;
 
 public final class TablePanel extends JPanel {
     private final AnnotatedTableModel model;
@@ -59,7 +62,34 @@ public final class TablePanel extends JPanel {
         super(new BorderLayout());
         this.model = model;
         this.swingUtils = swingUtils;
-        table = new JTable(model) {
+        table = createTable();
+        table.getColumn("#").setMaxWidth(table.getFontMetrics(table.getFont()).stringWidth("000000") + 10);
+        table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+
+        // Treat descriptions and parameter values as plain text, even when they contain HTML.
+        var textRenderer = new DefaultTableCellRenderer();
+        textRenderer.putClientProperty("html.disable", Boolean.TRUE);
+        table.setDefaultRenderer(String.class, textRenderer);
+
+        var sorter = new TableRowSorter<>(model);
+        sorter.setSortsOnUpdates(true);
+        table.setRowSorter(sorter);
+
+        add(new FilterPanel(sorter), BorderLayout.NORTH);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+    }
+
+    private JTable createTable() {
+        return new JTable(model) {
+            @Override
+            public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
+                // Set the unselected colours before Swing applies selection and focus.
+                if (renderer instanceof DefaultTableCellRenderer cell) {
+                    applyHighlight(cell, model.highlightAt(convertRowIndexToModel(row)));
+                }
+                return super.prepareRenderer(renderer, row, column);
+            }
+
             @Override
             public Point getPopupLocation(MouseEvent event) {
                 if (event != null) {
@@ -69,22 +99,6 @@ public final class TablePanel extends JPanel {
                 return super.getPopupLocation(event);
             }
         };
-        var columns = table.getColumnModel();
-        columns.getColumn(0).setMaxWidth(table.getFontMetrics(table.getFont()).stringWidth("000000") + 10);
-        // Keep the full column descriptions in the model for CSV exports.
-        for (int i = 0; i < columns.getColumnCount(); i++) {
-            String name = model.getColumnName(i);
-            int details = name.indexOf(" (");
-            if (details > 0) columns.getColumn(i).setHeaderValue(name.substring(0, details));
-        }
-        table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
-        table.setDefaultRenderer(Object.class, new CustomTableCellRenderer(swingUtils));
-        TableRowSorter<TableModel> sorter = new TableRowSorter<>(model);
-        sorter.setSortsOnUpdates(true);
-        table.setRowSorter(sorter);
-
-        add(new FilterPanel(sorter), BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
     }
 
     private void installContextMenu(JPopupMenu contextMenu) {
@@ -107,10 +121,7 @@ public final class TablePanel extends JPanel {
         for (HighlightColor color : HighlightColor.values()) {
             JMenuItem item = new JMenuItem(color.displayName());
             item.setOpaque(true);
-            if (color != HighlightColor.NONE) {
-                item.setBackground(swingUtils.colorForHighLight(color));
-                item.setForeground(Color.BLACK);
-            }
+            if (color != HighlightColor.NONE) applyHighlight(item, color);
             item.addActionListener(e -> {
                 for (int row : table.getSelectedRows()) {
                     model.setHighlight(table.convertRowIndexToModel(row), color);
@@ -120,6 +131,13 @@ public final class TablePanel extends JPanel {
             menu.add(item);
         }
         return menu;
+    }
+
+    private void applyHighlight(JComponent component, HighlightColor highlight) {
+        Color color =
+                highlight == null || highlight == HighlightColor.NONE ? null : swingUtils.colorForHighLight(highlight);
+        component.setBackground(color);
+        component.setForeground(color == null ? null : Color.BLACK);
     }
 
     private void exportTableToCsv() throws IOException {
@@ -134,16 +152,11 @@ public final class TablePanel extends JPanel {
 
         try (var writer = Files.newBufferedWriter(file.toPath());
                 CSVPrinter csv = CSVFormat.DEFAULT.print(writer)) {
-            for (int column = 0; column < model.getColumnCount(); column++) {
-                csv.print(model.getColumnName(column));
-            }
-            csv.println();
+            csv.printRecord(model.getColumnDescriptions());
             for (int row : table.getSelectedRows()) {
                 int modelRow = table.convertRowIndexToModel(row);
-                for (int column = 0; column < model.getColumnCount(); column++) {
-                    csv.print(model.getValueAt(modelRow, column));
-                }
-                csv.println();
+                csv.printRecord(IntStream.range(0, model.getColumnCount())
+                        .mapToObj(column -> model.getValueAt(modelRow, column)));
             }
         }
     }

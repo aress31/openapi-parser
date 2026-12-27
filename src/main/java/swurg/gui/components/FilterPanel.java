@@ -14,8 +14,6 @@ public final class FilterPanel extends JPanel {
     private final JTextField filter = new JTextField(32);
     private final JLabel hits = new JLabel();
 
-    private boolean invalid;
-
     public FilterPanel(TableRowSorter<?> sorter) {
         super(new BorderLayout(6, 0));
         setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
@@ -33,26 +31,22 @@ public final class FilterPanel extends JPanel {
     private void updateFilter() {
         String regex = filter.getText();
         try {
-            sorter.setRowFilter(regex.isBlank() ? null : RowFilter.regexFilter(regex));
-            invalid = false;
+            if (regex.isBlank()) {
+                sorter.setRowFilter(null);
+                hits.setText("");
+            } else {
+                sorter.setRowFilter(RowFilter.regexFilter(regex));
+            }
             filter.setToolTipText(null);
         } catch (PatternSyntaxException e) {
-            invalid = true;
-            filter.setToolTipText(e.getDescription());
             sorter.setRowFilter(null);
+            filter.setToolTipText(e.getDescription());
+            hits.setText("Invalid regex");
         }
-        updateCount();
     }
 
     private void updateCount() {
-        if (invalid) {
-            hits.setText("Invalid regex");
-            return;
-        }
-        if (sorter.getRowFilter() == null) {
-            hits.setText("");
-            return;
-        }
+        if (sorter.getRowFilter() == null) return;
         int count = sorter.getViewRowCount();
         hits.setText(count == 1 ? "1 hit" : count + " hits");
     }

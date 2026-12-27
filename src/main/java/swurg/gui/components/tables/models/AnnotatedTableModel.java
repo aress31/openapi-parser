@@ -1,13 +1,16 @@
 package swurg.gui.components.tables.models;
 
 import burp.api.montoya.core.HighlightColor;
+import java.util.List;
 import javax.swing.table.AbstractTableModel;
+import lombok.Getter;
 
 public abstract class AnnotatedTableModel extends AbstractTableModel {
-    private final String[] columns;
+    @Getter
+    private final List<String> columnDescriptions;
 
     AnnotatedTableModel(String... columns) {
-        this.columns = columns;
+        columnDescriptions = List.of(columns);
     }
 
     public abstract HighlightColor highlightAt(int row);
@@ -16,12 +19,15 @@ public abstract class AnnotatedTableModel extends AbstractTableModel {
 
     @Override
     public int getColumnCount() {
-        return columns.length;
+        return columnDescriptions.size();
     }
 
     @Override
     public String getColumnName(int column) {
-        return columns[column];
+        // Swing uses short headings. CSV exports keep the full descriptions.
+        String description = columnDescriptions.get(column);
+        int details = description.indexOf(" (");
+        return details > 0 ? description.substring(0, details) : description;
     }
 
     @Override
