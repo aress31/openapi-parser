@@ -2,30 +2,25 @@ package swurg.parser
 
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.http.message.HttpRequestResponse
-import burp.api.montoya.persistence.Preferences
 import burp.api.montoya.ui.editor.EditorOptions
 import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.DocumentSource
 import swurg.openapi.ParsedDocument
 import swurg.ui.components.EmptyState
+import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
+import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import swurg.ui.tables.TablePanel
 import java.awt.BorderLayout
 import java.awt.CardLayout
-import java.awt.GridBagConstraints
-import java.awt.GridBagLayout
-import java.awt.Insets
+import java.awt.GridLayout
 import javax.swing.JButton
-import javax.swing.JFileChooser
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSplitPane
 import javax.swing.JTabbedPane
-import javax.swing.JTextField
-import javax.swing.UIManager
-import javax.swing.border.EmptyBorder
 
 internal class ParserPanel(
     api: MontoyaApi,
@@ -36,17 +31,15 @@ internal class ParserPanel(
     private val log = api.logging()
     private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
 
-    private val metadata = JLabel(UIManager.getIcon("OptionPane.informationIcon")).apply { isVisible = false }
-    private val resourceField = JTextField()
+    private val resourceField = DocumentField(api.persistence().preferences())
     private val errorLabel =
-        JLabel("", JLabel.CENTER).apply {
+        JLabel("", JLabel.CENTER).styled(Styles.ERROR).apply {
             putClientProperty("html.disable", true)
-            border = EmptyBorder(5, 5, 5, 5)
             isVisible = false
         }
 
     init {
-        add(resourcePanel { browseForDocument(api.persistence().preferences()) }, BorderLayout.NORTH)
+        add(resourcePanel(), BorderLayout.NORTH)
         val cards = CardLayout()
         val content =
             JPanel(cards).apply {
@@ -58,7 +51,7 @@ internal class ParserPanel(
         parserModel.onRequestsChanged { requests, source ->
             val empty = requests.isEmpty()
             cards.show(content, if (empty) "empty" else "requests")
-            if (empty) metadata.isVisible = false
+            if (empty) resourceField.metadata = null
             onRequestsChanged(requests, source)
         }
     }
@@ -69,8 +62,7 @@ internal class ParserPanel(
 
     private fun showDocument(document: ParsedDocument) {
         parserModel.addDocument(document)
-        metadata.toolTipText = document.metadata
-        metadata.isVisible = document.metadata.isNotBlank()
+        resourceField.metadata = document.metadata
         errorLabel.isVisible = false
     }
 
@@ -81,49 +73,30 @@ internal class ParserPanel(
         val message = "Unable to read the OpenAPI resource: $resource"
         log.logToError(message, cause)
         with(errorLabel) {
-            foreground = UIManager.getColor("BurpPalette.red1")
             text = "$message. Check the extension's error log for details."
             isVisible = true
         }
     }
 
-    private fun resourcePanel(onBrowse: () -> Unit) =
-        JPanel(GridBagLayout()).apply {
-            border = EmptyBorder(4, 5, 4, 5)
-            add(JLabel("Parse from local file or URL:").apply { labelFor = resourceField })
-            val field =
-                GridBagConstraints().apply {
-                    weightx = 1.0
-                    insets = Insets(0, 5, 0, 0)
-                    fill = GridBagConstraints.HORIZONTAL
-                }
-            add(resourceField, field)
-
+    private fun resourcePanel() =
+        JPanel(BorderLayout(8, 0)).styled(Styles.TOOLBAR).apply {
+            add(JLabel("Document").apply { labelFor = resourceField }, BorderLayout.WEST)
+            add(resourceField)
             val load =
-                JButton("Load").apply {
+                JButton("Load").styled(Styles.LOAD).apply {
                     isEnabled = false
                     addActionListener { loadResources(listOf(resourceField.text)) }
                 }
             resourceField.addActionListener { load.doClick(0) }
             resourceField.onTextChange { load.isEnabled = it.isNotBlank() }
 
-            val browse = JButton("Browse").apply { addActionListener { onBrowse() } }
-            add(
-                JPanel().apply {
-                    add(metadata)
-                    add(browse)
+            val buttons =
+                JPanel(GridLayout(1, 2, 8, 0)).apply {
+                    add(JButton("Browse").styled(Styles.BUTTON).apply { addActionListener { resourceField.browse() } })
                     add(load)
-                },
-            )
+                }
+            add(buttons, BorderLayout.EAST)
         }
-
-    private fun browseForDocument(preferences: Preferences) {
-        with(HistoryFileChooser(preferences)) {
-            if (showOpenDialog(this@ParserPanel) == JFileChooser.APPROVE_OPTION) {
-                resourceField.text = selectedFile.absolutePath
-            }
-        }
-    }
 
     private fun emptyState(): EmptyState {
         val sample =
@@ -146,11 +119,11 @@ internal class ParserPanel(
         val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
         val table = TablePanel(parserModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
         table.onSelectionChanged { row -> viewer.setRequest(row?.let(parserModel::requestAt)) }
-        val tabs = JTabbedPane().apply { addTab("Request", viewer.uiComponent()) }
+        val tabs = JTabbedPane().styled(Styles.REQUEST_TABS).apply { addTab("Request", viewer.uiComponent()) }
         // Let resizeWeight control the initial split too.
         table.preferredSize = table.minimumSize
         tabs.preferredSize = tabs.minimumSize
-        return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).apply { resizeWeight = 0.6 }
+        return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).styled(Styles.SPLIT).apply { resizeWeight = 0.6 }
     }
 
     private fun clearLog() {

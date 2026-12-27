@@ -2,6 +2,8 @@ package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
+import swurg.ui.components.Styles
+import swurg.ui.components.styled
 import java.awt.Color
 import java.awt.Component
 import java.awt.Point
@@ -25,8 +27,10 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         get() = selectedRows.map(::convertRowIndexToModel)
 
     init {
+        styled(Styles.TABLE)
+        tableHeader.styled(Styles.HEADER)
         rowSorter = sorter
-        getColumn("#").maxWidth = getFontMetrics(font).stringWidth("000000") + 10
+        getColumn("#").maxWidth = getFontMetrics(font).stringWidth("000000") + 16
         putClientProperty("terminateEditOnFocusLost", true)
         // Descriptions and parameter values can contain literal HTML.
         val textRenderer = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }

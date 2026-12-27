@@ -4,13 +4,14 @@ import burp.api.montoya.logging.Logging
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
+import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
+import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Desktop
 import java.awt.Dimension
-import java.awt.Font
 import java.awt.GridBagLayout
 import java.awt.GridLayout
 import java.io.IOException
@@ -26,7 +27,6 @@ import javax.swing.JScrollPane
 import javax.swing.JSeparator
 import javax.swing.JTextArea
 import javax.swing.SwingConstants
-import javax.swing.border.EmptyBorder
 
 private const val REPOSITORY = "https://github.com/aress31/openapi-parser"
 private const val STORE = "https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c"
@@ -56,28 +56,15 @@ internal class AboutPanel(
             add(footer())
             components.filterIsInstance<JComponent>().forEach { it.alignmentX = LEFT_ALIGNMENT }
         }
-        val page =
-            JPanel(GridBagLayout()).apply {
-                border = EmptyBorder(24, 20, 24, 20)
-                add(column)
-            }
-        add(
-            JScrollPane(page).apply {
-                border = null
-                verticalScrollBar.unitIncrement = 16
-            },
-        )
+        val page = JPanel(GridBagLayout()).styled(Styles.ABOUT).apply { add(column) }
+        add(JScrollPane(page).styled(Styles.FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
     }
 
     private fun header(): Box {
-        val version =
-            JLabel("v$EXTENSION_VERSION").apply {
-                font = Font(Font.MONOSPACED, Font.PLAIN, font.size)
-                putClientProperty("FlatLaf.style", "border: 3,7,3,7,#818b9b60,1,8")
-            }
+        val version = JLabel("v$EXTENSION_VERSION").styled(Styles.VERSION)
         val title =
             Box.createHorizontalBox().apply {
-                add(heading(EXTENSION_NAME, 15))
+                add(JLabel(EXTENSION_NAME).styled(Styles.TITLE))
                 add(Box.createHorizontalStrut(12))
                 add(version)
                 add(Box.createHorizontalGlue())
@@ -87,14 +74,12 @@ internal class AboutPanel(
                 "Inspect requests from Swagger 2.0 and OpenAPI 3.0.x or 3.1.x documents in Burp Suite.",
                 2,
                 0,
-            ).apply {
+            ).styled(Styles.DESCRIPTION).apply {
                 lineWrap = true
                 wrapStyleWord = true
                 isEditable = false
                 isFocusable = false
                 isOpaque = false
-                border = null
-                styleCaption()
             }
         val identity =
             JPanel(BorderLayout(0, 8)).apply {
@@ -111,7 +96,7 @@ internal class AboutPanel(
     }
 
     private fun resources() =
-        card(BoxLayout.Y_AXIS, "1,1,1,1").apply {
+        card(BoxLayout.Y_AXIS, Styles.RESOURCES).apply {
             add(resource("GitHub repository", Feather.GITHUB, "aress31/openapi-parser", REPOSITORY))
             add(JSeparator())
             add(resource("BApp Store", Feather.PACKAGE, "PortSwigger", STORE))
@@ -133,12 +118,9 @@ internal class AboutPanel(
                 horizontalTextPosition = SwingConstants.LEADING
                 iconTextGap = 14
             }
-        return link(title, url, glyph).apply {
+        return link(title, url, glyph, Styles.RESOURCE_LINK).apply {
             horizontalTextPosition = SwingConstants.TRAILING
             horizontalAlignment = SwingConstants.LEADING
-            iconTextGap = 14
-            font = font.deriveFont(Font.BOLD, font.size2D + 1)
-            border = EmptyBorder(18, 20, 18, 20)
             maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
             alignmentX = CENTER_ALIGNMENT
             layout = BorderLayout()
@@ -147,13 +129,13 @@ internal class AboutPanel(
     }
 
     private fun developer() =
-        card(BoxLayout.X_AXIS, "18,20,18,14").apply {
+        card(BoxLayout.X_AXIS, Styles.DEVELOPER).apply {
             add(SvgImage("/images/aegis-cyber-icon.svg", 44))
             add(Box.createHorizontalStrut(16))
             add(
                 JPanel(GridLayout(2, 1, 0, 3)).apply {
                     isOpaque = false
-                    add(heading("Alexandre Teyar", 2))
+                    add(heading("Alexandre Teyar"))
                     add(caption("Aegis Cyber"))
                 },
             )
@@ -174,11 +156,10 @@ internal class AboutPanel(
         label: String,
         url: String,
         glyph: Feather = Feather.EXTERNAL_LINK,
-    ) = JButton(label).apply {
-        putClientProperty("JButton.buttonType", "toolBarButton")
+        style: String = Styles.LINK,
+    ) = JButton(label).styled(style).apply {
         horizontalTextPosition = SwingConstants.LEADING
         icon = themedIcon(glyph)
-        iconTextGap = 6
         cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         toolTipText = url
         addActionListener {
@@ -193,23 +174,10 @@ internal class AboutPanel(
 
     private fun card(
         axis: Int,
-        padding: String,
-    ) = JPanel().apply {
-        layout = BoxLayout(this, axis)
-        putClientProperty("FlatLaf.style", "background: \$Table.background; arc: 12; border: $padding,#818b9b50,1,12")
-    }
+        style: String,
+    ) = JPanel().styled(style).apply { layout = BoxLayout(this, axis) }
 
-    private fun heading(
-        text: String,
-        increase: Int = 1,
-    ) = JLabel(text).apply {
-        font = font.deriveFont(Font.BOLD, font.size2D + increase)
-    }
+    private fun heading(text: String) = JLabel(text).styled(Styles.SECTION)
 
-    private fun caption(text: String) = JLabel(text).apply { styleCaption() }
-
-    private fun JComponent.styleCaption() {
-        font = font.deriveFont(Font.PLAIN, font.size2D + 1)
-        putClientProperty("FlatLaf.style", "[light]foreground: #536073; [dark]foreground: #b4bdca")
-    }
+    private fun caption(text: String) = JLabel(text).styled(Styles.CAPTION)
 }

@@ -2,12 +2,11 @@ package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
+import swurg.ui.components.Styles
+import swurg.ui.components.styled
 import java.awt.BorderLayout
-import java.io.IOException
-import javax.swing.JFileChooser
 import javax.swing.JMenu
 import javax.swing.JMenuItem
-import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
@@ -20,9 +19,9 @@ internal class TablePanel<M : AnnotatedTableModel>(
     private val table = AnnotatedTable(model, swingUtils)
 
     init {
-        table.componentPopupMenu = contextMenu(table).apply { addTableActions() }
+        table.componentPopupMenu = contextMenu(table).styled(Styles.POPUP).apply { addTableActions() }
         add(FilterPanel(table.sorter), BorderLayout.NORTH)
-        add(JScrollPane(table))
+        add(JScrollPane(table).styled(Styles.SCROLL))
     }
 
     fun onSelectionChanged(action: (Int?) -> Unit) {
@@ -34,13 +33,15 @@ internal class TablePanel<M : AnnotatedTableModel>(
     private fun JPopupMenu.addTableActions() {
         if (componentCount > 0) addSeparator()
         add(highlightMenu())
-        item("Export to CSV", ::exportSelection)
+        item("Export to CSV", table::exportCsv)
+        components.filterIsInstance<JMenuItem>().forEach { it.styled(Styles.MENU_ITEM) }
     }
 
     private fun highlightMenu() =
         JMenu("Highlight").apply {
+            popupMenu.styled(Styles.POPUP)
             for (color in HighlightColor.entries) {
-                val item = add(color.displayName())
+                val item = add(color.displayName()).styled(Styles.MENU_ITEM)
                 item.isOpaque = true
                 if (color != HighlightColor.NONE) table.applyHighlight(item, color)
                 item.addActionListener {
@@ -49,16 +50,6 @@ internal class TablePanel<M : AnnotatedTableModel>(
                 }
             }
         }
-
-    private fun exportSelection() {
-        val chooser = JFileChooser().apply { dialogTitle = "Specify a file to save the CSV data" }
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return
-        try {
-            table.tableModel.writeCsv(chooser.selectedFile, table.selectedModelRows)
-        } catch (e: IOException) {
-            JOptionPane.showMessageDialog(this, e.message, "CSV export failed", JOptionPane.ERROR_MESSAGE)
-        }
-    }
 }
 
 internal fun JPopupMenu.item(

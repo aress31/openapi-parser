@@ -18,6 +18,8 @@ dependencies {
     implementation(libs.swagger.parser)
     implementation(libs.swagger.models)
     implementation(libs.commons.csv)
+    // Bundle SystemFileChooser and its native libraries. Burp still installs the look and feel.
+    implementation(libs.flatlaf)
     implementation(libs.ikonli.swing)
     implementation(libs.ikonli.feather)
     implementation(libs.jsvg)

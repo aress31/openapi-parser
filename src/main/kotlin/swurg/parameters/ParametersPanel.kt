@@ -5,13 +5,16 @@ import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.ui.swing.SwingUtils
 import swurg.openapi.DocumentSource
 import swurg.ui.components.EmptyState
+import swurg.ui.components.Styles
+import swurg.ui.components.styled
 import swurg.ui.tables.TablePanel
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
-import javax.swing.BorderFactory
+import java.awt.FlowLayout
 import javax.swing.JCheckBox
 import javax.swing.JEditorPane
+import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JSplitPane
@@ -77,13 +80,9 @@ private class ParameterEditor(
 
     init {
         val table = TablePanel(model, swingUtils)
-        val help =
-            JScrollPane(helpPane()).apply {
-                border = BorderFactory.createTitledBorder("How To")
-                preferredSize = Dimension(300, 200)
-            }
+        val help = JScrollPane(helpPane()).styled(Styles.SCROLL).apply { preferredSize = Dimension(300, 200) }
         val split =
-            JSplitPane(JSplitPane.HORIZONTAL_SPLIT, table, help).apply {
+            JSplitPane(JSplitPane.HORIZONTAL_SPLIT, table, help).styled(Styles.SPLIT).apply {
                 resizeWeight = 0.75
                 isOneTouchExpandable = true
             }
@@ -92,7 +91,7 @@ private class ParameterEditor(
     }
 
     private fun helpPane() =
-        JEditorPane().apply {
+        JEditorPane().styled(Styles.HELP).apply {
             val help = checkNotNull(ParameterEditor::class.java.getResource("/howTo.html")) { "Missing parameter help" }
             // Burp can disable HTML again when applying its theme to the bundled help.
             putClientProperty("html.disable", null)
@@ -106,13 +105,21 @@ private class ParameterEditor(
             caretPosition = 0
         }
 
-    private fun ParameterReplacements.scopePanel() =
-        JPanel().apply {
-            border = BorderFactory.createTitledBorder("Match/Replace Scope")
-            for (tool in tools) {
-                val checkBox = JCheckBox(tool.toolName(), tool.isInScope)
-                checkBox.addItemListener { tool.isInScope = checkBox.isSelected }
-                add(checkBox)
+    private fun ParameterReplacements.scopePanel(): JScrollPane {
+        val scope =
+            JPanel(FlowLayout(FlowLayout.LEADING, 8, 0)).apply {
+                add(JLabel("Match/Replace Scope").styled(Styles.SCOPE))
+                for (tool in tools) {
+                    val checkBox = JCheckBox(tool.toolName(), tool.isInScope).styled(Styles.CHECKBOX)
+                    checkBox.addItemListener { tool.isInScope = checkBox.isSelected }
+                    add(checkBox)
+                }
             }
-        }
+        return object : JScrollPane(scope, VERTICAL_SCROLLBAR_NEVER, HORIZONTAL_SCROLLBAR_AS_NEEDED) {
+            override fun getPreferredSize(): Dimension =
+                super.getPreferredSize().apply {
+                    if (width > this@ParameterEditor.width) height += horizontalScrollBar.preferredSize.height
+                }
+        }.styled(Styles.SCOPE_BAR)
+    }
 }

@@ -16,7 +16,7 @@ Use Burp Suite **2026.7 or later**. Burp’s native installers include Java. If 
 ## Quick start
 
 1. Open **OpenAPI Parser → Parser**.
-2. Choose a file with **Browse** or paste a document URL, then click **Load**.
+2. Use **Browse**, pick a recent file from the clock menu, or paste a document URL. Click **Load**.
 3. Select a row to inspect the request. To edit it, right-click and choose **Send to Repeater**.
 
 You can also right-click a document in **Target → Site map** and choose **Send to OpenAPI Parser**.
