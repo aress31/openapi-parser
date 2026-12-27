@@ -1,40 +1,42 @@
-apply plugin: 'java'
+plugins {
+    id 'java'
+    alias(libs.plugins.shadow)
+    alias(libs.plugins.spotless)
+}
 
 repositories {
     mavenCentral()
 }
 
-/*
-targetCompatibility = '1.8'
-sourceCompatibility = '1.8'
-*/
-
 dependencies {
-    // Compile-time only dependencies
-    compileOnly "org.projectlombok:lombok:1.18.30"
-    annotationProcessor "org.projectlombok:lombok:1.18.30"
+    // Burp provides the Montoya API at runtime.
+    compileOnly libs.montoya.api
 
-    // Runtime dependencies
-    implementation "io.swagger.parser.v3:swagger-parser:2.1.19"
-    implementation 'io.swagger.core.v3:swagger-models:2.2.19'
-    implementation 'net.portswigger.burp.extensions:montoya-api:2023.12.1'
-    implementation "org.apache.commons:commons-collections4:4.4"
-    implementation "org.apache.xmlgraphics:batik-swing:1.17"
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+
+    implementation libs.swagger.parser
+    implementation libs.swagger.models
+    implementation libs.commons.collections4
+    implementation libs.batik.swing
 }
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(20))
+tasks.withType(JavaCompile).configureEach {
+    // Target Burp's Java 21 runtime even when compiling with a newer JDK.
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+spotless {
+    java {
+        palantirJavaFormat(libs.versions.palantirJavaFormat.get())
     }
 }
 
-task fatJar(type: Jar) {
-    archiveBaseName = project.name + '-all'
-    duplicatesStrategy = 'exclude'
-    from { 
-        configurations.runtimeClasspath.collect { 
-            it.isDirectory() ? it : zipTree(it) 
-        }
+tasks.named('shadowJar') {
+    // Preserve service providers from all of the parser and Batik dependencies.
+    filesMatching('META-INF/services/**') {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
-    with jar
+    mergeServiceFiles()
 }

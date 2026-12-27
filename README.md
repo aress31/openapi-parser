@@ -1,123 +1,136 @@
-# openapi-parser
+# OpenAPI Parser
 
-[![Java CI with Gradle](https://github.com/aress31/openapi-parser/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/aress31/openapi-parser/actions/workflows/gradle-build.yml)
-<a href="https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c"><img alt="bapp store" src="https://img.shields.io/badge/BApp-Published-orange.svg"></a>
-<a href="https://www.java.com"><img alt="lang" src="https://img.shields.io/badge/Lang-Java-blue.svg"></a>
-<a href="https://opensource.org/licenses/Apache-2.0"><img alt="license" src="https://img.shields.io/badge/License-Apache%202.0-red.svg"></a>
-<img alt="version" src="https://img.shields.io/badge/Version-2.3-green.svg">
+<img align="right" src="src/main/resources/images/@96px.png" alt="" width="80" height="80">
 
-> [!UPDATE]
-> This extension has been updated to use the latest [Burp Montoya Java API](https://portswigger.github.io/burp-extensions-montoya-api/javadoc/burp/api/montoya/package-summary.html). The extension has undergone a complete overhaul to improve both its `UI`/`UX` and performance. These changes ensure that the extension is modern and optimised for use.
+[![CI](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml)
+[![BApp Store](https://img.shields.io/badge/BApp_Store-4.1-orange)](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
+[![Java 21](https://img.shields.io/badge/Java-21-blue)](#requirements)
+[![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-## openapi-parser is a `Burp Suite` extension designed for `OpenAPI`-based `API` testing
+OpenAPI Parser turns an API description into a table of HTTP requests in Burp Suite. Load a **Swagger 2.0**, **OpenAPI 3.0** or **OpenAPI 3.1** document in JSON or YAML, then select an operation to inspect its request.
 
-> The `OpenAPI` Specification (`OAS`) defines a standard, programming language-agnostic interface description for `REST` `APIs`, which allows both humans and computers to discover and understand the capabilities of a service without requiring access to source code, additional documentation, or inspection of network traffic. When properly defined via `OpenAPI`, a consumer can understand and interact with the remote service with a minimal amount of implementation logic. Similar to what interface descriptions have done for lower-level programming, the `OpenAPI` Specification removes guesswork in calling a service.
->
-> Use cases for machine-readable `API` definition documents include, but are not limited to: interactive documentation; code generation for documentation, clients, and servers; and automation of test cases. `OpenAPI` documents describe an `API`'s services and are represented in either `YAML` or `JSON` formats. These documents may either be produced and served statically or be generated dynamically from an application.
->
-> \- [`OpenAPI` Initiative](https://github.com/OAI/`OpenAPI`-Specification)
-
-Performing security assessment of `OpenAPI`-based `APIs` can be a tedious task due to `Burp Suite` (industry standard) lacking native `OpenAPI` parsing capabilities. A solution to this situation, is to use third-party tools (e.g. `SOAP-UI`) or to implement custom scripts (often on a per engagement basis) to handle the parsing of `OpenAPI` documents and integrate/chain the results to `Burp Suite` to use its first class scanning capabilities.
-
-openapi-parser is an `OpenAPI` parser that aims to streamline this entire process by allowing security professionals to use `Burp Suite` as a standalone tool for security assessment of `OpenAPI`-based `APIs`.
-
-## Features
-
-- `OpenAPI` documents can be parsed either from a supplied file or URL. The extension can fetch `OpenAPI` documents directly from a URL using the `Send to Swagger Parser` feature under the `Target -> Site map` context menu.
-- Parse `OpenAPI` documents, formerly known as the `Swagger specification`, fully compliant with `OpenAPI` 2.0/3.0 Specifications (`OAS`).
-- Requests can be directly viewed/edited within the extension prior to sending them to other Burp tools.
-- Requests can be sent to the `Comparer`, `Intruder`, `Organizer`, `Repeater`, `Scanner`, `Site map` and `Scope` Burp tools.
-- Requests matching specific criterias (detailed in the 'Parameters' tab) can be intercepted to automatically match and replace the parsed parameters default values defined in the 'Parameters' tab. This feature allows for fine-tuning of the requests prior to sending them to other Burp tools (e.g., scanner). Edited requests can be viewed within the 'Modified Request (`OpenAPI` Parser)' tab of Burp's message editor.
-- Row highlighting allowing pentesters to highlight "interesting" `API` calls and/or colour code them for reporting purposes.
-- Includes an export to `CSV` feature, allowing users to easily export selected `API` requests in `CSV` format for further analysis or reporting.
-- Supports both `JSON` and `YAML` formats.
+[Install](#installation) · [Try an example](#quick-start) · [Build from source](#build-from-source) · [Report a bug](https://github.com/aress31/openapi-parser/issues/new/choose)
 
 ## Requirements
 
-### 1. System requirements
-
-- Operating System: Compatible with `Linux`, `macOS`, and `Windows` operating systems.
-- Java Development Kit (JDK): `Version 11` or later.
-- Burp Suite Professional or Community Edition: `Version 2023.11.1.3` or later.
-
-  > [!IMPORTANT]
-  > Please note that using any version lower than `2023.3.2` may result in a [java.lang.NoSuchMethodError](https://forum.portswigger.net/thread/montoya-api-nosuchmethoderror-275048be). It is crucial to use the specified version or a more recent one to avoid this issue.
-
-### 2. Build tool
-
-- Gradle: `Version 8.5` or later (recommended). The [build.gradle](https://github.com/aress31/openapi-parser/blob/main/lib/build.gradle) file is provided in the project repository.
-
-### 3. Environment variables
-
-- Set up the `JAVA_HOME` environment variable to point to the `JDK` installation directory.
-
-Please ensure that all system requirements, including a compatible version of `Burp Suite`, are met before building and running the project. Note that the project's external dependencies will be automatically managed and installed by `Gradle` during the build process. Adhering to the requirements will help avoid potential issues and reduce the need for opening new issues in the project repository.
+- **To use the extension**, run a current release of Burp Suite Community Edition or Professional. Burp's native installers include Java. If you [launch Burp from a JAR](https://portswigger.net/burp/documentation/desktop/troubleshooting/launch-from-command-line), use Java 21 or newer.
+- **To build from source**, install JDK 21 or 25. The repository includes the Gradle wrapper.
 
 ## Installation
 
-### 1. Compilation
+In Burp, open **Extensions → BApp Store**, select [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) and click **Install**. The **OpenAPI Parser** tab appears when the extension loads.
 
-1. Ensure you have [Gradle](https://gradle.org/) installed and configured.
+If you have a [locally built JAR](#build-from-source) or a CI artifact, open **Extensions → Installed**, click **Add extension** and [load the JAR](https://portswigger.net/burp/documentation/desktop/extend-burp/extensions/installing/manual-install). Choose **`openapi-parser-all.jar`**. It bundles the parser and its runtime dependencies.
 
-2. Download the `openapi-parser` repository:
+## Quick start
 
-   ```bash
-   git clone https://github.com/aress31/openapi-parser
-   cd .\openapi-parser\
-   ```
+1. Open **OpenAPI Parser → Parser**.
+2. Click **Browse** to choose a JSON or YAML file, or paste the document's URL. Click **Load**.
+3. Select a row to see the generated request in the read-only **Request** pane. Hover over the information icon beside **Browse** to see the document's metadata.
 
-3. Build the standalone `jar`:
+<details>
+<summary>Try a local example with one operation</summary>
 
-   ```bash
-   ./gradlew fatJar
-   ```
+Save this as `library.yaml` and load it with **Browse** and **Load**. You should see one row for `GET /books` on `example.invalid`. You can inspect it without a running API.
 
-### 2. Loading the Extension Into `Burp Suite`
+```yaml
+openapi: 3.0.3
+info:
+  title: Library
+  version: "1.0"
+servers:
+  - url: https://example.invalid
+paths:
+  /books:
+    get:
+      description: List books
+      responses:
+        "200":
+          description: OK
+components:
+  schemas: {}
+```
 
-To install `openapi-parser` in `Burp Suite`, first go to the `Extensions` tab and click on the `Add` button. Then, select the `openapi-parser-all` jar file located in the `.\build\libs` folder to load the extension.
+Keep the empty `schemas` map in this example. The current request generator expects a `components` section even when the document defines no reusable schemas.
 
-Alternatively, you can skip the [Compilation](#1-compilation) step entirely and download the extension directly from the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
+</details>
 
-_Note: The version distributed on the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) might be lagging behind the version available on this repository._
+You can also right-click a specification in **Target → Site map** and choose **Send to OpenAPI Parser**. The extension fetches the document from its URL.
 
-## Roadmap
+### Working with requests
 
-- [ ] Beautify the graphical user interface.
-- [ ] Deep parsing of `OpenAPI` schemas to collect all nested parameters along with their example/type.
-- [ ] Code simplification/refactoring.
-  - [x] Use `MyHttpRequest` instead of `RequestWithMetadata`.
-- [x] Enable cells editing to change `API` calls directly from the `GUI`.
-- [ ] Fix the custom request editor tab to work properly with intercepted requests based on the match and replace rulesets.
-- [x] Further optimise the source code.
-- [ ] Implement support for authenticated testing (via user-supplied `API`-keys).
-- [x] Improve the `Param` column by adding parameters type (e.g. `inquery`, `inbody`).
-- [x] Improve the tables and context menus.
-- [x] Increase the extension verbosity (via the bottom panel).
+- **Find an operation.** Sort by column or enter a case-sensitive regular expression in **Filter**. For example, `^GET$` matches rows with a `GET` method.
+- **Review or edit a request.** Right-click a row and choose **Send to Repeater** to edit it. The menu also offers Comparer, Intruder, Organizer, Scanner, scope and site map actions where available.
+- **Organise and export.** Select one or more rows, then right-click and choose **Highlight** or **Export to CSV**. CSV export includes only the selected rows.
+- **Start over.** Loading another document appends rows. Choose **Clear log** from the context menu to empty the table first.
 
-See [TODO](TODO.md) for additional outstanding tasks.
+### Parameter replacements
 
-## Project Information
+The **Parameters** tab appears once the parser has generated requests. Enter a replacement in **Edited Value** and choose which Burp tools it applies to under **Match/Replace Scope**. Proxy and Repeater are selected by default.
 
-In July 2016, after posting a request for improvement on the [PortSwigger support forum](https://support.portswigger.net/customer/portal/questions/16358278-swagger-parser-and-wsdler-improvement), I decided to take the initiative and to implement a solution myself.
+> [!IMPORTANT]
+> Replacements apply to outgoing requests from the selected tools when the parameter name, type and original value match. They can affect requests to other hosts. Adding or removing rows in **Parser** rebuilds the parameter table and clears your edits.
 
-The extension is still in development, feedback, comments and contributions are therefore much appreciated.
+### Troubleshooting
 
-## Sponsor 💖
+| Symptom | What to check |
+| --- | --- |
+| The extension fails to load | Check **Extensions → Installed → OpenAPI Parser → Errors**. For a local build, confirm you selected the JAR ending in `-all.jar`. |
+| A minimal OpenAPI 3 document fails to load | Check for a `components` section. If the document has none, try adding the empty section from the [example](#quick-start). |
+| A request shows `example.com` | The parser uses this fallback for relative server URLs. Check the document's server URL and use an absolute HTTP or HTTPS URL. |
+| An operation or field is missing | The parser skips `OPTIONS` operations. Request body generation handles top-level properties of referenced schemas and does not recursively expand nested objects. |
 
-If this extension has saved you time and hassle during a security assessment, consider showing some love by sponsoring a cup of coffee ☕ for the developer. It's the fuel that powers development, after all. Just hit that shiny `Sponsor` button at the top of the page or [click here](https://github.com/sponsors/aress31) to contribute and keep the caffeine flowing. 💸
+## Build from source
 
-## Reporting Issues
+Set `JAVA_HOME` to your JDK directory or add its `bin` directory to `PATH`. The first build downloads Gradle and the project dependencies.
 
-Did you find a bug? Well, don't just let it crawl around! Let's squash it together like a couple of bug whisperers! 🐛💪
+```sh
+git clone https://github.com/aress31/openapi-parser.git
+cd openapi-parser
+```
 
-Please report any issues on the [GitHub issues tracker](https://github.com/aress31/openapi-parser/issues). Together, we'll make this extension as reliable as a cockroach surviving a nuclear apocalypse! 🚀
+| Task | Linux and macOS | Windows PowerShell |
+| --- | --- | --- |
+| Package the extension | `./gradlew shadowJar` | `.\gradlew.bat shadowJar` |
+| Run the full CI build | `./gradlew build --stacktrace --warning-mode all` | `.\gradlew.bat build --stacktrace --warning-mode all` |
+
+Both commands produce **`build/libs/openapi-parser-all.jar`**. [Load this file in Burp](#installation). The full build also produces a smaller `openapi-parser.jar` without the runtime dependencies. Burp supplies the Montoya API.
+
+### Java formatting
+
+[Spotless](https://github.com/diffplug/spotless/tree/main/plugin-gradle) uses Palantir Java Format for all Java sources. Run `spotlessApply` before committing. The full Gradle build runs `spotlessCheck` and reports formatting differences without rewriting files.
+
+| Task | Linux and macOS | Windows PowerShell |
+| --- | --- | --- |
+| Check formatting | `./gradlew spotlessCheck` | `.\gradlew.bat spotlessCheck` |
+| Apply formatting | `./gradlew spotlessApply` | `.\gradlew.bat spotlessApply` |
+
+### Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main` and pull requests targeting `main`. Both jobs run `build` (including `check` and `shadowJar`) and target Java 21.
+
+- **JDK 21** builds the downloadable `openapi-parser-all.jar` artifact.
+- **JDK 25** verifies that contributors can build with a newer compiler.
+
+The project has no automated tests yet. For a manual check, load the built JAR in Burp and try the [quick start](#quick-start).
+
+### Maintaining the build
+
+| File | What it controls |
+| --- | --- |
+| [`gradle/libs.versions.toml`](gradle/libs.versions.toml) | Library, plugin and formatter versions. Change a version here and run the full build. |
+| [`build.gradle`](build.gradle) | Dependency aliases, the Java 21 target, Spotless formatting and Shadow packaging. Compilation and annotation processing share `libs.lombok`. |
+| [`gradle/wrapper/gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties) | Gradle distribution and checksum. When [upgrading the wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html#sec:upgrading_wrapper), supply the new checksum with `--gradle-distribution-sha256-sum`. |
+| [`gradle.properties`](gradle.properties) | Configuration caching. Append `--no-configuration-cache` to a Gradle command to bypass the cache for one run. |
 
 ## Contributing
 
-Looking to make a splash with your mad coding skills? 💻
+[Report a bug or request a feature](https://github.com/aress31/openapi-parser/issues/new/choose). For bugs, include the Burp, extension and Java versions, a minimal example and the expected and actual results. Remove credentials, tokens and private URLs before sharing files or logs.
 
-Awesome! Contributions are welcome and greatly appreciated. Please submit all PRs on the [GitHub pull requests tracker](https://github.com/aress31/openapi-parser/pulls). Together we can make this extension even more amazing! 🚀
+[Pull requests](https://github.com/aress31/openapi-parser/pulls) are welcome. Include the steps you used to verify the change. Open work includes nested schema support, API key handling, request editor fixes and UI improvements. See [TODO.md](TODO.md) for smaller tasks.
 
-## License
+## Project and license
 
-See [LICENSE](LICENSE).
+Alexandre Teyar started OpenAPI Parser in July 2016 after a discussion on the PortSwigger support forum. You can [sponsor development](https://github.com/sponsors/aress31) or rate the extension in the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
+
+Licensed under the [Apache License 2.0](LICENSE).

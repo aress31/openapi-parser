@@ -1,0 +1,7 @@
+# Use LF across platforms except for the Windows Gradle launcher.
+* text=auto eol=lf
+/gradlew.bat text eol=crlf
+
+*.java diff=java
+*.jar binary
+*.png binary

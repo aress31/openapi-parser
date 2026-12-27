@@ -1,25 +1,23 @@
-# Compiled class files
-bin/
+# Gradle and Java build output
+/.gradle/
+/build/
+/bin/
+/out/
+*.class
 
-# Gradle generated files
-.gradle/
+# Local IDE files
+/.idea/
+/*.iml
+/.vscode/
+/.classpath
+/.project
+/.settings/
 
-# IntelliJ IDEA project files
-.idea/
+# JVM crash logs and heap dumps
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
 
-# Eclipse project files
-.classpath
-.project
-.settings/
-
-# Visual Studio Code configuration files
-.vscode/
-
-# Temporary files
-*.swp
-*~
-
-# Build output
-build/
-out/
-*.jar
+# Desktop metadata
+.DS_Store
+Thumbs.db
