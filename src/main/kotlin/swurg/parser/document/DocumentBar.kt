@@ -40,7 +40,6 @@ internal class DocumentBar(
             add(server, "wmin 0")
             addActions(addDocument, clear)
         }
-        input.canCancel = false
         add(input, "input")
         add(summary, "summary")
     }

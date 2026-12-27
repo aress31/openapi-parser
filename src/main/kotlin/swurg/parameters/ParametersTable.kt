@@ -21,7 +21,7 @@ internal fun parametersTable(
     ParameterColumn.TYPE.title,
     ParameterColumn.DATA_TYPE.title,
 ).apply {
-    table.getColumn(ParameterColumn.TYPE.title).cellRenderer = ParameterTypeRenderer()
+    table.installParameterTypeRenderer()
     table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer()
 }
 

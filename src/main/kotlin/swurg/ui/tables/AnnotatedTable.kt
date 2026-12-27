@@ -12,7 +12,6 @@ import java.awt.Point
 import java.awt.event.MouseEvent
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableCellRenderer
-import javax.swing.table.TableRowSorter
 
 // Relative luminance at which black and white text have equal contrast.
 private const val CONTRAST_CROSSOVER = 0.17913f
@@ -21,8 +20,6 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
     val tableModel: M,
     private val swingUtils: SwingUtils,
 ) : FlatTable() {
-    val sorter = TableRowSorter<AnnotatedTableModel>(tableModel).apply { sortsOnUpdates = true }
-
     val selectedModelRow: Int?
         get() = selectedRow.takeIf { it >= 0 }?.let(::convertRowIndexToModel)
 
@@ -31,7 +28,6 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
 
     init {
         model = tableModel
-        rowSorter = sorter
         updateIndexWidth()
         addPropertyChangeListener("font") { updateIndexWidth() }
         putClientProperty("terminateEditOnFocusLost", true)
@@ -70,7 +66,7 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
 
     private fun updateIndexWidth() {
         val metrics = getFontMetrics(font ?: return)
-        getColumn("#").maxWidth = metrics.stringWidth("000000") + scaled(2 * Styles.CELL_PADDING)
+        getColumn(tableModel.getColumnName(0)).maxWidth = metrics.stringWidth("000000") + scaled(2 * Styles.CELL_PADDING)
     }
 }
 

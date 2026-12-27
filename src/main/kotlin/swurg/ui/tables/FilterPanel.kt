@@ -18,6 +18,7 @@ import javax.swing.JPanel
 import javax.swing.JSeparator
 import javax.swing.RowFilter
 import javax.swing.SwingConstants
+import javax.swing.table.TableRowSorter
 
 private const val FILTER_HINT = "Case-sensitive regular expression"
 private const val FILTER_CONTROL = "cell 1 0, gapleft $CONTROL_GAP!"
@@ -35,7 +36,7 @@ internal class FilterPanel(
             "[fill]",
         ),
     ) {
-    private val sorter = table.sorter
+    private val sorter = TableRowSorter<AnnotatedTableModel>(table.tableModel).apply { sortsOnUpdates = true }
     private val hits = JLabel().styled(Styles.MUTED)
     private val invalidRegex = JLabel("Invalid regex").styled(Styles.FIELD_ERROR).apply { isVisible = false }
     private val filter =
@@ -60,6 +61,7 @@ internal class FilterPanel(
     private var restriction: ((Int) -> Boolean)? = null
 
     init {
+        table.rowSorter = sorter
         styled(Styles.FILTER_BAR)
         add(filter)
         choices.values.forEach { add(it, FILTER_CONTROL) }

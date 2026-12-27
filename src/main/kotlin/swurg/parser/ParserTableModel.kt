@@ -1,17 +1,16 @@
 package swurg.parser
 
 import burp.api.montoya.core.HighlightColor
-import burp.api.montoya.http.message.requests.HttpRequest
 import swurg.openapi.DocumentInfo
 import swurg.openapi.ParsedDocument
 import swurg.openapi.ParsedRequest
 import swurg.ui.tables.AnnotatedTableModel
 
-internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "Server", "Path", "Parameters", "Description") {
+internal class ParserTableModel : AnnotatedTableModel(*ParserColumn.titles) {
     private val rows = mutableListOf<Operation>()
 
-    val documents get() = rows.mapTo(linkedSetOf()) { it.document }
-    val servers get() = rows.mapTo(linkedSetOf()) { it.origin }
+    val documents: Set<DocumentInfo> get() = rows.mapTo(linkedSetOf()) { it.document }
+    val servers: Set<String> get() = rows.mapTo(linkedSetOf()) { it.origin }
     val requests get() = rows.map { it.entry }
 
     val hasMultipleServers: Boolean
@@ -27,15 +26,14 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
         columnIndex: Int,
     ): Any {
         val row = rows[rowIndex]
-        return when (columnIndex) {
-            0 -> rowIndex
-            1 -> row.scheme
-            2 -> row.request.method()
-            3 -> row.server
-            4 -> row.request.path()
-            5 -> row.parameterNames
-            6 -> row.entry.annotations.run { if (hasNotes()) notes() else "" }
-            else -> error("Invalid column index: $columnIndex")
+        return when (ParserColumn.entries[columnIndex]) {
+            ParserColumn.INDEX -> rowIndex
+            ParserColumn.SCHEME -> row.scheme
+            ParserColumn.METHOD -> row.entry.request.method()
+            ParserColumn.SERVER -> row.server
+            ParserColumn.PATH -> row.entry.request.path()
+            ParserColumn.PARAMETERS -> row.parameterNames
+            ParserColumn.DESCRIPTION -> row.entry.annotations.run { if (hasNotes()) notes() else "" }
         }
     }
 
@@ -47,8 +45,6 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
     ) {
         rows[row].entry.annotations.setHighlightColor(color)
     }
-
-    fun requestAt(row: Int): HttpRequest = rows[row].request
 
     fun entryAt(row: Int) = rows[row].entry
 
@@ -76,8 +72,7 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
         val entry: ParsedRequest,
         val document: DocumentInfo,
     ) {
-        val request = entry.request
-        private val service = request.httpService()
+        private val service = entry.request.httpService()
         val scheme = if (service.secure()) "HTTPS" else "HTTP"
         val server =
             with(service) {

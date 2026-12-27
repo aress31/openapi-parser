@@ -15,7 +15,7 @@ internal class ParameterPreview : FlatTable() {
 
     init {
         model = rows
-        getColumn(ParameterColumn.TYPE.title).cellRenderer = ParameterTypeRenderer()
+        installParameterTypeRenderer()
     }
 
     private inner class PreviewModel : AbstractTableModel() {

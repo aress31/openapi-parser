@@ -64,7 +64,7 @@ internal class ParserContextMenu(
     }
 
     override fun firePopupMenuWillBecomeVisible() {
-        val url = table.selectedModelRow?.let { tableModel.requestAt(it).url() }
+        val url = table.selectedModelRow?.let { tableModel.entryAt(it).request.url() }
         copyUrl.text = url ?: "Copy URL"
         copyUrl.isEnabled = url != null
         super.firePopupMenuWillBecomeVisible()
@@ -77,7 +77,7 @@ internal class ParserContextMenu(
     ) {
         item(label, glyph) {
             table.runAction(logging, "$label failed", "Some requests may already have been processed. Check Burp before retrying.") {
-                for (row in table.selectedModelRows) action(tableModel.requestAt(row))
+                for (row in table.selectedModelRows) action(tableModel.entryAt(row).request)
             }
         }
     }

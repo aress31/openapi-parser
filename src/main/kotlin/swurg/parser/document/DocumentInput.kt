@@ -42,6 +42,7 @@ internal class DocumentInput(
     private val cancel =
         FlatButton().apply {
             text = "Cancel"
+            isVisible = false
             buttonType = FlatButton.ButtonType.toolBarButton
             toolTipText = "Cancel adding a document (Esc)"
             addActionListener { onCancel() }

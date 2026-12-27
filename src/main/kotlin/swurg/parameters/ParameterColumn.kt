@@ -1,6 +1,7 @@
 package swurg.parameters
 
 import swurg.openapi.RequestParameter
+import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 
 internal const val REPLACEMENT_TITLE = "Replacement Value"
@@ -35,7 +36,11 @@ internal enum class ParameterColumn(
     }
 }
 
-internal class ParameterTypeRenderer : DefaultTableCellRenderer() {
+internal fun JTable.installParameterTypeRenderer() {
+    getColumn(ParameterColumn.TYPE.title).cellRenderer = ParameterTypeRenderer()
+}
+
+private class ParameterTypeRenderer : DefaultTableCellRenderer() {
     override fun setValue(value: Any?) {
         super.setValue(value)
         toolTipText = if (value == NO_PARAMETER_TYPE) "Burp has no corresponding parameter type for path or header values." else null

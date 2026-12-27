@@ -7,30 +7,32 @@ import swurg.ui.tables.TablePanel
 import swurg.ui.theme.scaled
 import javax.swing.SwingConstants
 
-private val preferredWidths = mapOf("Path" to 250, "Description" to 230, "Parameters" to 170, "Server" to 180)
-
 internal fun parserTable(
     api: MontoyaApi,
     model: ParserTableModel,
     clearLog: () -> Unit,
 ): TablePanel<ParserTableModel> {
     val panel =
-        TablePanel(model, api.userInterface().swingUtils(), api.logging(), "operation", "Method") {
+        TablePanel(model, api.userInterface().swingUtils(), api.logging(), "operation", ParserColumn.METHOD.title) {
             ParserContextMenu(api, it, clearLog)
         }
     val table = panel.table
-    // Keep the exported column order independent of the workspace layout.
-    table.moveColumn(table.columnModel.getColumnIndex("Method"), 1)
-    table.moveColumn(table.columnModel.getColumnIndex("Description"), table.columnModel.getColumnIndex("Parameters"))
-    val method = table.getColumn("Method")
+
+    fun viewIndex(column: ParserColumn) = table.convertColumnIndexToView(column.ordinal)
+    table.moveColumn(viewIndex(ParserColumn.METHOD), 1)
+    table.moveColumn(viewIndex(ParserColumn.DESCRIPTION), viewIndex(ParserColumn.PARAMETERS))
+    val method = table.getColumn(ParserColumn.METHOD.title)
     method.cellRenderer = AccentRenderer(::methodColor).apply { horizontalAlignment = SwingConstants.CENTER }
     method.minWidth = scaled(86)
     method.maxWidth = scaled(116)
-    for ((name, width) in preferredWidths) table.getColumn(name).preferredWidth = scaled(width)
+    for (column in ParserColumn.entries) {
+        val width = column.preferredWidth ?: continue
+        table.getColumn(column.title).preferredWidth = scaled(width)
+    }
 
     // Hide redundant columns only in the view. Filters and CSV still see the complete request.
-    table.getColumn("Scheme").maxWidth = scaled(96)
-    val serverColumns = listOf(table.getColumn("Scheme"), table.getColumn("Server"))
+    val scheme = table.getColumn(ParserColumn.SCHEME.title).apply { maxWidth = scaled(96) }
+    val serverColumns = listOf(scheme, table.getColumn(ParserColumn.SERVER.title))
 
     fun refreshServerColumns() {
         val show = model.hasMultipleServers
