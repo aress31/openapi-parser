@@ -10,6 +10,7 @@ import swurg.openapi.DocumentSource
 import swurg.parameters.ParameterReplacements
 import swurg.parameters.ParametersPanel
 import swurg.parser.ParserPanel
+import swurg.ui.components.ICON_SIZE
 import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
 import swurg.ui.components.styled
@@ -42,9 +43,9 @@ internal class ExtensionTabs(
 
         styled(Styles.TABS)
         putClientProperty(TABBED_PANE_LEADING_COMPONENT, brand())
-        addTab("Parser", FontIcon.of(Feather.GRID, 16), parser)
-        addTab("Parameters", FontIcon.of(Feather.SLIDERS, 16), parameters)
-        addTab("About", FontIcon.of(Feather.INFO, 16), AboutPanel(api.logging()))
+        addTab("Parser", FontIcon.of(Feather.GRID, ICON_SIZE), parser)
+        addTab("Parameters", FontIcon.of(Feather.SLIDERS, ICON_SIZE), parameters)
+        addTab("About", FontIcon.of(Feather.INFO, ICON_SIZE), AboutPanel(api.logging()))
         addChangeListener { updateIconColors() }
         addPropertyChangeListener("foreground") { updateIconColors() }
         updateIconColors()

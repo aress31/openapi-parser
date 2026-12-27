@@ -16,27 +16,16 @@ import javax.swing.JLabel
 import javax.swing.JPopupMenu
 import javax.swing.JTextField
 
-private const val FILE_HISTORY_KEY = "fileHistory"
-private const val LEGACY_PREFERENCES_NODE = "swurg.gui.components.HistoryFileChooser"
-private const val MAX_HISTORY_SIZE = 10
-
 internal class DocumentField(
-    private val preferences: Preferences,
+    preferences: Preferences,
 ) : JTextField() {
-    private val paths =
-        preferences.fileHistory
-            .lineSequence()
-            .filter(String::isNotBlank)
-            .distinct()
-            .take(MAX_HISTORY_SIZE)
-            .toCollection(linkedSetOf())
-
+    private val recentFiles = RecentFiles(preferences)
     private val recent =
         JButton().apply {
             icon = themedIcon(Feather.CLOCK)
             toolTipText = "Recent files"
             accessibleContext.accessibleName = toolTipText
-            isEnabled = paths.isNotEmpty()
+            isEnabled = recentFiles.paths.isNotEmpty()
             addActionListener { recentMenu().show(this, 0, height) }
         }
     private val info =
@@ -65,36 +54,22 @@ internal class DocumentField(
                 stateStoreID = "swurg.open"
                 dialogTitle = "Open API document"
                 addChoosableFileFilter(FileNameExtensionFilter("OpenAPI documents", "json", "yml", "yaml"))
-                paths.firstOrNull()?.let { currentDirectory = File(it).parentFile }
+                recentFiles.paths.firstOrNull()?.let { currentDirectory = File(it).parentFile }
             }
         if (chooser.showOpenDialog(this) == SystemFileChooser.APPROVE_OPTION) selectFile(chooser.selectedFile.absolutePath)
     }
 
     private fun recentMenu() =
         JPopupMenu().styled(Styles.POPUP).apply {
-            for (path in paths) {
+            for (path in recentFiles.paths) {
                 add(path).styled(Styles.MENU_ITEM).addActionListener { selectFile(path) }
             }
         }
 
     private fun selectFile(path: String) {
-        paths.addFirst(path)
-        if (paths.size > MAX_HISTORY_SIZE) paths.removeLast()
-        preferences.fileHistory = paths.joinToString("\n")
+        recentFiles.remember(path)
         recent.isEnabled = true
         text = path
         requestFocusInWindow()
     }
 }
-
-// Fall back to the original Java preferences until the first selection is saved through Burp.
-private var Preferences.fileHistory: String
-    get() =
-        getString(FILE_HISTORY_KEY)
-            ?: java.util.prefs.Preferences
-                .userRoot()
-                .node(LEGACY_PREFERENCES_NODE)
-                .get(FILE_HISTORY_KEY, "")
-    set(value) {
-        setString(FILE_HISTORY_KEY, value)
-    }

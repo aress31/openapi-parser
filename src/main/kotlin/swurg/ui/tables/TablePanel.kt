@@ -1,15 +1,16 @@
 package swurg.ui.tables
 
-import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
+import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
 import swurg.ui.components.styled
 import java.awt.BorderLayout
-import javax.swing.JMenu
-import javax.swing.JMenuItem
+import java.awt.CardLayout
+import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
+import javax.swing.table.TableModel
 
 internal class TablePanel<M : AnnotatedTableModel>(
     model: M,
@@ -19,7 +20,7 @@ internal class TablePanel<M : AnnotatedTableModel>(
     private val table = AnnotatedTable(model, swingUtils)
 
     init {
-        table.componentPopupMenu = contextMenu(table).styled(Styles.POPUP).apply { addTableActions() }
+        table.componentPopupMenu = contextMenu(table).withTableActions(table)
         add(FilterPanel(table.sorter), BorderLayout.NORTH)
         add(JScrollPane(table).styled(Styles.SCROLL))
     }
@@ -30,29 +31,23 @@ internal class TablePanel<M : AnnotatedTableModel>(
         }
     }
 
-    private fun JPopupMenu.addTableActions() {
-        if (componentCount > 0) addSeparator()
-        add(highlightMenu())
-        item("Export to CSV", table::exportCsv)
-        components.filterIsInstance<JMenuItem>().forEach { it.styled(Styles.MENU_ITEM) }
+    fun cancelEditing() {
+        table.cellEditor?.cancelCellEditing()
     }
-
-    private fun highlightMenu() =
-        JMenu("Highlight").apply {
-            popupMenu.styled(Styles.POPUP)
-            for (color in HighlightColor.entries) {
-                val item = add(color.displayName()).styled(Styles.MENU_ITEM)
-                item.isOpaque = true
-                if (color != HighlightColor.NONE) table.applyHighlight(item, color)
-                item.addActionListener {
-                    table.selectedModelRows.forEach { table.tableModel.setHighlight(it, color) }
-                    table.repaint()
-                }
-            }
-        }
 }
 
-internal fun JPopupMenu.item(
-    label: String,
-    action: () -> Unit,
-): JMenuItem = add(label).apply { addActionListener { action() } }
+// Use the model's row count so a filter with no matches leaves the filter field visible.
+internal fun JComponent.withEmptyState(
+    model: TableModel,
+    emptyState: EmptyState,
+): JPanel {
+    val cards = CardLayout()
+    return JPanel(cards).apply {
+        add(emptyState, "empty")
+        add(this@withEmptyState, "content")
+
+        fun showCard() = cards.show(this, if (model.rowCount == 0) "empty" else "content")
+        model.addTableModelListener { showCard() }
+        showCard()
+    }
+}

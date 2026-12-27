@@ -6,6 +6,8 @@ import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
+import org.kordamp.ikonli.Ikon
+import org.kordamp.ikonli.feather.Feather
 import swurg.ui.tables.AnnotatedTable
 import swurg.ui.tables.item
 import java.awt.Toolkit
@@ -19,25 +21,25 @@ internal class ParserContextMenu(
 ) : JPopupMenu() {
     private val parser = table.tableModel
     private val copyUrl =
-        add("Copy URL").apply {
-            putClientProperty("html.disable", true)
-            addActionListener {
-                Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
-            }
-        }
+        item("Copy URL", Feather.COPY) {
+            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+        }.apply { putClientProperty("html.disable", true) }
 
     init {
         addSeparator()
-        requestItem("Add to scope") { api.scope().includeInScope(it.url()) }
+        requestItem("Add to scope", Feather.CROSSHAIR) { api.scope().includeInScope(it.url()) }
+        requestItem("Add to site map", Feather.MAP) {
+            api.siteMap().add(HttpRequestResponse.httpRequestResponse(it, HttpResponse.httpResponse()))
+        }
         addSeparator()
-        requestItem("Do passive scan") {
+        requestItem("Do passive scan", Feather.EYE) {
             api
                 .scanner()
                 .startAudit(
                     AuditConfiguration.auditConfiguration(BuiltInAuditConfiguration.LEGACY_PASSIVE_AUDIT_CHECKS),
                 ).addRequest(it)
         }
-        requestItem("Do active scan") {
+        requestItem("Do active scan", Feather.ACTIVITY) {
             api
                 .scanner()
                 .startAudit(
@@ -45,18 +47,16 @@ internal class ParserContextMenu(
                 ).addRequest(it)
         }
         addSeparator()
-        requestItem("Send to Intruder") { api.intruder().sendToIntruder(it) }
-        requestItem("Send to Repeater") {
+        requestItem("Send to Intruder", Feather.TARGET) { api.intruder().sendToIntruder(it) }
+        requestItem("Send to Repeater", Feather.REPEAT) {
             val title = "${it.httpService().host()} -> ${it.method()} ${it.path()}"
             api.repeater().sendToRepeater(it, title)
         }
-        requestItem("Send to Organizer") { api.organizer().sendToOrganizer(it) }
-        requestItem("Send to Comparer (request)") { api.comparer().sendToComparer(it.toByteArray()) }
+        requestItem("Send to Organizer", Feather.BOOKMARK) { api.organizer().sendToOrganizer(it) }
+        requestItem("Send to Comparer (request)", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
         addSeparator()
-        item("Delete item") { parser.removeRows(table.selectedModelRows) }
-        item("Clear log", clearLog)
-        addSeparator()
-        requestItem("Add to site map") { api.siteMap().add(HttpRequestResponse.httpRequestResponse(it, HttpResponse.httpResponse())) }
+        item("Delete item", Feather.MINUS_CIRCLE) { parser.removeRows(table.selectedModelRows) }
+        item("Clear log", Feather.TRASH_2) { clearLog() }
     }
 
     override fun firePopupMenuWillBecomeVisible() {
@@ -68,9 +68,10 @@ internal class ParserContextMenu(
 
     private fun requestItem(
         label: String,
+        glyph: Ikon,
         action: (HttpRequest) -> Unit,
     ) {
-        item(label) {
+        item(label, glyph) {
             for (row in table.selectedModelRows) action(parser.requestAt(row))
         }
     }

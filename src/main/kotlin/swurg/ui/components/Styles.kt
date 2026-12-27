@@ -3,12 +3,13 @@ package swurg.ui.components
 import com.formdev.flatlaf.FlatClientProperties.STYLE
 import javax.swing.JComponent
 
-// Burp owns the look and feel. Apply styles only to components created by this extension.
+// Inherit the active Swing look and feel and style only the extension's own components.
 internal object Styles {
     const val ACCENT = "#f57534"
     const val MUTED = "foreground: mix(\$Label.foreground,\$Panel.background,72%)"
     const val FRAMELESS = "border: 0,0,0,0"
     private const val CARD = "background: \$Table.background; arc: 12"
+    private const val CELL_MARGINS = "cellMargins: 0,8,0,8"
     private const val SELECTION = "selectionInsets: 1,3,1,3; selectionArc: 8"
     private const val LINK_BUTTON = "buttonType: toolBarButton; arc: 8"
     private const val UNDERLINE = "underlineColor: $ACCENT; inactiveUnderlineColor: $ACCENT"
@@ -32,13 +33,13 @@ internal object Styles {
     const val BUTTON = "arc: 10; margin: 5,12,5,12"
     const val LOAD = "$BUTTON; font: bold"
     const val ERROR = "foreground: \$Component.error.focusedBorderColor; border: 5,8,5,8"
-    const val SCOPE_BAR = "border: 10,2,6,2"
+    const val SCOPE_BAR = "border: 12,2,12,2"
     const val SCOPE = "font: bold; border: 0,0,0,6"
     const val CHECKBOX = "icon.arc: 6; iconTextGap: 6"
     const val HELP = "background: \$Table.background; border: 6,14,12,14"
 
-    const val TABLE = "rowHeight: 26; cellMargins: 0,8,0,8; showHorizontalLines: false; showVerticalLines: false; $SELECTION"
-    const val HEADER = "height: 30; font: bold; cellMargins: 0,8,0,8"
+    const val TABLE = "$CELL_MARGINS; showHorizontalLines: false; showVerticalLines: false; $SELECTION"
+    const val HEADER = "height: 30; $CELL_MARGINS; font: bold"
     const val SCROLL = "arc: 10"
     const val SPLIT = "dividerSize: 8; style: grip; gripDotCount: 4; gripDotSize: 2; gripGap: 3"
     const val POPUP = "borderInsets: 5,1,5,1"

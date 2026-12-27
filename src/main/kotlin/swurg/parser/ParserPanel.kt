@@ -9,13 +9,11 @@ import swurg.openapi.DocumentSource
 import swurg.openapi.ParsedDocument
 import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
-import swurg.ui.components.onTextChange
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import swurg.ui.tables.TablePanel
+import swurg.ui.tables.withEmptyState
 import java.awt.BorderLayout
-import java.awt.CardLayout
-import java.awt.GridLayout
 import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel
@@ -31,7 +29,7 @@ internal class ParserPanel(
     private val log = api.logging()
     private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
 
-    private val resourceField = DocumentField(api.persistence().preferences())
+    private val documentBar = DocumentBar(api.persistence().preferences()) { loadResources(listOf(it)) }
     private val errorLabel =
         JLabel("", JLabel.CENTER).styled(Styles.ERROR).apply {
             putClientProperty("html.disable", true)
@@ -39,30 +37,22 @@ internal class ParserPanel(
         }
 
     init {
-        add(resourcePanel(), BorderLayout.NORTH)
-        val cards = CardLayout()
-        val content =
-            JPanel(cards).apply {
-                add(emptyState(), "empty")
-                add(splitPane(api), "requests")
-            }
-        add(content)
+        add(documentBar, BorderLayout.NORTH)
+        add(splitPane(api).withEmptyState(parserModel, emptyState()))
         add(errorLabel, BorderLayout.SOUTH)
         parserModel.onRequestsChanged { requests, source ->
-            val empty = requests.isEmpty()
-            cards.show(content, if (empty) "empty" else "requests")
-            if (empty) resourceField.metadata = null
+            if (requests.isEmpty()) documentBar.metadata = null
             onRequestsChanged(requests, source)
         }
     }
 
     fun loadResources(resources: List<String>) {
-        loader.loadResources(resources) { resourceField.text = it }
+        loader.loadResources(resources) { documentBar.resource = it }
     }
 
     private fun showDocument(document: ParsedDocument) {
         parserModel.addDocument(document)
-        resourceField.metadata = document.metadata
+        documentBar.metadata = document.metadata
         errorLabel.isVisible = false
     }
 
@@ -77,26 +67,6 @@ internal class ParserPanel(
             isVisible = true
         }
     }
-
-    private fun resourcePanel() =
-        JPanel(BorderLayout(8, 0)).styled(Styles.TOOLBAR).apply {
-            add(JLabel("Document").apply { labelFor = resourceField }, BorderLayout.WEST)
-            add(resourceField)
-            val load =
-                JButton("Load").styled(Styles.LOAD).apply {
-                    isEnabled = false
-                    addActionListener { loadResources(listOf(resourceField.text)) }
-                }
-            resourceField.addActionListener { load.doClick(0) }
-            resourceField.onTextChange { load.isEnabled = it.isNotBlank() }
-
-            val buttons =
-                JPanel(GridLayout(1, 2, 8, 0)).apply {
-                    add(JButton("Browse").styled(Styles.BUTTON).apply { addActionListener { resourceField.browse() } })
-                    add(load)
-                }
-            add(buttons, BorderLayout.EAST)
-        }
 
     private fun emptyState(): EmptyState {
         val sample =

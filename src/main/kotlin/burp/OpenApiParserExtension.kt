@@ -39,7 +39,7 @@ class OpenApiParserExtension : BurpExtension {
             registrations += extension.registerUnloadingHandler(::unload)
             val replacements = ParameterReplacements()
             val ui = api.userInterface()
-            val tabs = ExtensionTabs(api, lifetime, replacements).also(ui::applyThemeToComponent)
+            val tabs = ExtensionTabs(api, lifetime, replacements)
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
             log.logToOutput("'$EXTENSION_NAME' tab initialised")
 
