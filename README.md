@@ -134,7 +134,7 @@ Issues and discussions are public. Remove credentials, tokens, private URLs and 
 
 ## Project and license
 
-Developed by Alexandre Teyar at <a href="https://www.aegiscyber.co.uk/"><img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="20" height="20" align="middle"> Aegis Cyber</a>.
+Developed by Alexandre Teyar at <a href="https://www.aegiscyber.co.uk/"><img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="18" height="18" align="absmiddle"> Aegis Cyber</a>.
 
 OpenAPI Parser began in July 2016 after a discussion on the PortSwigger support forum. You can [sponsor development](https://github.com/sponsors/aress31) or rate the extension in the [BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
 
