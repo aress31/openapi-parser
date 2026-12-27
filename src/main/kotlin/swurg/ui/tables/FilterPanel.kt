@@ -37,6 +37,7 @@ internal class FilterPanel(
         ),
     ) {
     private val sorter = TableRowSorter<AnnotatedTableModel>(table.tableModel).apply { sortsOnUpdates = true }
+    private val isFiltered get() = sorter.rowFilter != null
     private val hits = JLabel().styled(Styles.MUTED)
     private val invalidRegex = JLabel("Invalid regex").styled(Styles.FIELD_ERROR).apply { isVisible = false }
     private val filter =
@@ -88,7 +89,7 @@ internal class FilterPanel(
         add(JSeparator(SwingConstants.VERTICAL), "$COUNTS, h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
         add(label, COUNTS)
 
-        fun refresh() = onChange(sorter.rowFilter != null)
+        fun refresh() = onChange(isFiltered)
         sorter.model.addTableModelListener { refresh() }
         sorter.addRowSorterListener { refresh() }
         refresh()
@@ -164,6 +165,6 @@ internal class FilterPanel(
     private fun updateCount() {
         val total = sorter.model.rowCount
         val label = if (total == 1) rowName else "${rowName}s"
-        hits.text = if (sorter.rowFilter == null) "$total $label" else "${sorter.viewRowCount} of $total $label"
+        hits.text = if (isFiltered) "${sorter.viewRowCount} of $total $label" else "$total $label"
     }
 }

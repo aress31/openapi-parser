@@ -88,7 +88,7 @@ internal class ParametersTableModel(
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {
-            val target = entry.request.target()
+            val target = entry.request.target
             for ((parameter, types) in entry.dataTypes) {
                 val row = rows.getOrPut(parameter) { Row(parameter) }
                 row.types += types

@@ -21,10 +21,11 @@ internal data class RequestTarget(
     val path: String,
 )
 
-internal fun HttpRequest.target(): RequestTarget {
-    val service = httpService()
-    return RequestTarget(service.host().lowercase(), service.port(), service.secure(), method(), pathWithoutQuery())
-}
+internal val HttpRequest.target: RequestTarget
+    get() {
+        val service = httpService()
+        return RequestTarget(service.host().lowercase(), service.port(), service.secure(), method(), pathWithoutQuery())
+    }
 
 // Swing writes the rules and Burp reads them on HTTP threads.
 internal class ParameterReplacements {
@@ -62,7 +63,7 @@ internal class ParameterReplacements {
         tool: ToolType,
     ): List<HttpParameter> {
         if (!tool.isInScope || rules.isEmpty()) return emptyList()
-        val target = request.target()
+        val target = request.target
         return request.parameters().mapNotNull { parameter ->
             val rule = rules[RequestParameter(parameter)] ?: return@mapNotNull null
             rule.replacement.takeIf { target in rule.targets }

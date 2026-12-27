@@ -32,7 +32,7 @@ internal class RequestPreview(
         get() = parameters.entry
         set(value) {
             parameters.entry = value
-            viewer.setRequest(value?.request)
+            viewer.request = value?.request
             val available = parameters.rowCount > 0
             if (!available) selectedIndex = 0
             setTitleAt(1, "Parameters (${parameters.rowCount})")

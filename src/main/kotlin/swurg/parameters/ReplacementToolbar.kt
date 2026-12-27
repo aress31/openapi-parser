@@ -25,13 +25,15 @@ internal class ReplacementToolbar(
 ) : Toolbar("Automatic replacement", Feather.SLIDERS) {
     private val clearButton = toolbarButton(Feather.TRASH_2, "Clear all rules, including filtered rows", "Clear all rules", clearRules)
 
+    var canClearRules: Boolean
+        get() = clearButton.isEnabled
+        set(value) {
+            clearButton.isEnabled = value
+        }
+
     init {
         tools.forEach { add(toolToggle(it), "gapright 4") }
         addActions(clearButton)
-    }
-
-    fun updateRuleCount(count: Int) {
-        clearButton.isEnabled = count > 0
     }
 
     private fun toolToggle(tool: ToolType) =

@@ -69,11 +69,12 @@ internal class DocumentBar(
     }
 }
 
-private fun DocumentInfo.tooltip() =
-    listOfNotNull(
-        specification?.let { "OpenAPI $it" },
-        title?.let { "Title: $it" },
-        version?.let { "Version: $it" },
-        schemaDialect?.let { "JSON Schema Dialect: $it" },
-        documentationUrl?.let { "Documentation: $it" },
-    ).joinToString(" · ")
+private val DocumentInfo.tooltip: String
+    get() =
+        listOfNotNull(
+            specification?.let { "OpenAPI $it" },
+            title?.let { "Title: $it" },
+            version?.let { "Version: $it" },
+            schemaDialect?.let { "JSON Schema Dialect: $it" },
+            documentationUrl?.let { "Documentation: $it" },
+        ).joinToString(" · ")

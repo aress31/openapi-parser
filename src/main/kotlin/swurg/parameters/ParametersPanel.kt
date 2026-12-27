@@ -51,7 +51,7 @@ internal class ParametersPanel(
             val count = replacements.ruleCount
             val label = if (count == 1) "1 rule" else "$count rules"
             ruleCount.text = if (filtered) "$label total" else label
-            toolbar.updateRuleCount(count)
+            toolbar.canClearRules = count > 0
         }
 
         val content =

@@ -60,13 +60,13 @@ private fun MediaType.encode(
             mime == MimeType.FORM_DATA -> formBody(sample, charset)?.encodeToByteArray()
             mime == multipart && sample.isObject -> return multipartForm(type, sample)
             mime == plainText && sample.isValueNode -> sample.asText().toByteArray(charset)
-            mime.isXml -> sample.xmlExample()?.toByteArray(charset)
+            mime.isXml -> sample.xmlExample?.toByteArray(charset)
             else -> null
         } ?: return null
     return RequestContent(type, data, schema)
 }
 
-private fun JsonNode.xmlExample(): String? = textValue()?.takeIf { it.trimStart().startsWith('<') }
+private val JsonNode.xmlExample: String? get() = textValue()?.takeIf { it.trimStart().startsWith('<') }
 
 private fun Encoding?.disposition(name: String): String {
     val default = "form-data; name=\"$name\""
