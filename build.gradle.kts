@@ -14,13 +14,11 @@ dependencies {
     // Burp provides the Montoya API at runtime.
     compileOnly(libs.montoya.api)
 
-    implementation(libs.coroutines.swing)
-    implementation(libs.swagger.parser) {
+    implementation(libs.bundles.coroutines)
+    implementation(libs.bundles.swagger) {
         // Swagger Core 2 already provides the javax.validation classes used by the Swagger 2 converter.
         exclude(group = "javax.validation", module = "validation-api")
     }
-    implementation(libs.swagger.core)
-    implementation(libs.swagger.models)
     // Keep Swagger's SLF4J output off stderr. The extension reports parser results through Montoya.
     runtimeOnly(libs.slf4j.nop)
     implementation(libs.jackson.databind)
@@ -28,11 +26,9 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.commons.csv)
     // Bundle the native file chooser and Extras components. Burp owns the look and feel.
-    implementation(libs.flatlaf.core)
-    implementation(libs.flatlaf.extras)
+    implementation(libs.bundles.flatlaf)
     implementation(libs.miglayout.swing)
-    implementation(libs.ikonli.swing)
-    implementation(libs.ikonli.feather)
+    implementation(libs.bundles.ikonli)
     implementation(libs.jsvg)
 }
 

@@ -6,7 +6,7 @@ import swurg.openapi.ParsedDocument
 import swurg.openapi.ParsedRequest
 import swurg.ui.tables.AnnotatedTableModel
 
-internal class ParserTableModel : AnnotatedTableModel(*ParserColumn.titles) {
+internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(ParserColumn::title)) {
     private val rows = mutableListOf<Operation>()
 
     val documents: Set<DocumentInfo> get() = rows.mapTo(linkedSetOf()) { it.document }

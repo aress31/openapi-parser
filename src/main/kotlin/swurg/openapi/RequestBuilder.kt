@@ -96,7 +96,7 @@ private fun Operation.buildRequest(
             }
 
             ParameterLocation.QUERY -> {
-                query += parameter.encodedFields(value)
+                query += parameter.encodedFields(value, allowReserved = parameter.allowReserved == true)
             }
 
             ParameterLocation.COOKIE -> {

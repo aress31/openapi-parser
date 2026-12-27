@@ -10,10 +10,12 @@ import swurg.parameters.replacement.target
 import swurg.ui.tables.AnnotatedTableModel
 import javax.swing.event.TableModelEvent
 
+internal const val REPLACEMENT_TITLE = "Replacement Value"
+
 internal class ParametersTableModel(
     private val replacements: ParameterReplacements,
-) : AnnotatedTableModel("#", *ParameterColumn.titles, REPLACEMENT_TITLE) {
-    private val replacementColumn = columnCount - 1
+) : AnnotatedTableModel(listOf("#") + ParameterColumn.entries.map(ParameterColumn::title) + REPLACEMENT_TITLE) {
+    private val replacementColumn = findColumn(REPLACEMENT_TITLE)
     private var parameters = emptyList<Row>()
     private var requestTypes: Map<RequestParameter, Set<String>>? = null
     private val Row.displayTypes get() = requestTypes?.get(key) ?: types
@@ -38,9 +40,9 @@ internal class ParametersTableModel(
         column: Int,
     ): Set<String> {
         val parameter = parameters[row]
-        return when (column) {
-            ParameterColumn.DATA_TYPE.ordinal + 1 -> parameter.displayTypes.ifEmpty { setOf(UNKNOWN_DATA_TYPE) }
-            ParameterColumn.TYPE.ordinal + 1 -> setOf(parameter.key.type?.name ?: "N/A")
+        return when (ParameterColumn.entries.getOrNull(column - 1)) {
+            ParameterColumn.DATA_TYPE -> parameter.displayTypes.ifEmpty { setOf(UNKNOWN_DATA_TYPE) }
+            ParameterColumn.TYPE -> setOf(parameter.key.type?.name ?: "N/A")
             else -> super.filterValuesAt(row, column)
         }
     }

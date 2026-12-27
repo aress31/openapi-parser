@@ -4,7 +4,6 @@ import swurg.openapi.RequestParameter
 import javax.swing.JTable
 import javax.swing.table.DefaultTableCellRenderer
 
-internal const val REPLACEMENT_TITLE = "Replacement Value"
 internal const val UNKNOWN_DATA_TYPE = "unknown"
 private const val NO_PARAMETER_TYPE = "\u2014"
 
@@ -30,10 +29,6 @@ internal enum class ParameterColumn(
             DATA_TYPE -> dataTypes().joinToString(" | ").ifEmpty { UNKNOWN_DATA_TYPE }
             ORIGINAL -> parameter.value
         }
-
-    companion object {
-        val titles get() = Array(entries.size) { entries[it].title }
-    }
 }
 
 internal fun JTable.installParameterTypeRenderer() {

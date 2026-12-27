@@ -13,7 +13,7 @@ internal class EmptyState(
     illustration: String,
     heading: String,
     text: String,
-    action: JButton? = null,
+    action: JButton,
     footnote: String? = null,
 ) : JPanel(MigLayout("insets 0, gap 0, wrap 1, align center center, hidemode 3, novisualpadding", "[center]")) {
     private val firstLine = messageLine()
@@ -33,7 +33,7 @@ internal class EmptyState(
         add(JLabel(heading).styled(Styles.EMPTY_TITLE), "gaptop 16")
         add(firstLine, "gaptop 8")
         add(continuation)
-        action?.let { add(it.styled(Styles.EMPTY_ACTION), "gaptop 20") }
+        add(action.styled(Styles.EMPTY_ACTION), "gaptop 20")
         footnote?.let { add(JLabel(it).styled(Styles.MUTED), "gaptop 24") }
     }
 

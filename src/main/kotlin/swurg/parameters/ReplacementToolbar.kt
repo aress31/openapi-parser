@@ -19,7 +19,7 @@ private val tools =
         ToolType.TARGET,
     )
 
-internal class ParameterToolbar(
+internal class ReplacementToolbar(
     private val replacements: ParameterReplacements,
     clearRules: () -> Unit,
 ) : Toolbar("Automatic replacement", Feather.SLIDERS) {

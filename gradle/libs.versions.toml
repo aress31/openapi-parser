@@ -1,13 +1,16 @@
 [versions]
+coroutines = "1.11.0"
 flatlaf = "3.8"
 ikonli = "12.4.0"
 ktlint = "1.8.0"
 
 [libraries]
 commons-csv = "org.apache.commons:commons-csv:1.14.1"
-coroutines-swing = "org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0"
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 flatlaf-core = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
 flatlaf-extras = { module = "com.formdev:flatlaf-extras", version.ref = "flatlaf" }
+ikonli-core = { module = "org.kordamp.ikonli:ikonli-core", version.ref = "ikonli" }
 ikonli-feather = { module = "org.kordamp.ikonli:ikonli-feather-pack", version.ref = "ikonli" }
 ikonli-swing = { module = "org.kordamp.ikonli:ikonli-swing", version.ref = "ikonli" }
 jsvg = "com.github.weisj:jsvg:2.2.0"
@@ -17,11 +20,19 @@ montoya-api = "net.portswigger.burp.extensions:montoya-api:2026.7"
 swagger-parser = "io.swagger.parser.v3:swagger-parser:2.1.49"
 slf4j-nop = "org.slf4j:slf4j-nop:2.0.20"
 # Use the versions selected by Swagger Parser.
+swagger-parser-core = { module = "io.swagger.parser.v3:swagger-parser-core" }
+swagger-parser-v3 = { module = "io.swagger.parser.v3:swagger-parser-v3" }
 swagger-core = { module = "io.swagger.core.v3:swagger-core" }
 swagger-models = { module = "io.swagger.core.v3:swagger-models" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 uri-template = { module = "com.github.java-json-tools:uri-template" }
 guava = { module = "com.google.guava:guava" }
+
+[bundles]
+coroutines = ["coroutines-core", "coroutines-swing"]
+flatlaf = ["flatlaf-core", "flatlaf-extras"]
+ikonli = ["ikonli-core", "ikonli-swing", "ikonli-feather"]
+swagger = ["swagger-parser", "swagger-parser-core", "swagger-parser-v3", "swagger-core", "swagger-models"]
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.5.0" }

@@ -12,9 +12,4 @@ internal enum class ParserColumn(
     PATH("Path", 250),
     PARAMETERS("Parameters", 170),
     DESCRIPTION("Description", 230),
-    ;
-
-    companion object {
-        val titles get() = Array(entries.size) { entries[it].title }
-    }
 }

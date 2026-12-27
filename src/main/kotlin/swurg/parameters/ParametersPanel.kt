@@ -45,7 +45,7 @@ internal class ParametersPanel(
     init {
         parameters.filters.addChip(requestFilter)
         val ruleCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes rules hidden by filters" }
-        val toolbar = ParameterToolbar(replacements, ::clearRules)
+        val toolbar = ReplacementToolbar(replacements, ::clearRules)
 
         parameters.filters.addCount(ruleCount) { filtered ->
             val count = replacements.ruleCount

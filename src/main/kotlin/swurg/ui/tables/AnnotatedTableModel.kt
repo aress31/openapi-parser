@@ -5,11 +5,11 @@ import javax.swing.event.TableModelEvent
 import javax.swing.table.AbstractTableModel
 
 internal abstract class AnnotatedTableModel(
-    private vararg val columns: String,
+    private val columns: List<String>,
 ) : AbstractTableModel() {
-    override fun getColumnCount() = columns.size
+    final override fun getColumnCount() = columns.size
 
-    override fun getColumnName(column: Int) = columns[column]
+    final override fun getColumnName(column: Int) = columns[column]
 
     override fun getColumnClass(columnIndex: Int): Class<*> = if (columnIndex == 0) Int::class.javaObjectType else String::class.java
 
