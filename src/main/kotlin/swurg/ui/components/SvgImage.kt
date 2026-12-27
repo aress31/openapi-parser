@@ -1,4 +1,4 @@
-package swurg.gui
+package swurg.ui.components
 
 import com.github.weisj.jsvg.parser.SVGLoader
 import com.github.weisj.jsvg.view.ViewBox

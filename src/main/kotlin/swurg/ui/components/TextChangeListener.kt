@@ -1,4 +1,4 @@
-package swurg.gui.components
+package swurg.ui.components
 
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener

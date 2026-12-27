@@ -1,6 +1,6 @@
-package swurg.gui.tables
+package swurg.ui.tables
 
-import swurg.gui.components.onTextChange
+import swurg.ui.components.onTextChange
 import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.JLabel

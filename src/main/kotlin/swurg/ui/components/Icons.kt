@@ -1,4 +1,4 @@
-package swurg.gui
+package swurg.ui.components
 
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.swing.FontIcon

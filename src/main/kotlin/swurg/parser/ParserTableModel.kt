@@ -1,9 +1,12 @@
-package swurg.gui.tables
+package swurg.parser
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameterType
 import burp.api.montoya.http.message.requests.HttpRequest
+import swurg.openapi.DocumentSource
+import swurg.openapi.ParsedDocument
+import swurg.ui.tables.AnnotatedTableModel
 
 internal class ParserTableModel :
     AnnotatedTableModel(
@@ -15,39 +18,13 @@ internal class ParserTableModel :
         "Parameters (COOKIE, URL)",
         "Description",
     ) {
-    enum class Source { NONE, EXAMPLE, DOCUMENT }
-
     private val rows = mutableListOf<HttpRequestResponse>()
 
     val entries: List<HttpRequestResponse>
         get() = rows.toList()
 
-    var source = Source.NONE
+    var source: DocumentSource? = null
         private set
-
-    fun addDocument(
-        entries: List<HttpRequestResponse>,
-        example: Boolean,
-    ) {
-        if (source == Source.EXAMPLE) clear()
-        source = if (example) Source.EXAMPLE else Source.DOCUMENT
-        if (entries.isEmpty()) {
-            // A valid document can contain no supported operations.
-            if (rows.isEmpty()) fireTableDataChanged()
-            return
-        }
-        val first = rows.size
-        rows.addAll(entries)
-        fireTableRowsInserted(first, rows.lastIndex)
-    }
-
-    fun clear() {
-        if (source == Source.NONE) return
-        source = Source.NONE
-        val last = rows.lastIndex
-        rows.clear()
-        if (last < 0) fireTableDataChanged() else fireTableRowsDeleted(0, last)
-    }
 
     override fun getRowCount() = rows.size
 
@@ -68,16 +45,6 @@ internal class ParserTableModel :
         }
     }
 
-    fun requestAt(row: Int): HttpRequest = rows[row].request()
-
-    fun removeRows(modelRows: List<Int>) {
-        if (modelRows.isEmpty()) return
-        modelRows.sortedDescending().forEach(rows::removeAt)
-        if (rows.isEmpty()) source = Source.NONE
-        // Selected rows can be non-contiguous after sorting or filtering.
-        fireTableDataChanged()
-    }
-
     override fun highlightAt(row: Int): HighlightColor? = rows[row].annotations().highlightColor()
 
     override fun setHighlight(
@@ -85,6 +52,37 @@ internal class ParserTableModel :
         color: HighlightColor,
     ) {
         rows[row].annotations().setHighlightColor(color)
+    }
+
+    fun requestAt(row: Int): HttpRequest = rows[row].request()
+
+    fun addDocument(document: ParsedDocument) {
+        // Switching between the example and imports replaces the rows in a single update.
+        val replacing = source != null && source != document.source
+        if (replacing) rows.clear()
+        source = document.source
+        val first = rows.size
+        rows.addAll(document.entries)
+        when {
+            replacing || rows.isEmpty() -> fireTableDataChanged()
+            first < rows.size -> fireTableRowsInserted(first, rows.lastIndex)
+        }
+    }
+
+    fun removeRows(modelRows: List<Int>) {
+        if (modelRows.isEmpty()) return
+        modelRows.sortedDescending().forEach(rows::removeAt)
+        if (rows.isEmpty()) source = null
+        // Selected rows can be non-contiguous after sorting or filtering.
+        fireTableDataChanged()
+    }
+
+    fun clear() {
+        if (source == null) return
+        source = null
+        val last = rows.lastIndex
+        rows.clear()
+        if (last < 0) fireTableDataChanged() else fireTableRowsDeleted(0, last)
     }
 
     private fun HttpRequest.parameterNames(): String =

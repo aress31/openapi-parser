@@ -11,7 +11,7 @@ OpenAPI Parser generates HTTP requests in Burp Suite from **Swagger 2.0**, **Ope
 
 In Burp Suite Community Edition or Professional, open **Extensions → BApp Store**, select [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) and click **Install**.
 
-Burp’s native installers include Java. If you launch Burp from a JAR, use Java 21 or newer.
+Use Burp Suite **2026.7 or later**. Burp’s native installers include Java. If you launch Burp from a JAR, use Java 21 or newer.
 
 ## Quick start
 

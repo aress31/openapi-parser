@@ -1,12 +1,11 @@
-package swurg.gui
+package swurg.parameters
 
 import burp.api.montoya.core.ToolType
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.ui.swing.SwingUtils
-import swurg.gui.tables.ParametersTableModel
-import swurg.gui.tables.ParserTableModel.Source
-import swurg.gui.tables.TablePanel
-import swurg.parameters.ParameterReplacements
+import swurg.openapi.DocumentSource
+import swurg.ui.components.EmptyState
+import swurg.ui.tables.TablePanel
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
@@ -37,6 +36,7 @@ internal class ParametersPanel(
     private val cards = CardLayout()
     private val emptyState = EmptyState("/images/empty-parameters.svg", "No parameters", NO_DOCUMENT)
     private val editor = JPanel(BorderLayout())
+    private var editorSource: DocumentSource? = null
     private var model: ParametersTableModel? = null
 
     init {
@@ -47,26 +47,26 @@ internal class ParametersPanel(
 
     fun updateRequests(
         requests: List<HttpRequestResponse>,
-        source: Source,
+        source: DocumentSource?,
     ) {
-        if (requests.isEmpty()) {
+        val nextSource = source?.takeIf { requests.isNotEmpty() }
+        if (editorSource != nextSource) {
             model?.updateRequests(emptyList())
-            model = null
             editor.removeAll()
-        } else {
-            val activeModel = model ?: createEditor(source).also { model = it }
-            activeModel.updateRequests(requests)
+            model = nextSource?.let(::createEditor)
+            editorSource = nextSource
         }
-        emptyState.message = if (source == Source.NONE) NO_DOCUMENT else NO_PARAMETERS
+        model?.updateRequests(requests)
+        emptyState.message = if (source == null) NO_DOCUMENT else NO_PARAMETERS
         val showEditor = (model?.rowCount ?: 0) > 0
         cards.show(this, if (showEditor) "editor" else "empty")
     }
 
-    private fun createEditor(source: Source): ParametersTableModel {
+    private fun createEditor(source: DocumentSource): ParametersTableModel {
         // Sample edits and tool selections must never reach Burp's live HTTP handler.
-        val replacements = if (source == Source.EXAMPLE) ParameterReplacements() else liveReplacements
+        val replacements = if (source == DocumentSource.EXAMPLE) ParameterReplacements() else liveReplacements
         val parameters = ParametersTableModel(replacements)
-        val table = TablePanel.forParameters(parameters, swingUtils)
+        val table = TablePanel(parameters, swingUtils)
         val help =
             JScrollPane(helpPane()).apply {
                 border = BorderFactory.createTitledBorder("How To")

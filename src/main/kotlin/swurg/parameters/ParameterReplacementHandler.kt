@@ -1,11 +1,10 @@
-package burp
+package swurg.parameters
 
 import burp.api.montoya.http.handler.HttpHandler
 import burp.api.montoya.http.handler.HttpRequestToBeSent
 import burp.api.montoya.http.handler.HttpResponseReceived
 import burp.api.montoya.http.handler.RequestToBeSentAction
 import burp.api.montoya.http.handler.ResponseReceivedAction
-import swurg.parameters.ParameterReplacements
 
 internal class ParameterReplacementHandler(
     private val replacements: ParameterReplacements,

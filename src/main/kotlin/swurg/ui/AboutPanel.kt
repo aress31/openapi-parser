@@ -1,9 +1,11 @@
-package swurg.gui
+package swurg.ui
 
 import burp.api.montoya.logging.Logging
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
+import swurg.ui.components.SvgImage
+import swurg.ui.components.themedIcon
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Desktop

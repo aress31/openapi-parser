@@ -1,6 +1,7 @@
-package swurg.gui
+package swurg.parser
 
 import burp.api.montoya.MontoyaApi
+import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.ui.editor.EditorOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -13,12 +14,14 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.kordamp.ikonli.feather.Feather
-import swurg.gui.components.HistoryFileChooser
-import swurg.gui.components.onTextChange
-import swurg.gui.tables.ParserTableModel
-import swurg.gui.tables.TablePanel
-import swurg.parser.loadDocument
-import swurg.parser.loadExample
+import swurg.openapi.DocumentSource
+import swurg.openapi.loadDocument
+import swurg.openapi.loadExample
+import swurg.ui.components.EmptyState
+import swurg.ui.components.onTextChange
+import swurg.ui.components.themedIcon
+import swurg.ui.tables.TablePanel
+import swurg.ui.tables.selectedModelRow
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.GridBagConstraints
@@ -36,9 +39,10 @@ import javax.swing.border.EmptyBorder
 
 internal class ParserPanel(
     private val api: MontoyaApi,
-    private val model: ParserTableModel,
     private val loader: CoroutineScope,
+    onRequestsChanged: (List<HttpRequestResponse>, DocumentSource?) -> Unit,
 ) : JPanel(BorderLayout()) {
+    private val parserModel = ParserTableModel()
     private val loadOrder = Mutex()
     private val metadata = JLabel(UIManager.getIcon("OptionPane.informationIcon")).apply { isVisible = false }
     private val resourceField = JTextField()
@@ -69,10 +73,11 @@ internal class ParserPanel(
             }
         add(content)
         add(errorLabel, BorderLayout.SOUTH)
-        model.addTableModelListener {
-            val empty = model.rowCount == 0
+        parserModel.addTableModelListener {
+            val empty = parserModel.rowCount == 0
             cards.show(content, if (empty) "empty" else "requests")
             if (empty) metadata.isVisible = false
+            onRequestsChanged(parserModel.entries, parserModel.source)
         }
     }
 
@@ -87,14 +92,21 @@ internal class ParserPanel(
         }
     }
 
+    private fun loadSample() {
+        loader.launch {
+            loadOrder.withLock {
+                if (parserModel.rowCount == 0) load()
+            }
+        }
+    }
+
     private suspend fun load(resource: String? = null) {
-        val example = resource == null
         try {
             val document =
                 runInterruptible(Dispatchers.IO) {
                     if (resource == null) loadExample() else loadDocument(resource)
                 }
-            model.addDocument(document.entries, example)
+            parserModel.addDocument(document)
             with(metadata) {
                 toolTipText = document.metadata
                 isVisible = document.metadata.isNotBlank()
@@ -107,6 +119,21 @@ internal class ParserPanel(
             val message = "Unable to read the OpenAPI resource: ${resource ?: "the bundled example"}"
             api.logging().logToError(message, e)
             errorMessage = "$message. Check the extension's error log for details."
+        }
+    }
+
+    private fun clearLog() {
+        // Cancel in-flight and queued imports while keeping the scope available for new loads.
+        loader.coroutineContext.cancelChildren()
+        parserModel.clear()
+        errorMessage = null
+    }
+
+    private fun browseForDocument() {
+        with(HistoryFileChooser(api.persistence().preferences())) {
+            if (showOpenDialog(this@ParserPanel) == JFileChooser.APPROVE_OPTION) {
+                resourceField.text = selectedFile.absolutePath
+            }
         }
     }
 
@@ -140,14 +167,6 @@ internal class ParserPanel(
             )
         }
 
-    private fun browseForDocument() {
-        with(HistoryFileChooser(api.persistence().preferences())) {
-            if (showOpenDialog(this@ParserPanel) == JFileChooser.APPROVE_OPTION) {
-                resourceField.text = selectedFile.absolutePath
-            }
-        }
-    }
-
     private fun emptyState(): EmptyState {
         val sample =
             JButton("Try a sample").apply {
@@ -164,28 +183,20 @@ internal class ParserPanel(
         )
     }
 
-    private fun loadSample() {
-        loader.launch {
-            loadOrder.withLock {
-                if (model.rowCount == 0) load()
-            }
-        }
-    }
-
     private fun splitPane(): JSplitPane {
-        val viewer = api.userInterface().createHttpRequestEditor(EditorOptions.READ_ONLY)
-        val table = TablePanel.forParser(model, api, viewer, ::clearLog)
+        val ui = api.userInterface()
+        val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
+        val table =
+            TablePanel(parserModel, ui.swingUtils()) {
+                selectionModel.addListSelectionListener { event ->
+                    if (!event.valueIsAdjusting) viewer.setRequest(selectedModelRow?.let(parserModel::requestAt))
+                }
+                componentPopupMenu = ParserContextMenu(api, this, parserModel, ::clearLog)
+            }
         val tabs = JTabbedPane().apply { addTab("Request", viewer.uiComponent()) }
         // Let resizeWeight control the initial split too.
         table.preferredSize = table.minimumSize
         tabs.preferredSize = tabs.minimumSize
         return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).apply { resizeWeight = 0.6 }
-    }
-
-    private fun clearLog() {
-        // Cancel in-flight and queued imports while keeping the scope available for new loads.
-        loader.coroutineContext.cancelChildren()
-        model.clear()
-        errorMessage = null
     }
 }

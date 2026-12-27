@@ -1,8 +1,6 @@
-package swurg.gui.tables
+package swurg.ui.tables
 
-import burp.api.montoya.MontoyaApi
 import burp.api.montoya.core.HighlightColor
-import burp.api.montoya.ui.editor.HttpRequestEditor
 import burp.api.montoya.ui.swing.SwingUtils
 import org.apache.commons.csv.CSVFormat
 import java.awt.BorderLayout
@@ -25,9 +23,10 @@ import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableCellRenderer
 import javax.swing.table.TableRowSorter
 
-internal class TablePanel private constructor(
+internal class TablePanel(
     private val tableModel: AnnotatedTableModel,
     private val swingUtils: SwingUtils,
+    configureTable: JTable.() -> Unit = {},
 ) : JPanel(BorderLayout()) {
     private val table =
         object : JTable(tableModel) {
@@ -61,7 +60,9 @@ internal class TablePanel private constructor(
             putClientProperty("terminateEditOnFocusLost", true)
             setDefaultRenderer(String::class.java, textRenderer)
             rowSorter = sorter
+            configureTable()
         }
+        installContextMenu(table.componentPopupMenu ?: JPopupMenu())
         add(FilterPanel(sorter), BorderLayout.NORTH)
         add(JScrollPane(table))
     }
@@ -112,25 +113,6 @@ internal class TablePanel private constructor(
                 }
             }
         }
-    }
-
-    companion object {
-        fun forParser(
-            model: ParserTableModel,
-            api: MontoyaApi,
-            viewer: HttpRequestEditor,
-            clearLog: () -> Unit,
-        ) = TablePanel(model, api.userInterface().swingUtils()).apply {
-            table.selectionModel.addListSelectionListener { event ->
-                if (!event.valueIsAdjusting) viewer.setRequest(table.selectedModelRow?.let(model::requestAt))
-            }
-            installContextMenu(ParserContextMenu(api, table, model, clearLog))
-        }
-
-        fun forParameters(
-            model: ParametersTableModel,
-            swingUtils: SwingUtils,
-        ) = TablePanel(model, swingUtils).apply { installContextMenu(JPopupMenu()) }
     }
 }
 

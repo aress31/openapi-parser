@@ -1,4 +1,4 @@
-package swurg.gui.components
+package swurg.parser
 
 import burp.api.montoya.persistence.Preferences
 import java.awt.Dimension
@@ -10,19 +10,8 @@ import javax.swing.ListSelectionModel
 import javax.swing.filechooser.FileNameExtensionFilter
 
 private const val FILE_HISTORY_KEY = "fileHistory"
+private const val LEGACY_PREFERENCES_NODE = "swurg.gui.components.HistoryFileChooser"
 private const val MAX_HISTORY_SIZE = 10
-
-// Fall back to the original Java preferences until the first selection is saved through Burp.
-private var Preferences.fileHistory: String
-    get() =
-        getString(FILE_HISTORY_KEY)
-            ?: java.util.prefs.Preferences
-                .userRoot()
-                .node(HistoryFileChooser::class.java.name)
-                .get(FILE_HISTORY_KEY, "")
-    set(value) {
-        setString(FILE_HISTORY_KEY, value)
-    }
 
 internal class HistoryFileChooser(
     private val preferences: Preferences,
@@ -55,3 +44,15 @@ internal class HistoryFileChooser(
         super.approveSelection()
     }
 }
+
+// Fall back to the original Java preferences until the first selection is saved through Burp.
+private var Preferences.fileHistory: String
+    get() =
+        getString(FILE_HISTORY_KEY)
+            ?: java.util.prefs.Preferences
+                .userRoot()
+                .node(LEGACY_PREFERENCES_NODE)
+                .get(FILE_HISTORY_KEY, "")
+    set(value) {
+        setString(FILE_HISTORY_KEY, value)
+    }

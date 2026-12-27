@@ -1,4 +1,4 @@
-package swurg.gui
+package swurg.ui.components
 
 import java.awt.Color
 import java.awt.Dimension

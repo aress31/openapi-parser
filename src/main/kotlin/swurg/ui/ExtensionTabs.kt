@@ -1,13 +1,15 @@
-package swurg.gui
+package swurg.ui
 
 import burp.api.montoya.MontoyaApi
 import kotlinx.coroutines.CoroutineScope
 import org.kordamp.ikonli.feather.Feather
 import org.kordamp.ikonli.swing.FontIcon
 import swurg.EXTENSION_NAME
-import swurg.gui.tables.ParserTableModel
-import swurg.gui.tables.ParserTableModel.Source
+import swurg.openapi.DocumentSource
 import swurg.parameters.ParameterReplacements
+import swurg.parameters.ParametersPanel
+import swurg.parser.ParserPanel
+import swurg.ui.components.SvgImage
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Font
@@ -26,11 +28,15 @@ internal class ExtensionTabs(
     loader: CoroutineScope,
     replacements: ParameterReplacements,
 ) : JTabbedPane() {
-    private val parserModel = ParserTableModel()
-    private val parser = ParserPanel(api, parserModel, loader)
+    private val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements)
+    private val parser =
+        ParserPanel(api, loader) { requests, source ->
+            parameters.updateRequests(requests, source)
+            val hint = if (source == DocumentSource.EXAMPLE) "Example edits do not affect live requests" else null
+            setToolTipTextAt(indexOfComponent(parameters), hint)
+        }
 
     init {
-        val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements)
         // Scope all look-and-feel customisation to this pane.
         putClientProperty("JTabbedPane.leadingComponent", brand())
         putClientProperty("JTabbedPane.tabHeight", 50)
@@ -46,12 +52,6 @@ internal class ExtensionTabs(
         addChangeListener { updateIconColors() }
         addPropertyChangeListener("foreground") { updateIconColors() }
         updateIconColors()
-
-        parserModel.addTableModelListener {
-            parameters.updateRequests(parserModel.entries, parserModel.source)
-            val hint = if (parserModel.source == Source.EXAMPLE) "Example edits do not affect live requests" else null
-            setToolTipTextAt(indexOfComponent(parameters), hint)
-        }
     }
 
     fun loadResources(resources: List<String>) = parser.loadResources(resources)

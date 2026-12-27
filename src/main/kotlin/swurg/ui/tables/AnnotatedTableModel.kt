@@ -1,4 +1,4 @@
-package swurg.gui.tables
+package swurg.ui.tables
 
 import burp.api.montoya.core.HighlightColor
 import javax.swing.table.AbstractTableModel

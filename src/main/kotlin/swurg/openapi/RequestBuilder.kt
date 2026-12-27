@@ -1,4 +1,4 @@
-package swurg.parser
+package swurg.openapi
 
 import burp.api.montoya.core.Annotations
 import burp.api.montoya.http.HttpService
@@ -6,14 +6,12 @@ import burp.api.montoya.http.message.HttpHeader
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.requests.HttpRequest
-import io.swagger.parser.OpenAPIParser
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.PathItem.HttpMethod
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.servers.Server
-import io.swagger.v3.parser.core.models.SwaggerParseResult
 import io.swagger.v3.parser.reference.ReferenceUtils
 import java.net.URI
 
@@ -32,34 +30,7 @@ private val reservedHeaders =
         "cookie",
     )
 
-internal data class ParsedDocument(
-    val metadata: String,
-    val entries: List<HttpRequestResponse>,
-)
-
-internal fun loadDocument(resource: String): ParsedDocument = OpenAPIParser().readLocation(resource, null, null).parse()
-
-internal fun loadExample(): ParsedDocument {
-    val example = checkNotNull(ParsedDocument::class.java.getResource("/examples/store.yaml")) { "Missing example document" }
-    return OpenAPIParser().readContents(example.readText(), null, null).parse()
-}
-
-private fun SwaggerParseResult.parse(): ParsedDocument {
-    val document = requireNotNull(openAPI) { messages.orEmpty().joinToString(System.lineSeparator()) }
-    return ParsedDocument(document.metadata, document.buildRequests())
-}
-
-private val OpenAPI.metadata: String
-    get() =
-        listOfNotNull(
-            openapi?.let { "OpenAPI $it" },
-            info?.title?.let { "Title: $it" },
-            info?.version?.let { "Version: $it" },
-            jsonSchemaDialect?.let { "JSON Schema Dialect: $it" },
-            externalDocs?.url?.let { "Documentation: $it" },
-        ).joinToString(" · ")
-
-private fun OpenAPI.buildRequests(): List<HttpRequestResponse> =
+internal fun OpenAPI.buildRequests(): List<HttpRequestResponse> =
     buildList {
         if (paths.isNullOrEmpty()) return@buildList
         for (server in servers.orEmpty().ifEmpty { listOf(Server()) }) {

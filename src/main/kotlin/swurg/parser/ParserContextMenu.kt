@@ -1,4 +1,4 @@
-package swurg.gui.tables
+package swurg.parser
 
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.http.message.HttpRequestResponse
@@ -6,6 +6,9 @@ import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
+import swurg.ui.tables.item
+import swurg.ui.tables.selectedModelRow
+import swurg.ui.tables.selectedModelRows
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import javax.swing.JPopupMenu

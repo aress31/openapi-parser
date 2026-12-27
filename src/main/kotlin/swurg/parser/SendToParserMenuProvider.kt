@@ -1,4 +1,4 @@
-package burp
+package swurg.parser
 
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider

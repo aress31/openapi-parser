@@ -1,10 +1,9 @@
-package swurg.gui.tables
+package swurg.parameters
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.params.HttpParameter
-import swurg.parameters.ParameterReplacements
-import swurg.parameters.parameterKey
+import swurg.ui.tables.AnnotatedTableModel
 
 internal class ParametersTableModel(
     private val replacements: ParameterReplacements,
@@ -17,19 +16,6 @@ internal class ParametersTableModel(
     ) {
     private val highlights = mutableMapOf<Int, HighlightColor>()
     private var parameters = emptyList<HttpParameter>()
-
-    fun updateRequests(requests: List<HttpRequestResponse>) {
-        replacements.clearEdits()
-        highlights.clear()
-        parameters =
-            requests
-                .asSequence()
-                .flatMap { it.request().parameters() }
-                .map { it.parameterKey() }
-                .distinct()
-                .toList()
-        fireTableDataChanged()
-    }
 
     override fun getRowCount() = parameters.size
 
@@ -70,5 +56,18 @@ internal class ParametersTableModel(
         color: HighlightColor,
     ) {
         if (color == HighlightColor.NONE) highlights.remove(row) else highlights[row] = color
+    }
+
+    fun updateRequests(requests: List<HttpRequestResponse>) {
+        replacements.clearEdits()
+        highlights.clear()
+        parameters =
+            requests
+                .asSequence()
+                .flatMap { it.request().parameters() }
+                .map { it.parameterKey() }
+                .distinct()
+                .toList()
+        fireTableDataChanged()
     }
 }
