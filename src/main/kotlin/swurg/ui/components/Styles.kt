@@ -35,7 +35,7 @@ internal object Styles {
             "toolbar.selectedForeground: \$Table.selectionForeground"
     const val STATUS = "$MUTED; border: 9,16,9,16; iconTextGap: 8"
     const val FILTER_BAR = "border: 6,16,10,16"
-    const val METHOD_FILTER = "arc: 10; padding: 4,10,4,6"
+    const val COLUMN_FILTER = "arc: 10; padding: 4,10,4,6"
     const val ICON_BUTTON = "arc: 6; toolbar.margin: 5,6,5,6; iconTextGap: 7; focusable: true"
     const val FIELD = "arc: 10; margin: 5,8,5,8; iconTextGap: 6"
     const val FIELD_ACTION = "font: bold; toolbar.margin: 2,9,2,9"

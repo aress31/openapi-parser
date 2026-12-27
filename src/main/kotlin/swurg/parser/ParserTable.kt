@@ -2,23 +2,21 @@ package swurg.parser
 
 import burp.api.montoya.MontoyaApi
 import com.formdev.flatlaf.FlatIconColors
-import com.formdev.flatlaf.extras.components.FlatComboBox
-import swurg.ui.components.Styles
 import swurg.ui.components.scaled
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.TablePanel
-import javax.swing.DefaultComboBoxModel
 import javax.swing.SwingConstants
 import javax.swing.table.DefaultTableCellRenderer
-
-private const val ALL_METHODS = "All methods"
 
 internal fun parserTable(
     api: MontoyaApi,
     model: ParserTableModel,
     clearLog: () -> Unit,
 ): TablePanel<ParserTableModel> {
-    val panel = TablePanel(model, api.userInterface().swingUtils(), "operation") { ParserContextMenu(api, it, clearLog) }
+    val panel =
+        TablePanel(model, api.userInterface().swingUtils(), "operation", filterColumn = "Method") {
+            ParserContextMenu(api, it, clearLog)
+        }
     val table = panel.table
     // Keep the exported column order independent of the workspace layout.
     table.moveColumn(table.columnModel.getColumnIndex("Method"), 1)
@@ -37,22 +35,8 @@ internal fun parserTable(
     val server = table.getColumn("Server")
     scheme.maxWidth = scaled(96)
     server.preferredWidth = scaled(180)
-    val methods =
-        FlatComboBox<String>().apply {
-            style = Styles.METHOD_FILTER
-            accessibleContext.accessibleName = "Filter by HTTP method"
-            addActionListener {
-                val selected = selectedItem
-                if (selected == ALL_METHODS) {
-                    panel.filters.restrictTo(null)
-                } else {
-                    panel.filters.restrictTo { model.requestAt(it).method() == selected }
-                }
-            }
-        }
-    panel.filters.add(methods)
 
-    fun refresh() {
+    fun refreshServerColumns() {
         val multiple = model.servers.size > 1
         val visible = table.convertColumnIndexToView(server.modelIndex) >= 0
         if (multiple && !visible) {
@@ -64,16 +48,9 @@ internal fun parserTable(
             table.removeColumn(scheme)
             table.removeColumn(server)
         }
-        val selection = methods.selectedItem
-        val available = model.methods
-        methods.model =
-            DefaultComboBoxModel((listOf(ALL_METHODS) + available).toTypedArray()).apply {
-                if (selection is String && selection in available) selectedItem = selection
-            }
-        if (methods.selectedItem != selection) panel.filters.restrictTo(null)
     }
-    model.onRowsChanged(::refresh)
-    refresh()
+    model.onRowsChanged(::refreshServerColumns)
+    refreshServerColumns()
     return panel
 }
 

@@ -9,6 +9,7 @@ import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedDocument
 import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
+import swurg.ui.components.confirmClear
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import swurg.ui.tables.withEmptyState
@@ -77,6 +78,8 @@ internal class ParserPanel(
     }
 
     private fun clearLog() {
+        if (!confirmClear("Clear log", "Clear all loaded requests and parameter edits?")) return
+
         loader.cancelPending()
         tableModel.clear()
         errorLabel.isVisible = false

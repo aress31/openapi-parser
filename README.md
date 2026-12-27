@@ -25,7 +25,9 @@ Filter by HTTP method, regular expression or both. Right-click selected rows to 
 
 ### Parameter replacements
 
-Select a request and click **Edit values** to see its parameters. Clear the request filter to see all parameters. Double-click **Edited Value** to enter a replacement and choose the tools under **Tool scope**. Proxy and Repeater are selected by default.
+Select a request and click **Edit values** to see its parameters. Filter by type, regular expression or both. Remove the request filter to search across all requests.
+
+Double-click **Edited Value** to enter a replacement and choose the tools under **Tool scope**. Proxy and Repeater are selected by default.
 
 > [!IMPORTANT]
 > Edits, including those made in the sample, can affect live requests to **other hosts** when the parameter name, type and original value match. Filters only change what you see. Clear a value to stop replacing it. Adding or removing requests clears all edits.

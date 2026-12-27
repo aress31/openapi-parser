@@ -8,7 +8,6 @@ import swurg.ui.components.toolbarButton
 import swurg.ui.tables.TableToolbar
 import java.awt.CardLayout
 import javax.swing.JLabel
-import javax.swing.JOptionPane
 import javax.swing.JPanel
 
 internal class DocumentBar(
@@ -43,10 +42,7 @@ internal class DocumentBar(
                 showInput()
                 input.startAdding()
             }
-        val clear =
-            toolbarButton(Feather.TRASH_2, "Clear all requests and parameter edits", "Clear log") {
-                if (confirmClear()) onClear()
-            }
+        val clear = toolbarButton(Feather.TRASH_2, "Clear all requests and parameter edits", "Clear log", onClear)
 
         summary.apply {
             add(version, "wmax 140")
@@ -77,12 +73,4 @@ internal class DocumentBar(
         server.toolTipText = servers.joinToString()
         cards.show(this, "summary")
     }
-
-    private fun confirmClear() =
-        JOptionPane.showConfirmDialog(
-            this,
-            "Clear all loaded requests and parameter edits?",
-            "Clear log",
-            JOptionPane.OK_CANCEL_OPTION,
-        ) == JOptionPane.OK_OPTION
 }

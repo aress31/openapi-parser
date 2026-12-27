@@ -6,7 +6,6 @@ import swurg.ui.components.Styles
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import javax.swing.JButton
-import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JSeparator
 import javax.swing.JToolBar
@@ -30,11 +29,13 @@ internal open class TableToolbar(
     }
 
     fun addActions(
-        primary: JComponent,
-        clear: JButton,
+        first: JButton,
+        vararg others: JButton,
     ) {
-        add(primary, "pushx, align right, gapleft 12")
-        add(JSeparator(SwingConstants.VERTICAL), "h 16!, gapx 8 4")
-        add(clear)
+        add(first, "pushx, align right, gapleft 12")
+        for (action in others) {
+            add(JSeparator(SwingConstants.VERTICAL), "h 16!, gapx 8 4")
+            add(action)
+        }
     }
 }

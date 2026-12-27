@@ -7,6 +7,7 @@ import com.formdev.flatlaf.FlatIconColors
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
+import swurg.ui.components.confirmClear
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import swurg.ui.components.toolbarButton
@@ -28,7 +29,7 @@ internal class ParametersPanel(
     showParser: () -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParametersTableModel(replacements)
-    private val parameters = TablePanel(tableModel, swingUtils, "parameter")
+    private val parameters = TablePanel(tableModel, swingUtils, "parameter", filterColumn = "Type")
     private val emptyState =
         EmptyState(
             "/images/empty-parameters.svg",
@@ -37,7 +38,7 @@ internal class ParametersPanel(
             JButton("Go to Parser").apply { addActionListener { showParser() } },
         )
     private val requestFilter =
-        toolbarButton(Feather.X, "Show all parameters") { clearRequestFilter() }.apply {
+        toolbarButton(Feather.X, "Remove request filter") { clearRequestFilter() }.apply {
             horizontalTextPosition = SwingConstants.LEADING
             isVisible = false
         }
@@ -45,12 +46,20 @@ internal class ParametersPanel(
     init {
         parameters.table.getColumn("Edited Value").cellRenderer = AccentRenderer { FlatIconColors.ACTIONS_BLUE }
         parameters.filters.add(requestFilter, "wmax 310")
-        val toolbar =
-            ParameterToolbar(replacements) {
-                parameters.cancelEditing()
-                tableModel.clearEdits()
-            }
-        tableModel.addTableModelListener { toolbar.refreshCount() }
+        val editCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes edits hidden by filters" }
+        parameters.filters.addCount(editCount)
+        val toolbar = ParameterToolbar(replacements, ::clearEdits)
+
+        fun updateEdits() {
+            val edits = replacements.editCount
+            val label = if (edits == 1) "1 edit" else "$edits edits"
+            editCount.text = if (parameters.table.sorter.rowFilter == null) label else "$label total"
+            toolbar.clearButton.isEnabled = edits > 0
+        }
+        tableModel.addTableModelListener { updateEdits() }
+        parameters.table.sorter.addRowSorterListener { updateEdits() }
+        updateEdits()
+
         val content =
             JPanel(BorderLayout()).apply {
                 add(toolbar, BorderLayout.NORTH)
@@ -71,8 +80,14 @@ internal class ParametersPanel(
         val keys = request.parameters().mapTo(hashSetOf()) { it.parameterKey() }
         requestFilter.text = "${request.method()} ${request.pathWithoutQuery()}"
         requestFilter.isVisible = true
-        parameters.filters.clearText()
         parameters.filters.restrictTo { tableModel.parameterAt(it) in keys }
+    }
+
+    private fun clearEdits() {
+        if (!confirmClear("Clear all edits", "Clear all parameter edits, including those hidden by filters?")) return
+
+        parameters.cancelEditing()
+        tableModel.clearEdits()
     }
 
     private fun clearRequestFilter() {

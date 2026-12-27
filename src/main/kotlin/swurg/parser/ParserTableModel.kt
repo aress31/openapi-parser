@@ -12,7 +12,6 @@ internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "
 
     val documents get() = rows.mapTo(linkedSetOf()) { it.document }
     val servers get() = rows.mapTo(linkedSetOf()) { it.origin }
-    val methods get() = rows.mapTo(sortedSetOf()) { it.request.method() }
     val requests get() = rows.map { it.entry }
 
     override fun getRowCount() = rows.size
