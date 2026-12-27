@@ -2,6 +2,5 @@
 * text=auto eol=lf
 /gradlew.bat text eol=crlf
 
-*.java diff=java
 *.jar binary
 *.png binary

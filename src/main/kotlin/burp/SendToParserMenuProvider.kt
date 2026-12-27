@@ -1,0 +1,22 @@
+package burp
+
+import burp.api.montoya.ui.contextmenu.ContextMenuEvent
+import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider
+import swurg.EXTENSION_NAME
+import java.awt.Component
+import javax.swing.JMenuItem
+
+internal class SendToParserMenuProvider(
+    private val loadResources: (List<String>) -> Unit,
+) : ContextMenuItemsProvider {
+    override fun provideMenuItems(event: ContextMenuEvent): List<Component> {
+        val selection = event.selectedRequestResponses()
+        if (selection.isEmpty()) return emptyList()
+
+        val item =
+            JMenuItem("Send to $EXTENSION_NAME").apply {
+                addActionListener { loadResources(selection.map { it.request().url() }) }
+            }
+        return listOf(item)
+    }
+}

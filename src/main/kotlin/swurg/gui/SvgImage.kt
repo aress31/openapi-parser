@@ -1,0 +1,35 @@
+package swurg.gui
+
+import com.github.weisj.jsvg.parser.SVGLoader
+import com.github.weisj.jsvg.view.ViewBox
+import java.awt.Dimension
+import java.awt.Graphics
+import java.awt.Graphics2D
+import java.awt.RenderingHints
+import javax.swing.JLabel
+
+internal class SvgImage(
+    path: String,
+    width: Int,
+    height: Int = width,
+) : JLabel() {
+    private val document = SVGLoader().load(SvgImage::class.java.getResource(path))
+
+    init {
+        preferredSize = Dimension(width, height)
+        minimumSize = preferredSize
+        maximumSize = preferredSize
+    }
+
+    override fun paintComponent(graphics: Graphics) {
+        val image = document ?: return super.paintComponent(graphics)
+        val g = graphics.create() as Graphics2D
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
+            image.render(this, g, ViewBox(width.toFloat(), height.toFloat()))
+        } finally {
+            g.dispose()
+        }
+    }
+}

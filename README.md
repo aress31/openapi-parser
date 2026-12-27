@@ -38,7 +38,7 @@ In **Parameters**, enter an **Edited Value** and choose the tools under **Match/
 
 ## Build from source
 
-With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root, or `.\gradlew.bat shadowJar` in PowerShell.
+With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root, or `.\gradlew.bat shadowJar` in PowerShell. Gradle downloads the Kotlin compiler and bundles the Kotlin runtime and coroutines in the extension JAR.
 
 In Burp, open **Extensions → Installed → Add extension** and select `build/libs/openapi-parser-all.jar`.
 

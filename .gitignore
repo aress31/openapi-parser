@@ -1,5 +1,6 @@
-# Gradle and Java build output
+# Gradle and Kotlin build output
 /.gradle/
+/.kotlin/
 /build/
 /bin/
 /out/

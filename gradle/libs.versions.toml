@@ -1,18 +1,19 @@
 [versions]
 ikonli = "12.4.0"
-palantirJavaFormat = "2.103.0"
+ktlint = "1.8.0"
 
 [libraries]
 commons-csv = "org.apache.commons:commons-csv:1.14.1"
+coroutines-swing = "org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0"
 ikonli-feather = { module = "org.kordamp.ikonli:ikonli-feather-pack", version.ref = "ikonli" }
 ikonli-swing = { module = "org.kordamp.ikonli:ikonli-swing", version.ref = "ikonli" }
 jsvg = "com.github.weisj:jsvg:2.2.0"
-lombok = "org.projectlombok:lombok:1.18.48"
 montoya-api = "net.portswigger.burp.extensions:montoya-api:2026.7"
 swagger-parser = "io.swagger.parser.v3:swagger-parser:2.1.49"
 # Use the models version selected by Swagger Parser.
 swagger-models = { module = "io.swagger.core.v3:swagger-models" }
 
 [plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.5.0" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 spotless = { id = "com.diffplug.spotless", version = "8.12.0" }
