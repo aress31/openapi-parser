@@ -4,6 +4,7 @@ import burp.api.montoya.core.HighlightColor
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.theme.Styles
+import swurg.ui.theme.disabledIconFor
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import javax.swing.JMenu
@@ -24,6 +25,7 @@ internal fun JPopupMenu.item(
 ): JMenuItem =
     add(label).styled(Styles.MENU_ITEM).apply {
         icon = themedIcon(glyph)
+        disabledIcon = disabledIconFor(glyph)
         addActionListener { onClick() }
     }
 

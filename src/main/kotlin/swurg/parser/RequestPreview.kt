@@ -12,12 +12,12 @@ import swurg.ui.tables.ParameterColumn
 import swurg.ui.tables.ParameterTypeRenderer
 import swurg.ui.tables.plainTextRenderer
 import swurg.ui.theme.Styles
+import swurg.ui.theme.disabledIconFor
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.SwingConstants
-import javax.swing.UIManager
 import javax.swing.table.DefaultTableModel
 
 internal class RequestPreview(
@@ -31,7 +31,6 @@ internal class RequestPreview(
             entry?.let(showParameters)
         }.apply {
             horizontalTextPosition = SwingConstants.LEADING
-            disabledIcon = themedIcon(Feather.ARROW_RIGHT) { UIManager.getColor("Button.disabledText") }
         }
 
     var entry: ParsedRequest? = null
@@ -64,6 +63,7 @@ internal class RequestPreview(
         tabHeight = 36
         addTab("Request", themedIcon(Feather.CODE), viewer.uiComponent())
         addTab("Parameters", themedIcon(Feather.SLIDERS), JScrollPane(preview).styled(Styles.SCROLL))
+        setDisabledIconAt(1, disabledIconFor(Feather.SLIDERS))
         trailingComponent = JPanel(MigLayout("insets 0 0 0 10, align right center")).apply { add(openParameters) }
         entry = null
     }
