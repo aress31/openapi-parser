@@ -26,6 +26,15 @@ public final class ParametersTableModel extends AnnotatedTableModel {
                 "Edited Value");
     }
 
+    public List<HttpParameter> replacementsFor(List<ParsedHttpParameter> parsed) {
+        if (replacements.isEmpty()) return List.of();
+        return parsed.stream()
+                .map(ParametersTableModel::parameterKey)
+                .map(replacements::get)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     public void setRequests(List<HttpRequestResponse> requests) {
         replacements.clear();
         highlights.clear();
@@ -35,15 +44,6 @@ public final class ParametersTableModel extends AnnotatedTableModel {
                 .distinct()
                 .toList();
         fireTableDataChanged();
-    }
-
-    public List<HttpParameter> replacementsFor(List<ParsedHttpParameter> parsed) {
-        if (replacements.isEmpty()) return List.of();
-        return parsed.stream()
-                .map(ParametersTableModel::parameterKey)
-                .map(replacements::get)
-                .filter(Objects::nonNull)
-                .toList();
     }
 
     @Override
@@ -60,6 +60,11 @@ public final class ParametersTableModel extends AnnotatedTableModel {
     @Override
     public int getRowCount() {
         return parameters.size();
+    }
+
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return column == 4;
     }
 
     @Override
@@ -90,11 +95,6 @@ public final class ParametersTableModel extends AnnotatedTableModel {
             replacements.put(parameter, HttpParameter.parameter(parameter.name(), edited, parameter.type()));
         }
         fireTableCellUpdated(row, column);
-    }
-
-    @Override
-    public boolean isCellEditable(int row, int column) {
-        return column == 4;
     }
 
     // Offsets in the original request are not part of a parameter's identity.

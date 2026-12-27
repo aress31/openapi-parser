@@ -85,6 +85,12 @@ public final class ParserPanel extends JPanel {
         });
     }
 
+    private void publish(long batch, Runnable update) {
+        SwingUtilities.invokeLater(() -> {
+            if (batch == generation && !loader.isShutdown()) update.run();
+        });
+    }
+
     private JPanel createResourcePanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(4, 5, 4, 5));
@@ -144,11 +150,5 @@ public final class ParserPanel extends JPanel {
         parserTableModel.clear();
         metadataLabel.setToolTipText(TOOLTIP_TEXT);
         statusPanel.updateStatus(COPYRIGHT, UIManager.getColor("TextField.foreground"));
-    }
-
-    private void publish(long batch, Runnable update) {
-        SwingUtilities.invokeLater(() -> {
-            if (batch == generation && !loader.isShutdown()) update.run();
-        });
     }
 }

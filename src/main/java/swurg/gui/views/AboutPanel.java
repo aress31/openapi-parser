@@ -55,6 +55,18 @@ public final class AboutPanel extends JPanel {
         add(footer, BorderLayout.SOUTH);
     }
 
+    private JButton link(String label, String url) {
+        JButton button = new JButton(label);
+        button.addActionListener(event -> {
+            try {
+                Desktop.getDesktop().browse(URI.create(url));
+            } catch (IOException | UnsupportedOperationException | SecurityException e) {
+                logging.logToError("Could not open " + url, e);
+            }
+        });
+        return button;
+    }
+
     private static JComponent logo() {
         SVGDocument logo = new SVGLoader().load(AboutPanel.class.getResource("/images/logo.svg"));
         if (logo == null) return new JLabel("OpenAPI", JLabel.CENTER);
@@ -72,17 +84,5 @@ public final class AboutPanel extends JPanel {
         };
         image.setPreferredSize(new Dimension(320, 96));
         return image;
-    }
-
-    private JButton link(String label, String url) {
-        JButton button = new JButton(label);
-        button.addActionListener(event -> {
-            try {
-                Desktop.getDesktop().browse(URI.create(url));
-            } catch (IOException | UnsupportedOperationException | SecurityException e) {
-                logging.logToError("Could not open " + url, e);
-            }
-        });
-        return button;
     }
 }

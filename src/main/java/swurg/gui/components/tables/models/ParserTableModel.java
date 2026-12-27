@@ -18,6 +18,14 @@ public final class ParserTableModel extends AnnotatedTableModel {
         super("#", "Scheme", "Method", "Server", "Path", "Parameters (COOKIE, URL)", "Description");
     }
 
+    public List<HttpRequestResponse> entries() {
+        return List.copyOf(entries);
+    }
+
+    public HttpRequest requestAt(int row) {
+        return entries.get(row).request();
+    }
+
     public void addRows(List<HttpRequestResponse> rows) {
         if (rows.isEmpty()) return;
         int first = entries.size();
@@ -38,14 +46,6 @@ public final class ParserTableModel extends AnnotatedTableModel {
         int last = entries.size() - 1;
         entries.clear();
         fireTableRowsDeleted(0, last);
-    }
-
-    public HttpRequest requestAt(int row) {
-        return entries.get(row).request();
-    }
-
-    public List<HttpRequestResponse> entries() {
-        return List.copyOf(entries);
     }
 
     @Override

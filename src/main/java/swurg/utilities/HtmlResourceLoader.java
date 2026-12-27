@@ -7,8 +7,6 @@ import java.text.MessageFormat;
 import javax.swing.JEditorPane;
 
 public final class HtmlResourceLoader {
-    private HtmlResourceLoader() {}
-
     public static JEditorPane createEditorPane(String resourceName, Object... values) {
         try (var stream = HtmlResourceLoader.class.getResourceAsStream("/" + resourceName)) {
             if (stream == null) throw new IllegalStateException("Missing resource: " + resourceName);
@@ -23,4 +21,6 @@ public final class HtmlResourceLoader {
             throw new UncheckedIOException("Cannot read " + resourceName, e);
         }
     }
+
+    private HtmlResourceLoader() {}
 }

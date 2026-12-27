@@ -36,6 +36,25 @@ public final class TablePanel extends JPanel {
     private final SwingUtils swingUtils;
     private final JTable table;
 
+    public static TablePanel forParser(
+            ParserTableModel model, MontoyaApi montoyaApi, HttpRequestEditor viewer, Runnable clearLog) {
+        TablePanel panel = new TablePanel(model, montoyaApi.userInterface().swingUtils());
+        JTable table = panel.table;
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (event.getValueIsAdjusting()) return;
+            int row = table.getSelectedRow();
+            viewer.setRequest(row < 0 ? null : model.requestAt(table.convertRowIndexToModel(row)));
+        });
+        panel.installContextMenu(new ParserContextMenu(montoyaApi, table, clearLog));
+        return panel;
+    }
+
+    public static TablePanel forParameters(ParametersTableModel model, SwingUtils swingUtils) {
+        TablePanel panel = new TablePanel(model, swingUtils);
+        panel.installContextMenu(new JPopupMenu());
+        return panel;
+    }
+
     private TablePanel(AnnotatedTableModel model, SwingUtils swingUtils) {
         super(new BorderLayout());
         this.model = model;
@@ -66,25 +85,6 @@ public final class TablePanel extends JPanel {
 
         add(new FilterPanel(sorter), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
-    }
-
-    public static TablePanel forParser(
-            ParserTableModel model, MontoyaApi montoyaApi, HttpRequestEditor viewer, Runnable clearLog) {
-        TablePanel panel = new TablePanel(model, montoyaApi.userInterface().swingUtils());
-        JTable table = panel.table;
-        table.getSelectionModel().addListSelectionListener(event -> {
-            if (event.getValueIsAdjusting()) return;
-            int row = table.getSelectedRow();
-            viewer.setRequest(row < 0 ? null : model.requestAt(table.convertRowIndexToModel(row)));
-        });
-        panel.installContextMenu(new ParserContextMenu(montoyaApi, table, clearLog));
-        return panel;
-    }
-
-    public static TablePanel forParameters(ParametersTableModel model, SwingUtils swingUtils) {
-        TablePanel panel = new TablePanel(model, swingUtils);
-        panel.installContextMenu(new JPopupMenu());
-        return panel;
     }
 
     private void installContextMenu(JPopupMenu contextMenu) {

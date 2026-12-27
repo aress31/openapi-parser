@@ -40,7 +40,11 @@ public final class Worker {
             "connection",
             "cookie");
 
-    private Worker() {}
+    public record ParsedDocument(String metadata, List<HttpRequestResponse> entries) {
+        public ParsedDocument {
+            entries = List.copyOf(entries);
+        }
+    }
 
     public static ParsedDocument load(String resource) {
         SwaggerParseResult result = new OpenAPIParser().readLocation(resource, null, null);
@@ -50,6 +54,8 @@ public final class Worker {
         }
         return new ParsedDocument(parseMetadata(document), buildRequests(document));
     }
+
+    private Worker() {}
 
     private static String parseMetadata(OpenAPI api) {
         List<String> metadata = new ArrayList<>();
@@ -170,11 +176,5 @@ public final class Worker {
                 .filter(type -> !"null".equals(type))
                 .findFirst()
                 .orElse("");
-    }
-
-    public record ParsedDocument(String metadata, List<HttpRequestResponse> entries) {
-        public ParsedDocument {
-            entries = List.copyOf(entries);
-        }
     }
 }
