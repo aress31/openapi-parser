@@ -4,6 +4,7 @@ import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.FlatIconColors
 import swurg.ui.tables.AccentRenderer
+import swurg.ui.tables.MISSING_VALUE
 import swurg.ui.tables.TablePanel
 import java.awt.Component
 import javax.swing.JTable
@@ -39,8 +40,8 @@ private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE
         if (isEnabled) {
             toolTipText = "Double-click to set a replacement. Clear the cell to remove the rule."
         } else {
-            text = "Read-only"
-            toolTipText = "Read-only. Montoya currently supports automatic parameter replacement for URL, BODY and COOKIE only."
+            text = MISSING_VALUE
+            toolTipText = "Read-only. Automatic replacement is unavailable for this parameter type."
         }
         return this
     }

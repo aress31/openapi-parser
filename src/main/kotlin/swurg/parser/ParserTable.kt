@@ -13,14 +13,19 @@ internal fun parserTable(
     clearLog: () -> Unit,
 ): TablePanel<ParserTableModel> {
     val panel =
-        TablePanel(model, api.userInterface().swingUtils(), api.logging(), "operation", ParserColumn.METHOD.title) {
+        TablePanel(
+            model,
+            api.userInterface().swingUtils(),
+            api.logging(),
+            "request",
+            ParserColumn.METHOD.title,
+            ParserColumn.HOST.title,
+            ParserColumn.CONTENT_TYPE.title,
+        ) {
             ParserContextMenu(api, it, clearLog)
         }
     val table = panel.table
 
-    fun viewIndex(column: ParserColumn) = table.convertColumnIndexToView(column.ordinal)
-    table.moveColumn(viewIndex(ParserColumn.METHOD), 1)
-    table.moveColumn(viewIndex(ParserColumn.DESCRIPTION), viewIndex(ParserColumn.PARAMETERS))
     val method = table.getColumn(ParserColumn.METHOD.title)
     // TODO: Display HTTP methods as coloured badges.
     method.cellRenderer = AccentRenderer(::methodColor).apply { horizontalAlignment = SwingConstants.CENTER }
@@ -31,25 +36,22 @@ internal fun parserTable(
         table.getColumn(column.title).preferredWidth = scaled(width)
     }
 
-    // Hide redundant columns only in the view. Filters and CSV still see the complete request.
-    val scheme = table.getColumn(ParserColumn.SCHEME.title).apply { maxWidth = scaled(96) }
-    val serverColumns = listOf(scheme, table.getColumn(ParserColumn.SERVER.title))
+    // A single host is already visible in the document bar. Keep it in the model for CSV and regex.
+    val host = table.getColumn(ParserColumn.HOST.title)
 
-    fun refreshServerColumns() {
-        val show = model.hasMultipleServers
-        for ((index, column) in serverColumns.withIndex()) {
-            val visible = table.convertColumnIndexToView(column.modelIndex) >= 0
-            if (visible == show) continue
-            if (show) {
-                table.addColumn(column)
-                table.moveColumn(table.columnCount - 1, 2 + index)
-            } else {
-                table.removeColumn(column)
-            }
+    fun refreshHost() {
+        val show = model.hosts.size > 1
+        if (show == (table.convertColumnIndexToView(host.modelIndex) >= 0)) return
+        panel.filters.setFilterVisible(host.modelIndex, show)
+        if (show) {
+            table.addColumn(host)
+            table.moveColumn(table.columnCount - 1, host.modelIndex)
+        } else {
+            table.removeColumn(host)
         }
     }
-    model.onRowsChanged(::refreshServerColumns)
-    refreshServerColumns()
+    model.onRowsChanged(::refreshHost)
+    refreshHost()
     return panel
 }
 

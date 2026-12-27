@@ -23,7 +23,7 @@ internal class DocumentBar(
     private val input = DocumentInput(preferences, onOpen = onLoad, onCancel = ::showSummary)
     private val summary = Toolbar(DOCUMENT_TITLE, Feather.FILE_TEXT)
     private val version = JLabel().plainText().styled(Styles.VERSION)
-    private val server = JLabel().plainText().styled(Styles.MUTED)
+    private val host = JLabel().plainText().styled(Styles.MUTED)
 
     var resource: String by input::resource
 
@@ -37,7 +37,7 @@ internal class DocumentBar(
 
         summary.apply {
             add(version, "wmax 140, gapright ${Styles.CONTROL_GAP}")
-            add(server, "wmin 0")
+            add(host, "wmin 0")
             addActions(addDocument, clear)
         }
         add(input, "input")
@@ -46,7 +46,7 @@ internal class DocumentBar(
 
     fun updateSummary(
         documents: Set<DocumentInfo>,
-        servers: Set<String>,
+        hosts: Set<String>,
     ) {
         input.canCancel = documents.isNotEmpty()
         if (!input.canCancel) return showInput()
@@ -57,8 +57,8 @@ internal class DocumentBar(
         version.text = document?.version
         version.toolTipText = document?.version?.let { "Version $it" }
         version.isVisible = version.text != null
-        server.text = servers.singleOrNull() ?: "${servers.size} servers"
-        server.toolTipText = servers.joinToString()
+        host.text = hosts.singleOrNull() ?: "${hosts.size} hosts"
+        host.toolTipText = hosts.joinToString()
         showSummary()
     }
 

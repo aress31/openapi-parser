@@ -1,15 +1,15 @@
 package swurg.parser
 
-// Declaration order is the model and CSV order. The table arranges its own view.
+// Declaration order is shared by the table and CSV export.
 internal enum class ParserColumn(
     val title: String,
     val preferredWidth: Int? = null,
 ) {
     INDEX("#"),
-    SCHEME("Scheme"),
     METHOD("Method"),
-    SERVER("Server", 180),
+    HOST("Host", 210),
     PATH("Path", 250),
+    CONTENT_TYPE("Content Type", 220),
     PARAMETERS("Parameters", 170),
     DESCRIPTION("Description", 230),
 }

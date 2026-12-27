@@ -17,14 +17,10 @@ paths:
       description: Create a product
       requestBody:
         content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Product' }
           application/x-www-form-urlencoded:
-            schema:
-              type: object
-              properties:
-                name: { type: string, example: Travel pouch }
-                stock: { type: integer, example: 120 }
-                price: { type: number, example: 19.95 }
-                available: { type: boolean, example: true }
+            schema: { $ref: '#/components/schemas/Product' }
       responses:
         "201": { description: Created }
     options:
@@ -133,6 +129,13 @@ paths:
         "204": { description: Tracking updated }
 components:
   schemas:
+    Product:
+      type: object
+      properties:
+        name: { type: string, example: Travel pouch }
+        stock: { type: integer, example: 120 }
+        price: { type: number, example: 19.95 }
+        available: { type: boolean, example: true }
     OrderItem:
       type: object
       properties:

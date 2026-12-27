@@ -12,13 +12,14 @@ import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.PathItem.HttpMethod
 import io.swagger.v3.oas.models.parameters.Parameter
 import io.swagger.v3.oas.models.servers.Server
+import swurg.openapi.encoding.RequestContent
 import swurg.openapi.encoding.acceptedTypes
 import swurg.openapi.encoding.encodedFields
 import swurg.openapi.encoding.encodedSample
 import swurg.openapi.encoding.encodedString
 import swurg.openapi.encoding.headerValue
 import swurg.openapi.encoding.pathValue
-import swurg.openapi.encoding.sampleContent
+import swurg.openapi.encoding.sampleContents
 import swurg.openapi.schema.resolve
 import java.net.URI
 
@@ -46,9 +47,12 @@ internal fun OpenAPI.buildRequests(): List<ParsedRequest> =
             if (item == null) continue
             val pathServers = item.servers.baseUrisOr(rootServers)
             for ((method, operation) in item.readOperationsMap()) {
+                val bodies = operation.requestBody.sampleContents(components)
                 for (base in operation.servers.baseUrisOr(pathServers)) {
                     val service = services.getOrPut(base) { HttpService.httpService(base.toString()) }
-                    add(operation.buildRequest(service, base, path, method, item.parameters.orEmpty(), components))
+                    for (body in bodies) {
+                        add(operation.buildRequest(service, base, path, method, item.parameters.orEmpty(), body, components))
+                    }
                 }
             }
         }
@@ -76,6 +80,7 @@ private fun Operation.buildRequest(
     path: String,
     method: HttpMethod,
     inherited: List<Parameter>,
+    body: RequestContent?,
     components: Components?,
 ): ParsedRequest {
     var target = base.rawPath.trimEnd('/') + path
@@ -119,7 +124,6 @@ private fun Operation.buildRequest(
     }
 
     if (query.isNotEmpty()) target += "?${query.encodedString()}"
-    val body = requestBody?.sampleContent(components)
     schemaTypes.addBody(body?.schema)
     val requestHeaders =
         buildList {

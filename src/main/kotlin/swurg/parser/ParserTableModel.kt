@@ -10,30 +10,24 @@ internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(P
     private val rows = mutableListOf<Operation>()
 
     val documents: Set<DocumentInfo> get() = rows.mapTo(linkedSetOf()) { it.document }
-    val servers: Set<String> get() = rows.mapTo(linkedSetOf()) { it.origin }
+    val hosts: Set<String> get() = rows.mapTo(linkedSetOf()) { it.host }
     val requests get() = rows.map { it.entry }
-
-    val hasMultipleServers: Boolean
-        get() {
-            val first = rows.firstOrNull()?.origin ?: return false
-            return rows.any { it.origin != first }
-        }
 
     override fun getRowCount() = rows.size
 
     override fun getValueAt(
         rowIndex: Int,
         columnIndex: Int,
-    ): Any {
+    ): Any? {
         val row = rows[rowIndex]
         return when (ParserColumn.entries[columnIndex]) {
             ParserColumn.INDEX -> rowIndex
-            ParserColumn.SCHEME -> row.scheme
             ParserColumn.METHOD -> row.entry.request.method()
-            ParserColumn.SERVER -> row.server
+            ParserColumn.HOST -> row.host
             ParserColumn.PATH -> row.entry.request.path()
+            ParserColumn.CONTENT_TYPE -> row.entry.contentType
             ParserColumn.PARAMETERS -> row.parameterNames
-            ParserColumn.DESCRIPTION -> row.entry.annotations.run { if (hasNotes()) notes() else "" }
+            ParserColumn.DESCRIPTION -> row.entry.annotations.run { if (hasNotes()) notes() else null }
         }
     }
 
@@ -72,14 +66,11 @@ internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(P
         val entry: ParsedRequest,
         val document: DocumentInfo,
     ) {
-        private val service = entry.request.httpService()
-        val scheme = if (service.secure()) "HTTPS" else "HTTP"
-        val server =
-            with(service) {
-                val defaultPort = if (secure()) 443 else 80
-                if (port() == defaultPort) host() else "${host()}:${port()}"
-            }
-        val origin = "${scheme.lowercase()}://$server"
-        val parameterNames = entry.parameters.joinToString { it.name }
+        val host =
+            entry.request
+                .httpService()
+                .toString()
+                .lowercase()
+        val parameterNames = entry.parameters.takeIf { it.isNotEmpty() }?.joinToString { it.name }
     }
 }

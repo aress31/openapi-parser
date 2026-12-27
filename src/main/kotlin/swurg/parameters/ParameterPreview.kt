@@ -30,7 +30,7 @@ internal class ParameterPreview : FlatTable() {
         override fun getValueAt(
             rowIndex: Int,
             columnIndex: Int,
-        ): String {
+        ): String? {
             val request = checkNotNull(entry)
             val parameter = request.parameters[rowIndex]
             return ParameterColumn.entries[columnIndex].value(parameter) { request.dataTypes.getValue(parameter) }

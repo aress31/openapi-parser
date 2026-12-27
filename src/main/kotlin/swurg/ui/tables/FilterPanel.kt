@@ -82,6 +82,15 @@ internal class FilterPanel(
         add(button, "$FILTER_CONTROL, wmax 310")
     }
 
+    fun setFilterVisible(
+        column: Int,
+        visible: Boolean,
+    ) {
+        val combo = choices.getValue(column)
+        if (!visible && combo.selectedIndex > 0) combo.selectedIndex = 0
+        combo.isVisible = visible
+    }
+
     fun addCount(
         label: JLabel,
         onChange: (filtered: Boolean) -> Unit,

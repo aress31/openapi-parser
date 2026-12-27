@@ -39,7 +39,7 @@ internal class ParserPanel(
         add(splitPane().withEmptyState(tableModel, emptyState()))
         operations.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
         tableModel.onRowsChanged {
-            documentBar.updateSummary(tableModel.documents, tableModel.servers)
+            documentBar.updateSummary(tableModel.documents, tableModel.hosts)
             onRequestsChanged(tableModel.requests)
         }
     }

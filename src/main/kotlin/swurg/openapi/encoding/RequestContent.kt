@@ -25,15 +25,26 @@ internal class RequestContent(
     val mediaType = type.toString()
 }
 
-internal fun RequestBody.sampleContent(components: Components?): RequestContent? {
-    val content = resolve("requestBodies", components?.requestBodies) { it.`$ref` }?.content ?: return null
-    // Prefer explicitly declared JSON, then try the other formats in document order.
+// A request without a body still needs one preview per server.
+internal fun RequestBody?.sampleContents(components: Components?): List<RequestContent?> {
+    val content = this?.resolve("requestBodies", components?.requestBodies) { it.`$ref` }?.content ?: return listOf(null)
     val choices =
         content
             .mapNotNull { (name, media) -> name.parseMediaType()?.let { it to media } }
             .sortedByDescending { (type, _) -> type.isJson }
-    return choices.firstNotNullOfOrNull { (type, media) -> media?.encode(type.concreteType, components) }
-        ?: choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
+    val samples = linkedMapOf<MimeType, RequestContent>()
+    for ((type, media) in choices) {
+        // A Swagger wildcard and an explicit JSON declaration can produce the same request.
+        val concrete = type.concreteType
+        val mime = concrete.withoutParameters()
+        if (mime in samples) continue
+        media?.encode(concrete, components)?.let { samples[mime] = it }
+    }
+    if (samples.isNotEmpty()) return samples.values.toList()
+
+    // Keep a header-only preview when none of the declared formats can be encoded.
+    val fallback = choices.firstOrNull()?.first ?: return listOf(null)
+    return listOf(RequestContent(fallback.concreteType))
 }
 
 private val MimeType.concreteType: MimeType

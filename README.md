@@ -17,8 +17,12 @@ Supports **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** in JSON or YAM
 ## Explore an API
 
 1. Open **OpenAPI Parser → Parser** and choose **Try a sample**, open a file or paste a URL. You can also right-click a document in Burp's site map and choose **Send to OpenAPI Parser**.
-2. Filter by HTTP method or regex, then select an operation to preview the request.
-3. Choose **Open in Parameters** to inspect its values, or right-click the operation and choose **Send to Repeater** to edit the full request.
+2. Filter by HTTP method, content type or regex, then select a row to preview the request.
+3. Choose **Open in Parameters** to inspect its values, or right-click the row and choose **Send to Repeater** to edit the full request.
+
+Each supported request format gets its own row. In the sample, filter by `POST` and compare the JSON and URL-encoded versions of `/v1/products`.
+
+For a single host, the document bar shows its address. When requests span multiple hosts, use the **Host** column and **All hosts** filter to tell them apart. CSV exports always include the host.
 
 Select **Update order status** in the [Atlas Store sample](src/main/resources/examples/store.yaml). The request `PATCH /v1/orders/1001?notify=false` shows how the three parameter filters work together.
 
@@ -27,13 +31,19 @@ Select **Update order status** in the [Atlas Store sample](src/main/resources/ex
 | orderId | path | — | integer | 1001 |
 | notify | query | URL | boolean | false |
 
-**Location** tells you where the value appears. **Parameter Type** is Burp's classification, and **Data Type** comes from the OpenAPI schema. A dash (—) means Burp has no corresponding type for that path or header value.
+**Location** tells you where the value appears. **Parameter Type** is Burp's classification, and **Data Type** comes from the OpenAPI schema.
+
+An em dash (—) marks unavailable values. Choose **N/A** in a filter to find them. In **Replacement Value**, a dash means read-only and a blank cell is ready to edit.
 
 ## Automatic replacement
 
-**Off by default.** In **Parameters**, double-click **Replacement Value** for a `URL`, `BODY` or `COOKIE` parameter, then select which Burp tools should apply the rule. All other parameters are read-only.
+**Off by default.** In **Parameters**, double-click **Replacement Value** for a `URL`, `BODY`, `COOKIE` or `JSON` parameter, then select which Burp tools should apply the rule. All other parameters are read-only.
 
-Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, parameter name, type and original value. Previews and new Repeater tabs keep the original values.
+Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, content type, parameter name, type and original value. Previews and new Repeater tabs keep the original values.
+
+**Repeated JSON fields.** Burp checks only the first occurrence of each field name, even across nested objects and arrays. If three items have `quantity` values of `2, 5, 2`, a rule replacing `2` with `10` produces `10, 5, 2`. If the values are `5, 2, 2`, all three stay unchanged.
+
+Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and escape embedded quotes as `\"`.
 
 **Filtering only changes what you see.** Deselect all tools to pause replacement. Adding or removing requests clears all rules.
 

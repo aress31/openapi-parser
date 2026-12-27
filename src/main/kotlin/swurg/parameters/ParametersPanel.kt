@@ -71,7 +71,12 @@ internal class ParametersPanel(
     }
 
     fun showParametersFor(entry: ParsedRequest?) {
-        requestFilter.text = entry?.request?.let { "${it.method()} ${it.pathWithoutQuery()}" }
+        requestFilter.text =
+            entry?.let {
+                val endpoint = "${it.request.method()} ${it.request.pathWithoutQuery()}"
+                listOfNotNull(endpoint, it.contentType).joinToString(" · ")
+            }
+        requestFilter.toolTipText = requestFilter.text?.let { "Remove filter for $it" }
         requestFilter.isVisible = entry != null
         parameters.filters.restrictTo(tableModel.selectRequest(entry))
     }
@@ -85,7 +90,8 @@ internal class ParametersPanel(
 
     private fun footer() =
         JLabel(
-            "Select tools to replace URL, BODY and COOKIE values on send. All other parameters are read-only.",
+            "Select tools to replace URL, BODY, COOKIE and JSON values on send. " +
+                "For repeated JSON field names, only the first occurrence is checked.",
         ).styled(Styles.STATUS).apply {
             icon = themedIcon(Feather.INFO)
             toolTipText =

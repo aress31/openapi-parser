@@ -15,6 +15,7 @@ internal const val REPLACEMENT_TITLE = "Replacement Value"
 internal class ParametersTableModel(
     private val replacements: ParameterReplacements,
 ) : AnnotatedTableModel(listOf("#") + ParameterColumn.entries.map(ParameterColumn::title) + REPLACEMENT_TITLE) {
+    private val dataTypeColumn = findColumn(ParameterColumn.DATA_TYPE.title)
     private val replacementColumn = findColumn(REPLACEMENT_TITLE)
     private var parameters = emptyList<Row>()
     private var requestTypes: Map<RequestParameter, Set<String>>? = null
@@ -39,12 +40,11 @@ internal class ParametersTableModel(
         row: Int,
         column: Int,
     ): Set<String> {
-        val parameter = parameters[row]
-        return when (ParameterColumn.entries.getOrNull(column - 1)) {
-            ParameterColumn.DATA_TYPE -> parameter.displayTypes.ifEmpty { setOf(UNKNOWN_DATA_TYPE) }
-            ParameterColumn.TYPE -> setOf(parameter.key.type?.name ?: "N/A")
-            else -> super.filterValuesAt(row, column)
+        if (column == dataTypeColumn) {
+            val types = parameters[row].displayTypes
+            if (types.isNotEmpty()) return types
         }
+        return super.filterValuesAt(row, column)
     }
 
     override fun isCellEditable(

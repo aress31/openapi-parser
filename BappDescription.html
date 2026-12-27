@@ -8,29 +8,34 @@
 <ol>
   <li>In <strong>Parser</strong>, choose <strong>Try a sample</strong>, open a file or paste a URL.
     You can also right-click a document in Burp's site map and choose <strong>Send to OpenAPI Parser</strong>.</li>
-  <li>Filter by HTTP method or regular expression. Select an operation to preview the request.</li>
+  <li>Filter by HTTP method, content type or regular expression. When multiple hosts are loaded,
+    you can also filter by host. Select a row to preview the request.</li>
   <li>Choose <strong>Open in Parameters</strong> to inspect its values. Right-click the operation
     to send it to Repeater, highlight it or export it to CSV.</li>
 </ol>
 
-<p>Previews use examples and defaults from the document. The parser prefers JSON when several body
-  formats are available. It also supports URL-encoded forms, basic multipart forms, plain text and XML
-  examples. Review generated values and supply any files before sending.</p>
+<p>Each supported request format gets its own row. Previews use examples and defaults from the document
+  for JSON, URL-encoded forms, basic multipart forms and plain text. XML bodies require an XML example.
+  Review generated values and supply any files before sending.</p>
 
 <h2>Inspect parameters</h2>
 <p>Filter by <strong>Location</strong>, <strong>Parameter Type</strong> or <strong>Data Type</strong>.
   In the sample's <strong>Update order status</strong> request, <code>notify=false</code> appears in
   the query string. Burp classifies it as <code>URL</code> and the OpenAPI schema declares it as
   <code>boolean</code>.</p>
-<p>Path and header values show a dash (&mdash;) under <strong>Parameter Type</strong> because Burp
-  has no corresponding type.</p>
+<p>An em dash (&mdash;) marks unavailable values. Choose <strong>N/A</strong> in a filter to find them.
+  For example, Burp has no corresponding parameter type for path or header values.</p>
 
 <h2>Automatic replacement</h2>
 <p><strong>Off by default.</strong> Double-click <strong>Replacement Value</strong> for a
-  <code>URL</code>, <code>BODY</code> or <code>COOKIE</code> parameter, then select which Burp tools
-  should apply the rule. All other parameters are read-only. You can edit them in Repeater.</p>
-<p>Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method,
+  <code>URL</code>, <code>BODY</code>, <code>COOKIE</code> or <code>JSON</code> parameter, then select which Burp tools
+  should apply the rule. A dash in this column means read-only. Blank cells are editable.</p>
+<p>Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, content type,
   parameter name, type and original value. Previews and new Repeater tabs keep the original values.</p>
+<p>If a JSON field name appears more than once, even across nested objects or arrays, only the
+  first occurrence can change. Its value must match the rule's original value.</p>
+<p>Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and
+  escape embedded quotes as <code>\"</code>.</p>
 <p>If automatic replacement fails, Burp sends the original request unchanged. Check the
   <strong>Event log</strong> for a notification and the extension's <strong>Errors</strong> tab for details.</p>
 <p><strong>Filters only change which rows you see.</strong> Clear a cell to remove its rule or
