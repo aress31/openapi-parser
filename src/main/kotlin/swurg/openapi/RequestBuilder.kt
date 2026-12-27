@@ -1,6 +1,7 @@
 package swurg.openapi
 
 import burp.api.montoya.core.Annotations
+import burp.api.montoya.core.ByteArray.byteArray
 import burp.api.montoya.http.HttpService
 import burp.api.montoya.http.message.HttpHeader
 import burp.api.montoya.http.message.params.HttpParameter
@@ -40,27 +41,20 @@ private val reservedHeaders =
 internal fun OpenAPI.buildRequests(): List<ParsedRequest> =
     buildList {
         val services = mutableMapOf<URI, HttpService>()
-        val rootServers = servers.orEmpty().map(Server::baseUri).ifEmpty { listOf(fallbackServer) }
+        val rootServers = servers.baseUrisOr(listOf(fallbackServer))
         for ((path, item) in paths.orEmpty()) {
             if (item == null) continue
-            val pathServers =
-                item.servers
-                    .orEmpty()
-                    .map(Server::baseUri)
-                    .ifEmpty { rootServers }
+            val pathServers = item.servers.baseUrisOr(rootServers)
             for ((method, operation) in item.readOperationsMap()) {
-                val bases =
-                    operation.servers
-                        .orEmpty()
-                        .map(Server::baseUri)
-                        .ifEmpty { pathServers }
-                for (base in bases) {
+                for (base in operation.servers.baseUrisOr(pathServers)) {
                     val service = services.getOrPut(base) { HttpService.httpService(base.toString()) }
                     add(operation.buildRequest(service, base, path, method, item.parameters.orEmpty(), components))
                 }
             }
         }
     }
+
+private fun List<Server>?.baseUrisOr(fallback: List<URI>) = orEmpty().map(Server::baseUri).ifEmpty { fallback }
 
 private fun Server.baseUri(): URI {
     var address = url ?: return fallbackServer
@@ -140,7 +134,7 @@ private fun Operation.buildRequest(
         }
     val request = HttpRequest.http2Request(service, requestHeaders, "")
     val populated = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
-    val preview = body?.bytes?.let(populated::withBody) ?: populated
+    val preview = body?.bytes?.let { populated.withBody(byteArray(*it)) } ?: populated
     val notes = Annotations.annotations(description.orEmpty())
     preview.parameters().mapTo(parameters, ::RequestParameter)
     return ParsedRequest(preview, notes, parameters, types)

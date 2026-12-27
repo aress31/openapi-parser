@@ -11,6 +11,8 @@ import swurg.parameters.ParametersPanel
 import swurg.parser.ParserPanel
 import swurg.ui.components.SvgImage
 import swurg.ui.theme.Styles
+import swurg.ui.theme.Styles.CONTROL_GAP
+import swurg.ui.theme.Styles.SIDE_INSET
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import java.awt.Insets
@@ -42,7 +44,7 @@ internal class ExtensionTabs(
         style = Styles.TABS
         tabLayoutPolicy = SCROLL_TAB_LAYOUT
         tabHeight = 48
-        tabInsets = Insets(0, 16, 0, 16)
+        tabInsets = Insets(0, SIDE_INSET, 0, SIDE_INSET)
         leadingComponent = brand()
         addTab("Parser", Feather.GRID, parser)
         addTab("Parameters", Feather.SLIDERS, parameters)
@@ -67,7 +69,7 @@ internal class ExtensionTabs(
     }
 
     private fun brand() =
-        JPanel(MigLayout("insets 0 18 0 12, aligny center", "[]10[]18[]")).apply {
+        JPanel(MigLayout("insets 0 $SIDE_INSET 0 12, aligny center", "[]$CONTROL_GAP[]$SIDE_INSET[]")).apply {
             add(SvgImage("/images/logo.svg", 28))
             add(JLabel(EXTENSION_NAME).styled(Styles.BRAND))
             add(JSeparator(SwingConstants.VERTICAL), "h 22!")

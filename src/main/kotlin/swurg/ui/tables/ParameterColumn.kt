@@ -16,20 +16,20 @@ internal enum class ParameterColumn(
     ORIGINAL("Original Value"),
     ;
 
-    fun value(
+    inline fun value(
         parameter: RequestParameter,
-        dataTypes: Set<String>,
+        dataTypes: () -> Set<String>,
     ): String =
         when (this) {
             NAME -> parameter.name
             LOCATION -> parameter.location.replaceFirstChar(Char::uppercaseChar)
             TYPE -> parameter.type?.name ?: NO_PARAMETER_TYPE
-            DATA_TYPE -> dataTypes.joinToString(" | ").ifEmpty { "Unknown" }
+            DATA_TYPE -> dataTypes().joinToString(" | ").ifEmpty { "Unknown" }
             ORIGINAL -> parameter.value
         }
 
     companion object {
-        val titles = entries.map { it.title }.toTypedArray()
+        val titles get() = entries.map { it.title }.toTypedArray()
     }
 }
 

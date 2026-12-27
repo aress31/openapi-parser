@@ -5,7 +5,6 @@ import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.util.ColorFunctions
 import swurg.ui.theme.Styles
 import swurg.ui.theme.scaled
-import swurg.ui.theme.styled
 import java.awt.Color
 import java.awt.Component
 import java.awt.Point
@@ -31,13 +30,10 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         get() = selectedRows.map(::convertRowIndexToModel)
 
     init {
-        styled(Styles.TABLE)
-        tableHeader.styled(Styles.HEADER)
         rowSorter = sorter
         updateIndexWidth()
         addPropertyChangeListener("font") { updateIndexWidth() }
         putClientProperty("terminateEditOnFocusLost", true)
-        setDefaultRenderer(String::class.java, plainTextRenderer())
     }
 
     override fun prepareRenderer(
@@ -76,9 +72,6 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         getColumn("#").maxWidth = metrics.stringWidth("000000") + scaled(2 * Styles.CELL_PADDING)
     }
 }
-
-// Descriptions and parameter values can contain literal HTML.
-internal fun plainTextRenderer() = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
 
 private val Color.contrastingText: Color
     get() = if (ColorFunctions.luma(this) < CONTRAST_CROSSOVER) Color.WHITE else Color.BLACK

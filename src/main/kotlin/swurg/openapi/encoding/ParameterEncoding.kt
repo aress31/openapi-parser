@@ -27,16 +27,8 @@ internal val JsonNode.fieldValue: String get() = if (isContainerNode) toString()
 // JSON content travels as one serialized value, even for arrays and objects.
 internal fun Parameter.encodedSample(components: Components?): JsonNode? {
     val value = sample(components) ?: return null
-    return if (content
-            ?.firstEntry()
-            ?.key
-            ?.parseMediaType()
-            ?.isJson == true
-    ) {
-        TextNode.valueOf(value.toString())
-    } else {
-        value
-    }
+    val type = content?.firstEntry()?.key?.parseMediaType()
+    return if (type?.isJson == true) TextNode.valueOf(value.toString()) else value
 }
 
 internal fun Parameter.pathValue(value: JsonNode): String {

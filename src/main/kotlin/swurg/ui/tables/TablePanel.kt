@@ -11,6 +11,8 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
+import javax.swing.JTable
+import javax.swing.table.DefaultTableCellRenderer
 
 internal class TablePanel<M : AnnotatedTableModel>(
     tableModel: M,
@@ -26,7 +28,7 @@ internal class TablePanel<M : AnnotatedTableModel>(
     init {
         table.componentPopupMenu = contextMenu(table).withTableActions(table, logging)
         add(filters, BorderLayout.NORTH)
-        add(JScrollPane(table).styled(Styles.SCROLL))
+        add(table.styledScrollPane())
     }
 
     fun onSelectionChanged(action: (Int?) -> Unit) {
@@ -38,6 +40,14 @@ internal class TablePanel<M : AnnotatedTableModel>(
     fun cancelEditing() {
         table.cellEditor?.cancelCellEditing()
     }
+}
+
+internal fun JTable.styledScrollPane(): JScrollPane {
+    styled(Styles.TABLE)
+    tableHeader.styled(Styles.HEADER)
+    // Render literal HTML in descriptions and parameter values as plain text.
+    setDefaultRenderer(String::class.java, DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) })
+    return JScrollPane(this).styled(Styles.SCROLL)
 }
 
 // Use the model's row count so a filter with no matches leaves the filter field visible.

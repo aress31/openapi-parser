@@ -28,7 +28,7 @@ internal class ParametersTableModel(
         return when (columnIndex) {
             0 -> rowIndex
             replacementColumn -> replacements[parameter]
-            else -> ParameterColumn.entries[columnIndex - 1].value(parameter, requestTypes?.get(parameter) ?: row.types)
+            else -> ParameterColumn.entries[columnIndex - 1].value(parameter) { row.displayTypes }
         }
     }
 
@@ -38,7 +38,7 @@ internal class ParametersTableModel(
     ): Set<String> {
         val parameter = parameters[row]
         return when (column) {
-            ParameterColumn.DATA_TYPE.ordinal + 1 -> (requestTypes?.get(parameter.key) ?: parameter.types).ifEmpty { setOf("Unknown") }
+            ParameterColumn.DATA_TYPE.ordinal + 1 -> parameter.displayTypes.ifEmpty { setOf("Unknown") }
             ParameterColumn.TYPE.ordinal + 1 -> setOf(parameter.key.type?.name ?: "No parameter type")
             else -> super.filterValuesAt(row, column)
         }
@@ -96,6 +96,8 @@ internal class ParametersTableModel(
         parameters = rows.values.toList()
         fireTableDataChanged()
     }
+
+    private val Row.displayTypes get() = requestTypes?.get(key) ?: types
 
     private class Row(
         val key: RequestParameter,

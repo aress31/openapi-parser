@@ -46,12 +46,12 @@ internal class AboutPanel(
             JPanel(MigLayout("insets 24 20 24 20, wrap 1, gap 0, align center center, novisualpadding", "[grow,fill,::800]")).apply {
                 // Let the column set the width even after the text area has been laid out.
                 add(header(), "w 0:0")
-                add(heading("Project resources"), "gaptop 14")
-                add(resources(), "gaptop 9")
-                add(heading("Developer"), "gaptop 22")
-                add(developer(), "gaptop 9")
-                add(caption("© 2016\u2013${Year.now()} Alexandre Teyar, Aegis Cyber"), "split 2, gaptop 14")
-                add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"), "gapleft push, gaptop 14")
+                add(heading("Project resources"), "gaptop 16")
+                add(resources(), "gaptop 8")
+                add(heading("Developer"), "gaptop 24")
+                add(developer(), "gaptop 8")
+                add(caption("© 2016\u2013${Year.now()} Alexandre Teyar, Aegis Cyber"), "split 2, gaptop 16")
+                add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"), "gapleft push, gaptop 16")
             }
         add(JScrollPane(page).styled(FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
     }

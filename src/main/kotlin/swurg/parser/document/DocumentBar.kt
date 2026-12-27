@@ -3,8 +3,8 @@ package swurg.parser.document
 import burp.api.montoya.persistence.Preferences
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.DocumentInfo
+import swurg.ui.components.Toolbar
 import swurg.ui.components.toolbarButton
-import swurg.ui.tables.TableToolbar
 import swurg.ui.theme.Styles
 import swurg.ui.theme.styled
 import java.awt.CardLayout
@@ -18,7 +18,7 @@ internal class DocumentBar(
 ) : JPanel(CardLayout()) {
     private val cards get() = layout as CardLayout
     private val input = DocumentInput(preferences, onOpen = onLoad, onCancel = ::showSummary)
-    private val summary = TableToolbar("API document", Feather.FILE_TEXT)
+    private val summary = Toolbar("API document", Feather.FILE_TEXT)
     private val version = JLabel().styled(Styles.VERSION).apply { putClientProperty("html.disable", true) }
     private val server = JLabel().styled(Styles.MUTED).apply { putClientProperty("html.disable", true) }
 
@@ -33,8 +33,8 @@ internal class DocumentBar(
         val clear = toolbarButton(Feather.TRASH_2, "Clear all requests and replacement rules", "Clear log", onClear)
 
         summary.apply {
-            add(version, "wmax 140")
-            add(server, "gapleft 10, wmin 0")
+            add(version, "wmax 140, gapright ${Styles.CONTROL_GAP}")
+            add(server, "wmin 0")
             addActions(addDocument, clear)
         }
         input.canCancel = false

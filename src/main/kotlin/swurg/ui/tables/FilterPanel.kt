@@ -7,10 +7,9 @@ import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.onTextChange
 import swurg.ui.theme.Styles
-import swurg.ui.theme.scaled
+import swurg.ui.theme.Styles.CONTROL_GAP
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
-import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JButton
@@ -21,24 +20,23 @@ import javax.swing.RowFilter
 import javax.swing.SwingConstants
 
 private const val FILTER_HINT = "Case-sensitive regular expression"
+private const val FILTER_CONTROL = "cell 1 0, gapleft $CONTROL_GAP!"
+private const val COUNTS = "cell 2 0"
 private typealias TableFilter = RowFilter<AnnotatedTableModel, Int>
 
 internal class FilterPanel(
     table: AnnotatedTable<*>,
     private val rowName: String,
     filterColumns: Array<out String>,
-) : JPanel(BorderLayout(scaled(12), 0)) {
+) : JPanel(
+        MigLayout(
+            "insets 0, fillx, gapx 0, hidemode 3, novisualpadding",
+            "[fill,110:520:520][]$CONTROL_GAP![grow,right]",
+            "[fill]",
+        ),
+    ) {
     private val sorter = table.sorter
-    private val controls =
-        JPanel(MigLayout("insets 0, fillx, gapx 10!, hidemode 3, novisualpadding", "[grow,fill,110:420:520][pref!]", "[fill]")).apply {
-            isOpaque = false
-        }
     private val hits = JLabel().styled(Styles.MUTED)
-    private val counts =
-        JPanel(MigLayout("insets 0, align right center, gap 10, novisualpadding")).apply {
-            isOpaque = false
-            add(hits)
-        }
     private val invalidRegex = JLabel("Invalid regex").styled(Styles.FIELD_ERROR)
     private val filter =
         FlatTextField().apply {
@@ -62,10 +60,9 @@ internal class FilterPanel(
 
     init {
         styled(Styles.FILTER_BAR)
-        controls.add(filter)
-        choices.values.forEach { controls.add(it) }
-        add(controls, BorderLayout.CENTER)
-        add(counts, BorderLayout.LINE_END)
+        add(filter)
+        choices.values.forEach { add(it, FILTER_CONTROL) }
+        add(hits, COUNTS)
         filter.onTextChange { updateFilter() }
         sorter.addRowSorterListener { updateCount() }
         sorter.model.onRowsChanged {
@@ -78,12 +75,12 @@ internal class FilterPanel(
     }
 
     fun addChip(button: JButton) {
-        controls.add(button, "wmax 310")
+        add(button, "$FILTER_CONTROL, wmax 310")
     }
 
     fun addCount(label: JLabel) {
-        counts.add(JSeparator(SwingConstants.VERTICAL), "h 16!")
-        counts.add(label)
+        add(JSeparator(SwingConstants.VERTICAL), "$COUNTS, h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
+        add(label, COUNTS)
     }
 
     fun restrictTo(matches: ((Int) -> Boolean)?) {

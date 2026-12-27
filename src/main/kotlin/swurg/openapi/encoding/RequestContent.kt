@@ -1,6 +1,5 @@
 package swurg.openapi.encoding
 
-import burp.api.montoya.core.ByteArray
 import com.fasterxml.jackson.databind.JsonNode
 import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.models.Components
@@ -20,11 +19,10 @@ private val multipart = MimeType.create("multipart", "form-data")
 
 internal class RequestContent(
     type: MimeType,
-    data: kotlin.ByteArray? = null,
+    val bytes: ByteArray? = null,
     val schema: Schema<*>? = null,
 ) {
     val mediaType = type.toString()
-    val bytes = data?.let { ByteArray.byteArray(*it) }
 }
 
 internal fun RequestBody.sampleContent(components: Components?): RequestContent? {

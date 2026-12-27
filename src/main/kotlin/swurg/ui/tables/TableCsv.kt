@@ -9,6 +9,7 @@ import com.formdev.flatlaf.util.SystemFileChooser.WINDOWS_DEFAULT_EXTENSION
 import org.apache.commons.csv.CSVFormat
 import java.io.File
 import javax.swing.JOptionPane
+import javax.swing.table.TableModel
 
 internal fun AnnotatedTable<*>.exportCsv() {
     val chooser = csvChooser()
@@ -51,14 +52,15 @@ private fun approveCsv(
     return if (choice == 0) APPROVE_OPTION else CANCEL_OPTION
 }
 
-private fun AnnotatedTableModel.writeCsv(
+private fun TableModel.writeCsv(
     file: File,
     rows: List<Int>,
 ) {
     CSVFormat.DEFAULT.print(file, Charsets.UTF_8).use { csv ->
-        csv.printRecord(columnDescriptions)
+        val columns = 0..<columnCount
+        csv.printRecord(columns.map(::getColumnName))
         for (row in rows) {
-            csv.printRecord(columnDescriptions.indices.map { column -> getValueAt(row, column) })
+            csv.printRecord(columns.map { column -> getValueAt(row, column) })
         }
     }
 }

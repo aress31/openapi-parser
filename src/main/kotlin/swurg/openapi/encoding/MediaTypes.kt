@@ -31,7 +31,7 @@ internal fun String.parseMediaType(): MimeType? {
 internal fun ApiResponses.acceptedTypes(components: Components?): Set<MimeType> =
     buildSet {
         val success = filterKeys { it == "2XX" || it.toIntOrNull() in 200..299 }.values
-        for (entry in success.ifEmpty { listOfNotNull(default) }) {
+        for (entry in success.ifEmpty { listOfNotNull(get(ApiResponses.DEFAULT)) }) {
             val response = entry.resolve("responses", components?.responses) { it.`$ref` } ?: continue
             response.content?.keys?.mapNotNullTo(this, String::parseMediaType)
         }

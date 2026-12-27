@@ -24,7 +24,7 @@ internal class DocumentInput(
     preferences: Preferences,
     private val onOpen: (String) -> Unit,
     onCancel: () -> Unit,
-) : JPanel(MigLayout("insets 0, fillx, gap 8, hidemode 3, novisualpadding", "", "[fill]")) {
+) : JPanel(MigLayout("insets 0, fillx, gapx ${Styles.CONTROL_GAP}!, hidemode 3, novisualpadding", "", "[fill]")) {
     private val recentFiles = RecentFiles(preferences)
     private val recentButton =
         toolbarButton(Feather.CLOCK, "Open a recent file", action = ::showRecentFiles).apply {
@@ -70,7 +70,7 @@ internal class DocumentInput(
         locationField.onTextChange { locationField.trailingComponent = if (it.isBlank()) null else open }
         registerKeyboardAction({ if (canCancel) cancel.doClick(0) }, KeyStroke.getKeyStroke("ESCAPE"), WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
         add(file)
-        add(JLabel("or").styled(Styles.MUTED), "gapx 4 4")
+        add(JLabel("or").styled(Styles.MUTED))
         add(locationField, "growx, pushx, w 150:460:620")
         add(cancel)
     }

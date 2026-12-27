@@ -3,8 +3,8 @@ package swurg.parameters
 import burp.api.montoya.core.ToolType
 import com.formdev.flatlaf.extras.components.FlatToggleButton
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.Toolbar
 import swurg.ui.components.toolbarButton
-import swurg.ui.tables.TableToolbar
 import swurg.ui.theme.Styles
 
 private val tools =
@@ -21,11 +21,11 @@ private val tools =
 internal class ParameterToolbar(
     private val replacements: ParameterReplacements,
     clearRules: () -> Unit,
-) : TableToolbar("Automatic replacement", Feather.SLIDERS) {
+) : Toolbar("Automatic replacement", Feather.SLIDERS) {
     private val clearButton = toolbarButton(Feather.TRASH_2, "Clear all rules, including filtered rows", "Clear all rules", clearRules)
 
     init {
-        tools.forEach { add(toolToggle(it)) }
+        tools.forEach { add(toolToggle(it), "gapright 4") }
         addActions(clearButton)
     }
 
