@@ -42,11 +42,9 @@ internal class DocumentLoader(
         }
     }
 
-    fun loadExampleIf(isEmpty: () -> Boolean) {
+    fun loadSample() {
         scope.launch {
-            loadOrder.withLock {
-                if (isEmpty()) load("the bundled example", ::loadExample)
-            }
+            loadOrder.withLock { load("the bundled example", ::loadExample) }
         }
     }
 

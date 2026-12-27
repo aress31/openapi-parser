@@ -2,24 +2,18 @@ package swurg.parser
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.http.message.HttpRequestResponse
-import burp.api.montoya.http.message.params.HttpParameterType
 import burp.api.montoya.http.message.requests.HttpRequest
-import swurg.openapi.DocumentSource
+import swurg.openapi.DocumentInfo
 import swurg.openapi.ParsedDocument
 import swurg.ui.tables.AnnotatedTableModel
 
-internal class ParserTableModel :
-    AnnotatedTableModel(
-        "#",
-        "Scheme",
-        "Method",
-        "Server",
-        "Path",
-        "Parameters (COOKIE, URL)",
-        "Description",
-    ) {
-    private val rows = mutableListOf<HttpRequestResponse>()
-    private var source: DocumentSource? = null
+internal class ParserTableModel : AnnotatedTableModel("#", "Scheme", "Method", "Server", "Path", "Parameters", "Description") {
+    private val rows = mutableListOf<Operation>()
+
+    val documents get() = rows.mapTo(linkedSetOf()) { it.document }
+    val servers get() = rows.mapTo(linkedSetOf()) { it.origin }
+    val methods get() = rows.mapTo(sortedSetOf()) { it.request.method() }
+    val requests get() = rows.map { it.entry }
 
     override fun getRowCount() = rows.size
 
@@ -27,66 +21,63 @@ internal class ParserTableModel :
         rowIndex: Int,
         columnIndex: Int,
     ): Any {
-        val request = requestAt(rowIndex)
+        val row = rows[rowIndex]
         return when (columnIndex) {
             0 -> rowIndex
-            1 -> if (request.httpService().secure()) "HTTPS" else "HTTP"
-            2 -> request.method()
-            3 -> request.httpService().host()
-            4 -> request.path()
-            5 -> request.parameterNames()
-            6 -> rows[rowIndex].annotations().run { if (hasNotes()) notes() else "N/A" }
+            1 -> row.scheme
+            2 -> row.request.method()
+            3 -> row.server
+            4 -> row.request.path()
+            5 -> row.parameterNames
+            6 -> row.entry.annotations().run { if (hasNotes()) notes() else "" }
             else -> error("Invalid column index: $columnIndex")
         }
     }
 
-    override fun highlightAt(row: Int): HighlightColor? = rows[row].annotations().highlightColor()
+    override fun highlightAt(row: Int): HighlightColor? = rows[row].entry.annotations().highlightColor()
 
     override fun setHighlight(
         row: Int,
         color: HighlightColor,
     ) {
-        rows[row].annotations().setHighlightColor(color)
+        rows[row].entry.annotations().setHighlightColor(color)
     }
 
-    fun requestAt(row: Int): HttpRequest = rows[row].request()
-
-    fun onRequestsChanged(listener: (List<HttpRequestResponse>, DocumentSource?) -> Unit) {
-        onRowsChanged { listener(rows.toList(), source) }
-    }
+    fun requestAt(row: Int): HttpRequest = rows[row].request
 
     fun addDocument(document: ParsedDocument) {
-        // Switching between the example and imports replaces the rows in a single update.
-        val replacing = source != null && source != document.source
-        if (replacing) rows.clear()
-        source = document.source
+        if (document.entries.isEmpty()) return
         val first = rows.size
-        rows.addAll(document.entries)
-        when {
-            replacing || rows.isEmpty() -> fireTableDataChanged()
-            first < rows.size -> fireTableRowsInserted(first, rows.lastIndex)
-        }
+        document.entries.mapTo(rows) { Operation(it, document.info) }
+        fireTableRowsInserted(first, rows.lastIndex)
     }
 
     fun removeRows(modelRows: List<Int>) {
         if (modelRows.isEmpty()) return
         modelRows.sortedDescending().forEach(rows::removeAt)
-        if (rows.isEmpty()) source = null
         // Selected rows can be non-contiguous after sorting or filtering.
         fireTableDataChanged()
     }
 
     fun clear() {
-        if (source == null) return
-        source = null
-        val last = rows.lastIndex
         rows.clear()
-        if (last < 0) fireTableDataChanged() else fireTableRowsDeleted(0, last)
+        fireTableDataChanged()
     }
 
-    private fun HttpRequest.parameterNames(): String =
-        parameters()
-            .asSequence()
-            .filter { it.type() == HttpParameterType.COOKIE || it.type() == HttpParameterType.URL }
-            .joinToString { it.name() }
+    // Keep the document's identity without retaining deleted requests through its entry list.
+    private class Operation(
+        val entry: HttpRequestResponse,
+        val document: DocumentInfo,
+    ) {
+        val request: HttpRequest = entry.request()
+        private val service = request.httpService()
+        val scheme = if (service.secure()) "HTTPS" else "HTTP"
+        val server =
+            with(service) {
+                val defaultPort = if (secure()) 443 else 80
+                if (port() == defaultPort) host() else "${host()}:${port()}"
+            }
+        val origin = "${scheme.lowercase()}://$server"
+        val parameterNames = request.parameters().joinToString { it.name() }
+    }
 }

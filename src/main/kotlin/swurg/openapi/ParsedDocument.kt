@@ -5,25 +5,30 @@ import io.swagger.parser.OpenAPIParser
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.parser.core.models.SwaggerParseResult
 
-internal enum class DocumentSource { IMPORT, EXAMPLE }
-
 internal data class ParsedDocument(
-    val source: DocumentSource,
-    val metadata: String,
+    val info: DocumentInfo,
     val entries: List<HttpRequestResponse>,
 )
 
-internal fun loadDocument(resource: String): ParsedDocument =
-    OpenAPIParser().readLocation(resource, null, null).parse(DocumentSource.IMPORT)
+internal class DocumentInfo(
+    val title: String,
+    val version: String?,
+    val metadata: String,
+)
+
+internal fun loadDocument(resource: String): ParsedDocument = OpenAPIParser().readLocation(resource, null, null).parse()
 
 internal fun loadExample(): ParsedDocument {
     val example = checkNotNull(ParsedDocument::class.java.getResource("/examples/store.yaml")) { "Missing example document" }
-    return OpenAPIParser().readContents(example.readText(), null, null).parse(DocumentSource.EXAMPLE)
+    return OpenAPIParser().readContents(example.readText(), null, null).parse()
 }
 
-private fun SwaggerParseResult.parse(source: DocumentSource): ParsedDocument {
+private fun SwaggerParseResult.parse(): ParsedDocument {
     val document = requireNotNull(openAPI) { messages.orEmpty().joinToString(System.lineSeparator()) }
-    return ParsedDocument(source, document.metadata, document.buildRequests())
+    val title = document.info?.title?.takeIf(String::isNotBlank) ?: "API document"
+    val version = document.info?.version?.takeIf(String::isNotBlank)
+    val info = DocumentInfo(title, version, document.metadata)
+    return ParsedDocument(info, document.buildRequests())
 }
 
 private val OpenAPI.metadata: String

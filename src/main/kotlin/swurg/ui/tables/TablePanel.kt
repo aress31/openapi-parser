@@ -14,13 +14,15 @@ import javax.swing.JScrollPane
 internal class TablePanel<M : AnnotatedTableModel>(
     tableModel: M,
     swingUtils: SwingUtils,
+    rowName: String,
     contextMenu: (AnnotatedTable<M>) -> JPopupMenu = { JPopupMenu() },
 ) : JPanel(BorderLayout()) {
-    private val table = AnnotatedTable(tableModel, swingUtils)
+    val table = AnnotatedTable(tableModel, swingUtils)
+    val filters = FilterPanel(table.sorter, rowName)
 
     init {
         table.componentPopupMenu = contextMenu(table).withTableActions(table)
-        add(FilterPanel(table.sorter), BorderLayout.NORTH)
+        add(filters, BorderLayout.NORTH)
         add(JScrollPane(table).styled(Styles.SCROLL))
     }
 

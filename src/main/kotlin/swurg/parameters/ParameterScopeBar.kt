@@ -20,28 +20,16 @@ private val tools =
     )
 
 internal class ParameterScopeBar(
-    private val tableModel: ParametersTableModel,
-) : JPanel(MigLayout("insets 12 10 12 10, gap 8, novisualpadding")) {
-    private val checkBoxes =
-        tools.associateWith { tool ->
-            JCheckBox(tool.toolName()).styled(Styles.CHECKBOX).apply {
-                // Programmatic selection changes must not update the other document's scope.
-                addActionListener { with(tableModel.replacements) { tool.isInScope = isSelected } }
-            }
-        }
-
+    replacements: ParameterReplacements,
+) : JPanel(MigLayout("insets 12 16 4 16, gap 10, novisualpadding")) {
     init {
-        add(JLabel("Match/Replace Scope").styled(Styles.SCOPE))
-        checkBoxes.values.forEach { add(it) }
-
-        tableModel.onRowsChanged(::refresh)
-        refresh()
-    }
-
-    private fun refresh() {
-        isVisible = tableModel.rowCount > 0
-        with(tableModel.replacements) {
-            for ((tool, checkBox) in checkBoxes) checkBox.isSelected = tool.isInScope
+        add(JLabel("Tool scope").styled(Styles.SCOPE))
+        with(replacements) {
+            for (tool in tools) {
+                val checkBox = JCheckBox(tool.toolName(), tool.isInScope).styled(Styles.CHECKBOX)
+                checkBox.addActionListener { tool.isInScope = checkBox.isSelected }
+                add(checkBox)
+            }
         }
     }
 }

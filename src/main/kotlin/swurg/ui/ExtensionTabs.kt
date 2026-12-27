@@ -6,7 +6,6 @@ import kotlinx.coroutines.Job
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
-import swurg.openapi.DocumentSource
 import swurg.parameters.ParameterReplacements
 import swurg.parameters.ParametersPanel
 import swurg.parser.ParserPanel
@@ -14,14 +13,11 @@ import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
-import java.awt.Color
 import java.awt.Insets
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JSeparator
 import javax.swing.SwingConstants
-
-private val accent = Color.decode(Styles.ACCENT)
 
 internal class ExtensionTabs(
     api: MontoyaApi,
@@ -31,13 +27,17 @@ internal class ExtensionTabs(
     private val parser: ParserPanel
 
     init {
-        val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements)
+        val parameters = ParametersPanel(api.userInterface().swingUtils(), replacements, ::showParser)
         parser =
-            ParserPanel(api, lifetime) { requests, source ->
-                parameters.updateRequests(requests, source)
-                val hint = if (source == DocumentSource.EXAMPLE) "Example edits do not affect live requests" else null
-                setToolTipTextAt(indexOfComponent(parameters), hint)
-            }
+            ParserPanel(
+                api,
+                lifetime,
+                editValues = { request ->
+                    parameters.showParametersFor(request)
+                    selectedComponent = parameters
+                },
+                onRequestsChanged = parameters::updateRequests,
+            )
 
         style = Styles.TABS
         tabLayoutPolicy = SCROLL_TAB_LAYOUT
@@ -51,12 +51,16 @@ internal class ExtensionTabs(
 
     fun loadResources(resources: List<String>) = parser.loadResources(resources)
 
+    private fun showParser() {
+        selectedComponent = parser
+    }
+
     private fun addTab(
         title: String,
         glyph: Feather,
         page: JPanel,
     ) {
-        fun tint() = if (selectedComponent === page) accent else foreground
+        fun tint() = if (selectedComponent === page) Styles.accent else foreground
         val icon = themedIcon(glyph, ::tint)
         addChangeListener { tint()?.let(icon::setIconColor) }
         addTab(title, icon, page)

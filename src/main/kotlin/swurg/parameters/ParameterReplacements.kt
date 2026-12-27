@@ -12,6 +12,8 @@ internal class ParameterReplacements {
     private val toolsInScope = CopyOnWriteArraySet(listOf(ToolType.PROXY, ToolType.REPEATER))
     private val edits = ConcurrentHashMap<HttpParameter, HttpParameter>()
 
+    val editCount get() = edits.size
+
     var ToolType.isInScope: Boolean
         get() = this in toolsInScope
         set(enabled) {
@@ -45,4 +47,4 @@ internal fun List<HttpRequestResponse>.distinctParameters(): List<HttpParameter>
         .toList()
 
 // Offsets in the original request are not part of a parameter's identity.
-private fun ParsedHttpParameter.parameterKey(): HttpParameter = HttpParameter.parameter(name(), value(), type())
+internal fun ParsedHttpParameter.parameterKey(): HttpParameter = HttpParameter.parameter(name(), value(), type())

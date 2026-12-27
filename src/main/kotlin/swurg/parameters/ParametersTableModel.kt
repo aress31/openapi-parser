@@ -2,13 +2,13 @@ package swurg.parameters
 
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.http.message.params.HttpParameter
-import swurg.openapi.DocumentSource
 import swurg.ui.tables.AnnotatedTableModel
+import javax.swing.event.TableModelEvent
 
 private const val EDITED_VALUE_COLUMN = 4
 
 internal class ParametersTableModel(
-    private val liveReplacements: ParameterReplacements,
+    private val replacements: ParameterReplacements,
 ) : AnnotatedTableModel(
         "#",
         "Parameter",
@@ -18,12 +18,10 @@ internal class ParametersTableModel(
     ) {
     private val highlights = mutableMapOf<Int, HighlightColor>()
     private var parameters = emptyList<HttpParameter>()
-    private var source: DocumentSource? = null
-
-    var replacements = liveReplacements
-        private set
 
     override fun getRowCount() = parameters.size
+
+    fun parameterAt(row: Int) = parameters[row]
 
     override fun getValueAt(
         rowIndex: Int,
@@ -64,16 +62,13 @@ internal class ParametersTableModel(
         if (color == HighlightColor.NONE) highlights.remove(row) else highlights[row] = color
     }
 
-    fun updateParameters(
-        parameters: List<HttpParameter>,
-        source: DocumentSource?,
-    ) {
+    fun clearEdits() {
         replacements.clearEdits()
-        if (this.source != source) {
-            // Sample edits and tool selections must never reach the live HTTP handler.
-            replacements = if (source == DocumentSource.EXAMPLE) ParameterReplacements() else liveReplacements
-            this.source = source
-        }
+        if (parameters.isNotEmpty()) fireTableChanged(TableModelEvent(this, 0, parameters.lastIndex, EDITED_VALUE_COLUMN))
+    }
+
+    fun updateParameters(parameters: List<HttpParameter>) {
+        replacements.clearEdits()
         highlights.clear()
         this.parameters = parameters
         fireTableDataChanged()

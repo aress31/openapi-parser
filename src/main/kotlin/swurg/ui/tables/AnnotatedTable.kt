@@ -37,9 +37,7 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         updateIndexWidth()
         addPropertyChangeListener("font") { updateIndexWidth() }
         putClientProperty("terminateEditOnFocusLost", true)
-        // Descriptions and parameter values can contain literal HTML.
-        val textRenderer = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
-        setDefaultRenderer(String::class.java, textRenderer)
+        setDefaultRenderer(String::class.java, plainTextRenderer())
     }
 
     override fun prepareRenderer(
@@ -78,6 +76,9 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         getColumn("#").maxWidth = metrics.stringWidth("000000") + scaled(2 * Styles.CELL_PADDING)
     }
 }
+
+// Descriptions and parameter values can contain literal HTML.
+internal fun plainTextRenderer() = DefaultTableCellRenderer().apply { putClientProperty("html.disable", true) }
 
 private val Color.contrastingText: Color
     get() = if (ColorFunctions.luma(this) < CONTRAST_CROSSOVER) Color.WHITE else Color.BLACK

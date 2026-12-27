@@ -11,7 +11,6 @@ import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
 import java.io.File
 import javax.swing.JButton
-import javax.swing.JLabel
 import javax.swing.JPopupMenu
 
 internal class DocumentField(
@@ -26,24 +25,11 @@ internal class DocumentField(
             isEnabled = recentFiles.paths.isNotEmpty()
             addActionListener { recentMenu().show(this, 0, height) }
         }
-    private val metadataLabel =
-        JLabel().styled(Styles.FIELD_SUFFIX).apply {
-            icon = themedIcon(Feather.INFO)
-            isVisible = false
-        }
-
-    var metadata: String?
-        get() = metadataLabel.toolTipText
-        set(value) {
-            metadataLabel.toolTipText = value
-            metadataLabel.isVisible = !value.isNullOrBlank()
-        }
 
     init {
         style = Styles.FIELD
         placeholderText = "JSON or YAML file path or URL"
         leadingComponent = recentButton
-        trailingComponent = metadataLabel
         isShowClearButton = true
     }
 

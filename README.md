@@ -16,19 +16,19 @@ Use Burp Suite **2026.7 or later**. Burp’s native installers include Java. If 
 ## Quick start
 
 1. Open **OpenAPI Parser → Parser**.
-2. Use **Browse**, pick a recent file from the clock menu, or paste a document URL. Click **Load**.
+2. Use **Browse**, pick a recent file from the clock menu, or paste a document URL. Click **Load**. You can also choose **Try a sample** to open the bundled Atlas Store API.
 3. Select a row to inspect the request. To edit it, right-click and choose **Send to Repeater**.
 
 You can also right-click a document in **Target → Site map** and choose **Send to OpenAPI Parser**.
 
-Use **Filter** to find operations by regular expression. Right-click selected rows to highlight them or export them to CSV. Loading another document appends rows. **Clear log** starts over.
+Filter by HTTP method, regular expression or both. Right-click selected rows to highlight them or export them to CSV. **Add document…** appends requests. **Clear log** starts over.
 
 ### Parameter replacements
 
-In **Parameters**, enter an **Edited Value** and choose the tools under **Match/Replace Scope**. Proxy and Repeater are selected by default.
+Select a request and click **Edit values** to see its parameters. Clear the request filter to see all parameters. Double-click **Edited Value** to enter a replacement and choose the tools under **Tool scope**. Proxy and Repeater are selected by default.
 
 > [!IMPORTANT]
-> Replacements can affect requests to **other hosts** when the parameter name, type and original value match. Clear a value to stop replacing it. Adding or removing rows in **Parser** clears all edits.
+> Edits, including those made in the sample, can affect live requests to **other hosts** when the parameter name, type and original value match. Filters only change what you see. Clear a value to stop replacing it. Adding or removing requests clears all edits.
 
 ## Troubleshooting
 

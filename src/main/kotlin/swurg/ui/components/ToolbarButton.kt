@@ -1,0 +1,20 @@
+package swurg.ui.components
+
+import com.formdev.flatlaf.extras.components.FlatButton
+import com.formdev.flatlaf.extras.components.FlatButton.ButtonType
+import org.kordamp.ikonli.feather.Feather
+
+internal fun toolbarButton(
+    glyph: Feather,
+    description: String,
+    label: String? = null,
+    action: () -> Unit,
+) = FlatButton().apply {
+    buttonType = ButtonType.toolBarButton
+    style = Styles.ICON_BUTTON
+    icon = themedIcon(glyph)
+    text = label
+    toolTipText = description
+    accessibleContext.accessibleName = description
+    addActionListener { action() }
+}

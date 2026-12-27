@@ -1,13 +1,14 @@
 package swurg.ui.components
 
 import com.formdev.flatlaf.FlatClientProperties.STYLE
+import java.awt.Color
 import javax.swing.JComponent
 import javax.swing.UIManager
 import kotlin.math.roundToInt
 
 // Inherit the active Swing look and feel and style only the extension's own components.
 internal object Styles {
-    const val ACCENT = "#f57534"
+    private const val ACCENT = "#f57534"
     const val MUTED = "foreground: mix(\$Label.foreground,\$Panel.background,72%)"
     const val FRAMELESS = "border: 0,0,0,0"
     const val CELL_PADDING = 8
@@ -24,19 +25,22 @@ internal object Styles {
     const val BRAND = "font: bold +4"
     const val CAPTION = "font: +1; $MUTED"
     const val EMPTY_TITLE = "font: bold +8"
-    const val SAMPLE = "font: bold +1; margin: 7,14,7,14; iconTextGap: 8; arc: 10"
+    const val EMPTY_ACTION = "font: bold +1; margin: 7,14,7,14; iconTextGap: 8; arc: 10"
 
-    const val TOOLBAR = "border: 8,10,8,10"
+    const val DOCUMENT_BAR = "border: 10,16,2,16"
+    const val DOCUMENT = "font: bold +2; iconTextGap: 9"
+    const val FILTER_BAR = "border: 6,16,10,16"
+    const val METHOD_FILTER = "arc: 10; padding: 4,10,4,6"
+    const val ICON_BUTTON = "arc: 6; toolbar.margin: 5,6,5,6; iconTextGap: 7"
     const val FIELD = "arc: 10; margin: 5,8,5,8; iconTextGap: 6"
-    const val FIELD_SUFFIX = "$MUTED; border: 0,4,0,7"
     const val BUTTON = "arc: 10; margin: 5,12,5,12"
     const val LOAD = "$BUTTON; font: bold"
     const val ERROR = "foreground: \$Component.error.focusedBorderColor; border: 5,8,5,8"
+    const val FIELD_ERROR = "font: bold; border: 0,4,0,6"
     const val SCOPE = "font: bold; border: 0,0,0,6"
     const val CHECKBOX = "icon.arc: 6; iconTextGap: 6"
-    const val HELP = "background: \$Table.background; border: 6,14,12,14"
 
-    const val TABLE = "$CELL_MARGINS; showHorizontalLines: false; showVerticalLines: false; $SELECTION"
+    const val TABLE = "rowHeight: 30; $CELL_MARGINS; showHorizontalLines: false; showVerticalLines: false; $SELECTION"
     const val HEADER = "height: 30; $CELL_MARGINS; font: bold"
     const val SCROLL = "arc: 10"
     const val SPLIT = "dividerSize: 8; style: grip; gripDotCount: 4; gripDotSize: 2; gripGap: 3"
@@ -50,6 +54,8 @@ internal object Styles {
     const val LINK = "$LINK_BUTTON; iconTextGap: 6"
     const val RESOURCE_LINK =
         "$LINK_BUTTON; iconTextGap: 14; font: bold +1; toolbar.margin: 16,18,16,18; toolbar.spacingInsets: 0,0,0,0"
+
+    val accent: Color = Color.decode(ACCENT)
 }
 
 internal fun <T : JComponent> T.styled(style: String): T = apply { putClientProperty(STYLE, style) }

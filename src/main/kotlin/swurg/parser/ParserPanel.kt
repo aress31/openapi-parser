@@ -2,17 +2,15 @@ package swurg.parser
 
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.http.message.HttpRequestResponse
-import burp.api.montoya.ui.editor.EditorOptions
-import com.formdev.flatlaf.extras.components.FlatTabbedPane
+import burp.api.montoya.http.message.requests.HttpRequest
+import com.formdev.flatlaf.extras.components.FlatSplitPane
 import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
-import swurg.openapi.DocumentSource
 import swurg.openapi.ParsedDocument
 import swurg.ui.components.EmptyState
 import swurg.ui.components.Styles
 import swurg.ui.components.styled
 import swurg.ui.components.themedIcon
-import swurg.ui.tables.TablePanel
 import swurg.ui.tables.withEmptyState
 import java.awt.BorderLayout
 import javax.swing.JButton
@@ -23,13 +21,16 @@ import javax.swing.JSplitPane
 internal class ParserPanel(
     api: MontoyaApi,
     lifetime: Job,
-    onRequestsChanged: (List<HttpRequestResponse>, DocumentSource?) -> Unit,
+    editValues: (HttpRequest) -> Unit,
+    onRequestsChanged: (List<HttpRequestResponse>) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParserTableModel()
     private val logging = api.logging()
     private val loader = DocumentLoader(lifetime, ::showDocument, ::showLoadFailure)
 
-    private val documentBar = DocumentBar(api.persistence().preferences()) { loadResources(listOf(it)) }
+    private val documentBar = DocumentBar(api.persistence().preferences(), tableModel, ::clearLog) { loadResources(listOf(it)) }
+    private val operations = parserTable(api, tableModel, ::clearLog)
+    private val preview = RequestPreview(api.userInterface(), editValues)
     private val errorLabel =
         JLabel("", JLabel.CENTER).styled(Styles.ERROR).apply {
             putClientProperty("html.disable", true)
@@ -38,12 +39,10 @@ internal class ParserPanel(
 
     init {
         add(documentBar, BorderLayout.NORTH)
-        add(splitPane(api).withEmptyState(tableModel, emptyState()))
+        add(splitPane().withEmptyState(tableModel, emptyState()))
         add(errorLabel, BorderLayout.SOUTH)
-        tableModel.onRequestsChanged { requests, source ->
-            if (requests.isEmpty()) documentBar.metadata = null
-            onRequestsChanged(requests, source)
-        }
+        operations.onSelectionChanged { row -> preview.request = row?.let(tableModel::requestAt) }
+        tableModel.onRowsChanged { onRequestsChanged(tableModel.requests) }
     }
 
     fun loadResources(resources: List<String>) {
@@ -52,7 +51,9 @@ internal class ParserPanel(
 
     private fun showDocument(document: ParsedDocument) {
         tableModel.addDocument(document)
-        documentBar.metadata = document.metadata
+        with(operations.table) {
+            if (selectedRow == -1 && rowCount > 0) setRowSelectionInterval(0, 0)
+        }
         errorLabel.isVisible = false
     }
 
@@ -62,6 +63,7 @@ internal class ParserPanel(
     ) {
         val message = "Unable to read the OpenAPI resource: $resource"
         logging.logToError(message, cause)
+        documentBar.showInput()
         with(errorLabel) {
             text = "$message. Check the extension's error log for details."
             isVisible = true
@@ -74,29 +76,26 @@ internal class ParserPanel(
         errorLabel.isVisible = false
     }
 
-    private fun splitPane(api: MontoyaApi): JSplitPane {
-        val ui = api.userInterface()
-        val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
-        val table = TablePanel(tableModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
-        table.onSelectionChanged { row -> viewer.setRequest(row?.let(tableModel::requestAt)) }
-        val tabs =
-            FlatTabbedPane().apply {
-                style = Styles.REQUEST_TABS
-                tabHeight = 32
-                addTab("Request", viewer.uiComponent())
-            }
+    private fun splitPane(): JSplitPane {
         // Let resizeWeight control the initial split too.
-        table.preferredSize = table.minimumSize
-        tabs.preferredSize = tabs.minimumSize
-        return JSplitPane(JSplitPane.VERTICAL_SPLIT, table, tabs).styled(Styles.SPLIT).apply { resizeWeight = 0.6 }
+        operations.preferredSize = operations.minimumSize
+        preview.preferredSize = preview.minimumSize
+        return FlatSplitPane().apply {
+            style = Styles.SPLIT
+            orientation = JSplitPane.VERTICAL_SPLIT
+            topComponent = operations
+            bottomComponent = preview
+            resizeWeight = 0.6
+            isOneTouchExpandable = true
+        }
     }
 
     private fun emptyState(): EmptyState {
         val sample =
             JButton("Try a sample").apply {
                 icon = themedIcon(Feather.FILE_TEXT)
-                toolTipText = "Open a bundled example with isolated parameter edits"
-                addActionListener { loader.loadExampleIf { tableModel.rowCount == 0 } }
+                toolTipText = "Open the bundled Atlas Store API document"
+                addActionListener { loader.loadSample() }
             }
         return EmptyState(
             "/images/empty-parser.svg",

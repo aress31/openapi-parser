@@ -31,7 +31,7 @@ internal class EmptyState(
         add(JLabel(heading).styled(Styles.EMPTY_TITLE), "gaptop 16")
         add(firstLine, "gaptop 8")
         add(continuation)
-        action?.let { add(it.styled(Styles.SAMPLE), "gaptop 20") }
+        action?.let { add(it.styled(Styles.EMPTY_ACTION), "gaptop 20") }
         footnote?.let { add(JLabel(it).styled(Styles.MUTED), "gaptop 24") }
     }
 
