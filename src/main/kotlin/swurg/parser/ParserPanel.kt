@@ -12,7 +12,6 @@ import swurg.ui.components.EmptyState
 import swurg.ui.components.onTextChange
 import swurg.ui.components.themedIcon
 import swurg.ui.tables.TablePanel
-import swurg.ui.tables.selectedModelRow
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.GridBagConstraints
@@ -145,13 +144,8 @@ internal class ParserPanel(
     private fun splitPane(api: MontoyaApi): JSplitPane {
         val ui = api.userInterface()
         val viewer = ui.createHttpRequestEditor(EditorOptions.READ_ONLY)
-        val table =
-            TablePanel(parserModel, ui.swingUtils()) {
-                selectionModel.addListSelectionListener { event ->
-                    if (!event.valueIsAdjusting) viewer.setRequest(selectedModelRow?.let(parserModel::requestAt))
-                }
-                componentPopupMenu = ParserContextMenu(api, this, parserModel, ::clearLog)
-            }
+        val table = TablePanel(parserModel, ui.swingUtils()) { ParserContextMenu(api, it, ::clearLog) }
+        table.onSelectionChanged { row -> viewer.setRequest(row?.let(parserModel::requestAt)) }
         val tabs = JTabbedPane().apply { addTab("Request", viewer.uiComponent()) }
         // Let resizeWeight control the initial split too.
         table.preferredSize = table.minimumSize
