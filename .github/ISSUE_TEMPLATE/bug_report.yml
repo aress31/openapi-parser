@@ -1,72 +1,74 @@
-name: 🐛 Report a bug
-description: Submit a bug report to help us enhance swurg.
-title: "[BUG] <title>"
+name: Report a bug
+description: Report incorrect behaviour in OpenAPI Parser, including build and installation problems.
 labels: [bug]
-assignees: aress31
+assignees: [aress31]
 body:
-  - type: checkboxes
+  - type: markdown
     attributes:
-      label: Prerequisites
-      description: "Prior to submitting the issue, ensure that you have:"
-      options:
-        - label: Thoroughly read the [README file](https://github.com/aress31/swurg/blob/main/README.md).
-          required: true
-        - label: Checked the [project requirements](https://github.com/aress31/swurg#requirements) and ensured they are met.
-          required: true
-        - label: Searched for existing issues that may address the problem.
-          required: true
-        - label: Performed basic troubleshooting steps.
-          required: true
+      value: |
+        Check the [troubleshooting guide](https://github.com/aress31/openapi-parser#troubleshooting) and [existing issues](https://github.com/aress31/openapi-parser/issues?q=is%3Aissue) before filing.
+
+        **This report is public.** Remove credentials, tokens, private URLs and customer data from examples, logs and screenshots. [Report vulnerabilities privately](https://github.com/aress31/openapi-parser/security/advisories/new).
+
   - type: textarea
+    id: actual
     attributes:
-      label: Description
-      description: A clear and concise description of what the bug is.
+      label: What happened?
+      description: Describe what you saw and where. Include a screenshot if it helps.
+      placeholder: The Parser table showed two rows for the same operation after a single import.
     validations:
       required: true
+
   - type: textarea
+    id: expected
     attributes:
-      label: Steps to Reproduce
+      label: What did you expect?
+      placeholder: One row for the single operation and server in my document.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include how you loaded the document or the exact build command that failed.
       placeholder: |
-        1. Go to '...'
-        2. Click on '....'
-        3. Scroll down to '....'
-        4. See error...
-      description: Steps to reproduce the behavior.
+        1. Open OpenAPI Parser → Parser.
+        2. Choose library.yaml with Browse and click Load once.
+        3. Check the rows for GET /books.
     validations:
       required: true
-  - type: textarea
-    attributes:
-      label: Expected Behavior
-      description: A clear and concise description of what you expected to happen.
-    validations:
-      required: true
-  - type: textarea
-    attributes:
-      label: Screenshots
-      description: If applicable, add screenshots to help explain your problem.
-    validations:
-      required: false
-  - type: textarea
+
+  - type: input
+    id: environment
     attributes:
       label: Environment
-      value: |
-        - OS: [e.g. Windows, macOS, Linux]
-        - Java version: [e.g. 8, 11, 16, 17]
-        - Burp Suite version: [e.g. Professional 2023.11.1.3, Community 2023.11.1.3]
-        - OpenAPI Specification version: [e.g., 1.0, 2.0, 3.0]
+      description: Include your OS, Burp edition and version, and OpenAPI Parser version. For build problems, include your JDK version and Git commit.
+      placeholder: Windows 11, Burp Community [version], OpenAPI Parser [version] from the BApp Store
     validations:
       required: true
-  - type: textarea
+
+  - type: dropdown
+    id: specification
     attributes:
-      label: Error Message
-      description: |
-        1. Navigate to the `Dashboard` -> `Event Log` to see if there are any relevant error messages available.
-        2. Additionally, go to `Extensions` -> `Installed` -> `OpenAPI Parser`, and check the `Output` and `Error` tabs for any error messages.
-    validations:
-      required: false
+      label: Specification version
+      description: Skip this for issues unrelated to a document.
+      options:
+        - Swagger 2.0
+        - OpenAPI 3.0
+        - OpenAPI 3.1
+        - Other or unknown
+
   - type: textarea
+    id: sample
     attributes:
-      label: Additional Context
-      description: Add any other context about the problem here.
-    validations:
-      required: false
+      label: Minimal OpenAPI example
+      description: Paste the smallest JSON or YAML document that reproduces the problem. Use example.invalid for private hosts.
+      render: text
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Paste the relevant lines from Extensions → Installed → OpenAPI Parser → Errors or from the Gradle output.
+      render: text

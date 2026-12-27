@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/aress31/openapi-parser/discussions/categories/q-a
+    about: Get help installing the extension, loading a document or using Burp with OpenAPI Parser.
+  - name: Report a vulnerability privately
+    url: https://github.com/aress31/openapi-parser/security/advisories/new
+    about: Share a security issue in OpenAPI Parser directly with the maintainers.

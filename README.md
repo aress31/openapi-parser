@@ -9,7 +9,7 @@
 
 OpenAPI Parser turns an API description into a table of HTTP requests in Burp Suite. Load a **Swagger 2.0**, **OpenAPI 3.0** or **OpenAPI 3.1** document in JSON or YAML, then select an operation to inspect its request.
 
-[Install](#installation) · [Try an example](#quick-start) · [Build from source](#build-from-source) · [Report a bug](https://github.com/aress31/openapi-parser/issues/new/choose)
+[Install](#installation) · [Try an example](#quick-start) · [Build from source](#build-from-source) · [Get help](#support-and-contributing)
 
 ## Requirements
 
@@ -123,9 +123,14 @@ The project has no automated tests yet. For a manual check, load the built JAR i
 | [`gradle/wrapper/gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties) | Gradle distribution and checksum. When [upgrading the wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html#sec:upgrading_wrapper), supply the new checksum with `--gradle-distribution-sha256-sum`. |
 | [`gradle.properties`](gradle.properties) | Configuration caching. Append `--no-configuration-cache` to a Gradle command to bypass the cache for one run. |
 
-## Contributing
+## Support and contributing
 
-[Report a bug or request a feature](https://github.com/aress31/openapi-parser/issues/new/choose). For bugs, include the Burp, extension and Java versions, a minimal example and the expected and actual results. Remove credentials, tokens and private URLs before sharing files or logs.
+- [Ask a question](https://github.com/aress31/openapi-parser/discussions/categories/q-a) for help with setup or usage.
+- [Report a bug](https://github.com/aress31/openapi-parser/issues/new?template=bug_report.yml) with steps to reproduce it and the expected and actual results.
+- [Request a feature](https://github.com/aress31/openapi-parser/issues/new?template=feature_request.yml) by describing the problem and what would help.
+- [Report a vulnerability privately](https://github.com/aress31/openapi-parser/security/advisories/new) if you find a security issue in the extension.
+
+Issues and discussions are public. Remove credentials, tokens, private URLs and customer data from examples, logs and screenshots.
 
 [Pull requests](https://github.com/aress31/openapi-parser/pulls) are welcome. Include the steps you used to verify the change. Open work includes nested schema support, API key handling, request editor fixes and UI improvements. See [TODO.md](TODO.md) for smaller tasks.
 

@@ -1,0 +1,35 @@
+name: Request a feature
+description: Suggest a new capability or an improvement to OpenAPI Parser.
+labels: [enhancement]
+assignees: [aress31]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Search existing requests](https://github.com/aress31/openapi-parser/issues?q=is%3Aissue+label%3Aenhancement) or [ask a usage question](https://github.com/aress31/openapi-parser/discussions/categories/q-a).
+
+        **This request is public.** Remove credentials, tokens, private URLs and customer data from examples and screenshots.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where the current workflow gets in your way.
+      placeholder: I import several documents and lose track of which file each row came from.
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would help?
+      description: Describe the result you want. A technical design is optional.
+      placeholder: I would like to see the source document for a row and filter by its name.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Examples or workarounds
+      description: Share a small example, a mock-up, or how you handle this today.
