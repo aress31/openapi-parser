@@ -23,11 +23,7 @@ internal class ParameterTypes {
         components: Components?,
     ) {
         val location = parameter.`in`
-        val schema =
-            parameter.schema ?: parameter.content
-                ?.values
-                ?.firstOrNull()
-                ?.schema
+        val schema = parameter.schema ?: parameter.content?.firstEntry()?.value?.schema
         val resolved = schema?.requestSchema(components) ?: return
         record(location, parameter.name, resolved)
         if (location != "query" && location != "cookie") return

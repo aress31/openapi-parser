@@ -142,7 +142,7 @@ private fun Operation.effectiveParameters(
     inherited: List<Parameter>,
     components: Components?,
 ): Collection<Parameter> =
-    (inherited + parameters.orEmpty())
+    (inherited.asSequence() + parameters.orEmpty())
         .mapNotNull { it.resolve("parameters", components?.parameters) { parameter -> parameter.`$ref` } }
         .filter { !it.name.isNullOrBlank() }
         .associateBy { it.`in` to if (it.`in` == "header") it.name.lowercase() else it.name }

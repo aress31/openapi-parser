@@ -21,7 +21,7 @@ private const val MAX_DECIMAL_SCALE = 256
 private val mapper = Json.mapper()
 
 internal fun Parameter.sample(components: Components?): JsonNode? {
-    val media = content?.entries?.firstOrNull()
+    val media = content?.firstEntry()
     val value =
         example?.let { mapper.valueToTree<JsonNode>(it) }
             ?: examples.firstValue(components)

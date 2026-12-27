@@ -2,6 +2,7 @@ package swurg.openapi
 
 import burp.api.montoya.core.ByteArray
 import com.fasterxml.jackson.databind.JsonNode
+import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Encoding
 import io.swagger.v3.oas.models.media.MediaType
@@ -32,12 +33,9 @@ internal fun RequestBody.sampleContent(
         content
             .mapNotNull { (name, media) -> name.parseMediaType()?.let { it to media } }
             .sortedByDescending { (type, _) -> type.isJson }
-    for ((type, media) in choices) {
-        val body = media?.encode(type.concreteType, components) ?: continue
-        types.addBody(media.schema, components)
-        return body
-    }
-    return choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
+    return choices.firstNotNullOfOrNull { (type, media) ->
+        media?.encode(type.concreteType, components)?.also { types.addBody(media.schema, components) }
+    } ?: choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
 }
 
 private val MimeType.concreteType: MimeType
@@ -59,7 +57,7 @@ private fun MediaType.encode(
     val mime = type.withoutParameters()
     val charset = type.textCharset
     return when {
-        type.isJson -> RequestContent(type, sample.toString().encodeToByteArray())
+        type.isJson -> RequestContent(type, Json.mapper().writeValueAsBytes(sample))
         mime == MimeType.FORM_DATA -> formBody(sample, charset)?.let { RequestContent(type, it.encodeToByteArray()) }
         mime == multipart && sample.isObject -> multipartForm(type, sample)
         mime == plainText && sample.isValueNode -> RequestContent(type, sample.asText().toByteArray(charset))
