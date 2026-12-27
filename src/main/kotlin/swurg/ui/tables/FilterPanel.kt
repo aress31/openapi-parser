@@ -5,11 +5,11 @@ import com.formdev.flatlaf.extras.components.FlatComboBox
 import com.formdev.flatlaf.extras.components.FlatTextField
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
-import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
-import swurg.ui.components.scaled
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.Styles
+import swurg.ui.theme.scaled
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import java.util.regex.PatternSyntaxException
 import javax.swing.DefaultComboBoxModel

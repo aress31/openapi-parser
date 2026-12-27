@@ -5,16 +5,16 @@ import com.formdev.flatlaf.FlatIconColors
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedRequest
 import swurg.ui.components.EmptyState
-import swurg.ui.components.Styles
 import swurg.ui.components.confirmClear
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
 import swurg.ui.components.toolbarButton
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.ParameterColumn
 import swurg.ui.tables.ParameterTypeRenderer
 import swurg.ui.tables.TablePanel
 import swurg.ui.tables.withEmptyState
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import java.awt.Component
 import javax.swing.JButton
@@ -49,7 +49,7 @@ internal class ParametersPanel(
             JButton("Go to Parser").apply { addActionListener { showParser() } },
         )
     private val requestFilter =
-        toolbarButton(Feather.X, "Remove request filter") { clearRequestFilter() }.apply {
+        toolbarButton(Feather.X, "Remove request filter") { showParametersFor(null) }.apply {
             horizontalTextPosition = SwingConstants.LEADING
             isVisible = false
         }
@@ -66,7 +66,7 @@ internal class ParametersPanel(
             val count = replacements.ruleCount
             val label = if (count == 1) "1 rule" else "$count rules"
             ruleCount.text = if (parameters.table.sorter.rowFilter == null) label else "$label total"
-            toolbar.clearButton.isEnabled = count > 0
+            toolbar.updateRuleCount(count)
         }
         tableModel.addTableModelListener { updateCount() }
         parameters.table.sorter.addRowSorterListener { updateCount() }
@@ -83,18 +83,15 @@ internal class ParametersPanel(
 
     fun updateRequests(requests: List<ParsedRequest>) {
         parameters.cancelEditing()
-        clearRequestFilter()
+        showParametersFor(null)
         emptyState.message = if (requests.isEmpty()) NO_DOCUMENT else NO_PARAMETERS
         tableModel.updateParameters(requests)
     }
 
-    fun showParametersFor(entry: ParsedRequest) {
-        val request = entry.request
-        val keys = entry.parameters.toSet()
-        tableModel.requestTypes = entry.types
-        requestFilter.text = "${request.method()} ${request.pathWithoutQuery()}"
-        requestFilter.isVisible = true
-        parameters.filters.restrictTo { tableModel.parameterAt(it) in keys }
+    fun showParametersFor(entry: ParsedRequest?) {
+        requestFilter.text = entry?.request?.let { "${it.method()} ${it.pathWithoutQuery()}" }
+        requestFilter.isVisible = entry != null
+        parameters.filters.restrictTo(tableModel.selectRequest(entry))
     }
 
     private fun clearRules() {
@@ -102,12 +99,6 @@ internal class ParametersPanel(
 
         parameters.cancelEditing()
         tableModel.clearRules()
-    }
-
-    private fun clearRequestFilter() {
-        requestFilter.isVisible = false
-        tableModel.requestTypes = null
-        parameters.filters.restrictTo(null)
     }
 
     private fun footer() =

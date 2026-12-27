@@ -3,9 +3,9 @@ package swurg.ui.tables
 import burp.api.montoya.core.HighlightColor
 import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.util.ColorFunctions
-import swurg.ui.components.Styles
-import swurg.ui.components.scaled
-import swurg.ui.components.styled
+import swurg.ui.theme.Styles
+import swurg.ui.theme.scaled
+import swurg.ui.theme.styled
 import java.awt.Color
 import java.awt.Component
 import java.awt.Point

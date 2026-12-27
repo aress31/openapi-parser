@@ -2,9 +2,9 @@ package swurg.parser
 
 import burp.api.montoya.MontoyaApi
 import com.formdev.flatlaf.FlatIconColors
-import swurg.ui.components.scaled
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.TablePanel
+import swurg.ui.theme.scaled
 import javax.swing.SwingConstants
 
 internal fun parserTable(

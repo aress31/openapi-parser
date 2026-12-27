@@ -1,4 +1,4 @@
-package swurg.parser
+package swurg.parser.document
 
 import burp.api.montoya.persistence.Preferences
 import com.formdev.flatlaf.extras.components.FlatButton
@@ -8,11 +8,11 @@ import com.formdev.flatlaf.util.SystemFileChooser.APPROVE_OPTION
 import com.formdev.flatlaf.util.SystemFileChooser.FileNameExtensionFilter
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
-import swurg.ui.components.Styles
 import swurg.ui.components.onTextChange
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
 import swurg.ui.components.toolbarButton
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.io.File
 import javax.swing.JButton
 import javax.swing.JLabel

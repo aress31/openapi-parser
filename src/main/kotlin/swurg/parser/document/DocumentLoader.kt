@@ -1,4 +1,4 @@
-package swurg.parser
+package swurg.parser.document
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName

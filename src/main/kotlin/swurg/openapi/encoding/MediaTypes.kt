@@ -1,7 +1,8 @@
-package swurg.openapi
+package swurg.openapi.encoding
 
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.responses.ApiResponses
+import swurg.openapi.schema.resolve
 import java.nio.charset.Charset
 import com.google.common.net.MediaType as MimeType
 

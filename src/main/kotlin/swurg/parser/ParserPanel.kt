@@ -6,12 +6,14 @@ import kotlinx.coroutines.Job
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedDocument
 import swurg.openapi.ParsedRequest
+import swurg.parser.document.DocumentBar
+import swurg.parser.document.DocumentLoader
 import swurg.ui.components.EmptyState
-import swurg.ui.components.Styles
 import swurg.ui.components.confirmClear
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
 import swurg.ui.tables.withEmptyState
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import javax.swing.JButton
 import javax.swing.JLabel
@@ -34,7 +36,7 @@ internal class ParserPanel(
             isVisible = false
         }
     private val documentBar =
-        DocumentBar(api.persistence().preferences(), tableModel, ::clearLog, onDismiss = { errorLabel.isVisible = false }) {
+        DocumentBar(api.persistence().preferences(), ::clearLog, onDismiss = { errorLabel.isVisible = false }) {
             loadResources(listOf(it))
         }
     private val operations = parserTable(api, tableModel, ::clearLog)
@@ -45,7 +47,10 @@ internal class ParserPanel(
         add(splitPane().withEmptyState(tableModel, emptyState()))
         add(errorLabel, BorderLayout.SOUTH)
         operations.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
-        tableModel.onRowsChanged { onRequestsChanged(tableModel.requests) }
+        tableModel.onRowsChanged {
+            documentBar.updateSummary(tableModel.documents, tableModel.servers)
+            onRequestsChanged(tableModel.requests)
+        }
     }
 
     fun loadResources(resources: List<String>) {

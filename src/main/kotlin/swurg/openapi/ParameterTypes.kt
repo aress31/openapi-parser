@@ -4,6 +4,8 @@ import burp.api.montoya.http.message.params.HttpParameterType
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
+import swurg.openapi.schema.forEachRequestProperty
+import swurg.openapi.schema.requestSchema
 import java.net.URLDecoder
 
 // Keep only the declared types with a preview. Wire values alone cannot distinguish "120" from 120.
@@ -23,7 +25,11 @@ internal class ParameterTypes {
         components: Components?,
     ) {
         val location = parameter.`in`
-        val schema = parameter.schema ?: parameter.content?.firstEntry()?.value?.schema
+        val schema =
+            parameter.schema ?: parameter.content
+                ?.firstEntry()
+                ?.value
+                ?.schema
         val resolved = schema?.requestSchema(components) ?: return
         record(location, parameter.name, resolved)
         if (location != "query" && location != "cookie") return
@@ -38,26 +44,7 @@ internal class ParameterTypes {
         schema: Schema<*>?,
         components: Components?,
     ) {
-        if (schema == null) return
-        val visited = schemaSet()
-
-        fun visit(
-            schema: Schema<*>?,
-            depth: Int,
-            name: String? = null,
-        ) {
-            if (depth >= MAX_DEPTH || visited.size >= MAX_NODES) return
-            val node = schema?.requestSchema(components) ?: return
-            // Several names may refer to one schema. Record each name, but walk its children once.
-            if (name != null) record("body", name, node)
-            if (!visited.add(node)) return
-
-            for ((key, field) in node.properties.orEmpty()) visit(field, depth + 1, key)
-            for (part in node.sampleParts(components)) visit(part, depth + 1)
-            for (item in node.prefixItems.orEmpty().take(MAX_ARRAY_ITEMS)) visit(item, depth + 1)
-            visit(node.items, depth + 1)
-        }
-        visit(schema, 0)
+        schema?.forEachRequestProperty(components) { name, field -> record("body", name, field) }
     }
 
     private fun record(

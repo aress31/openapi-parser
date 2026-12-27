@@ -2,8 +2,8 @@ package swurg.ui.tables
 
 import burp.api.montoya.ui.swing.SwingUtils
 import swurg.ui.components.EmptyState
-import swurg.ui.components.Styles
-import swurg.ui.components.styled
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import javax.swing.JComponent

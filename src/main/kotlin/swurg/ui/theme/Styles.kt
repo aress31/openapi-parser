@@ -1,4 +1,4 @@
-package swurg.ui.components
+package swurg.ui.theme
 
 import com.formdev.flatlaf.FlatClientProperties.STYLE
 import java.awt.Color
@@ -10,12 +10,9 @@ import kotlin.math.roundToInt
 internal object Styles {
     private const val ACCENT = "#f57534"
     const val MUTED = "foreground: mix(\$Label.foreground,\$Panel.background,72%)"
-    const val FRAMELESS = "border: 0,0,0,0"
     const val CELL_PADDING = 8
-    private const val CARD = "background: \$Table.background; arc: 12"
     private const val CELL_MARGINS = "cellMargins: 0,$CELL_PADDING,0,$CELL_PADDING"
     private const val SELECTION = "selectionInsets: 1,3,1,3; selectionArc: 8"
-    private const val LINK_BUTTON = "arc: 8"
     private const val UNDERLINE = "underlineColor: $ACCENT; inactiveUnderlineColor: $ACCENT"
 
     const val TABS =
@@ -23,7 +20,7 @@ internal object Styles {
             "tabSelectionHeight: 3; tabSelectionArc: 4; tabSelectionInsets: 0,8,0,8; $UNDERLINE"
     const val REQUEST_TABS = "font: bold; tabSelectionHeight: 2; $UNDERLINE"
     const val BRAND = "font: bold +4"
-    const val CAPTION = "font: +1; $MUTED"
+    const val VERSION = "border: 3,7,3,7,\$Component.borderColor,1,8"
     const val EMPTY_TITLE = "font: bold +8"
     const val EMPTY_ACTION = "font: bold +1; margin: 7,14,7,14; iconTextGap: 8; arc: 10"
 
@@ -49,14 +46,6 @@ internal object Styles {
     const val SPLIT = "dividerSize: 8; style: grip; gripDotCount: 4; gripDotSize: 2; gripGap: 3"
     const val POPUP = "borderInsets: 5,1,5,1"
     const val MENU_ITEM = "margin: 4,9,4,9; selectionInsets: 0,3,0,3; selectionArc: 6"
-
-    const val DESCRIPTION = "$CAPTION; $FRAMELESS"
-    const val VERSION = "border: 3,7,3,7,\$Component.borderColor,1,8"
-    const val RESOURCES = "$CARD; border: 1,1,1,1,\$Component.borderColor,1,12"
-    const val DEVELOPER = "$CARD; border: 18,20,18,14,\$Component.borderColor,1,12"
-    const val LINK = "$LINK_BUTTON; iconTextGap: 6"
-    const val RESOURCE_LINK =
-        "$LINK_BUTTON; iconTextGap: 14; font: bold +1; toolbar.margin: 16,18,16,18; toolbar.spacingInsets: 0,0,0,0"
 
     val accent: Color = Color.decode(ACCENT)
 }

@@ -2,6 +2,7 @@ package swurg.ui.components
 
 import com.github.weisj.jsvg.parser.SVGLoader
 import com.github.weisj.jsvg.view.ViewBox
+import swurg.ui.theme.scaled
 import java.awt.Dimension
 import java.awt.Graphics
 import java.awt.Graphics2D

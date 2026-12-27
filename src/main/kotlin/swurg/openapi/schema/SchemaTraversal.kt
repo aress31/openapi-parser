@@ -1,4 +1,4 @@
-package swurg.openapi
+package swurg.openapi.schema
 
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
@@ -40,4 +40,29 @@ internal fun Schema<*>.sampleParts(components: Components?): List<Schema<*>> {
     val alternatives = oneOf.orEmpty().ifEmpty { anyOf.orEmpty() }
     val choice = alternatives.firstNotNullOfOrNull { it.requestSchema(components) } ?: return parts
     return parts + choice
+}
+
+internal fun Schema<*>.forEachRequestProperty(
+    components: Components?,
+    action: (String, Schema<*>) -> Unit,
+) {
+    val visited = schemaSet()
+
+    fun visit(
+        schema: Schema<*>?,
+        depth: Int,
+        name: String? = null,
+    ) {
+        if (depth >= MAX_DEPTH || visited.size >= MAX_NODES) return
+        val node = schema?.requestSchema(components) ?: return
+        // Several names may refer to one schema. Record each name, but walk its children once.
+        if (name != null) action(name, node)
+        if (!visited.add(node)) return
+
+        for ((key, field) in node.properties.orEmpty()) visit(field, depth + 1, key)
+        for (part in node.sampleParts(components)) visit(part, depth + 1)
+        for (item in node.prefixItems.orEmpty().take(MAX_ARRAY_ITEMS)) visit(item, depth + 1)
+        visit(node.items, depth + 1)
+    }
+    visit(this, 0)
 }

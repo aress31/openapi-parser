@@ -9,10 +9,10 @@ import swurg.EXTENSION_NAME
 import swurg.parameters.ParameterReplacements
 import swurg.parameters.ParametersPanel
 import swurg.parser.ParserPanel
-import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.awt.Insets
 import javax.swing.JLabel
 import javax.swing.JPanel

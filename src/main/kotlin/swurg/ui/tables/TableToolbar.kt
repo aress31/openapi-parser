@@ -2,9 +2,9 @@ package swurg.ui.tables
 
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
-import swurg.ui.components.Styles
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JSeparator
@@ -15,7 +15,7 @@ internal open class TableToolbar(
     name: String,
     glyph: Feather,
 ) : JToolBar(name) {
-    val heading =
+    private val heading =
         JLabel(name).styled(Styles.TOOLBAR_TITLE).apply {
             putClientProperty("html.disable", true)
             icon = themedIcon(glyph) { Styles.accent }
@@ -26,6 +26,14 @@ internal open class TableToolbar(
         layout = MigLayout("insets 0, fillx, gap 4, hidemode 3, novisualpadding", "", "[30::,center]")
         styled(Styles.TOOLBAR)
         add(heading, "gapright 6, wmin 0")
+    }
+
+    fun setHeading(
+        title: String,
+        tooltip: String,
+    ) {
+        heading.text = title
+        heading.toolTipText = tooltip
     }
 
     fun addActions(

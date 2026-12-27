@@ -3,6 +3,8 @@ package swurg.ui.components
 import com.formdev.flatlaf.extras.components.FlatLabel
 import com.formdev.flatlaf.extras.components.FlatLabel.LabelType
 import net.miginfocom.swing.MigLayout
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
 import javax.swing.JButton
 import javax.swing.JLabel
 import javax.swing.JPanel

@@ -1,4 +1,4 @@
-package swurg.parser
+package swurg.parser.document
 
 import burp.api.montoya.persistence.Preferences
 

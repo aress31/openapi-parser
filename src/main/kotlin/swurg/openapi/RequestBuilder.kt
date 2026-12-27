@@ -11,6 +11,14 @@ import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.PathItem.HttpMethod
 import io.swagger.v3.oas.models.parameters.Parameter
 import io.swagger.v3.oas.models.servers.Server
+import swurg.openapi.encoding.acceptedTypes
+import swurg.openapi.encoding.encodedFields
+import swurg.openapi.encoding.encodedSample
+import swurg.openapi.encoding.encodedString
+import swurg.openapi.encoding.headerValue
+import swurg.openapi.encoding.pathValue
+import swurg.openapi.encoding.sampleContent
+import swurg.openapi.schema.resolve
 import java.net.URI
 
 private val headerName = Regex("[!#$%&'*+.^_`|~0-9a-z-]+")
@@ -84,7 +92,7 @@ private fun Operation.buildRequest(
     val headers = mutableListOf<HttpHeader>()
     for (parameter in effectiveParameters(inherited, components)) {
         val name = parameter.name
-        val value = parameter.sample(components) ?: continue
+        val value = parameter.encodedSample(components) ?: continue
         when (parameter.`in`) {
             "path" -> {
                 if ("{$name}" !in target) continue
@@ -117,7 +125,8 @@ private fun Operation.buildRequest(
     }
 
     if (query.isNotEmpty()) target += "?${query.encodedString()}"
-    val body = requestBody?.sampleContent(components, types)
+    val body = requestBody?.sampleContent(components)
+    types.addBody(body?.schema, components)
     val requestHeaders =
         buildList {
             add(HttpHeader.httpHeader(":scheme", base.scheme))

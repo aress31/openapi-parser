@@ -1,18 +1,18 @@
-package swurg.parser
+package swurg.parser.document
 
 import burp.api.montoya.persistence.Preferences
 import org.kordamp.ikonli.feather.Feather
-import swurg.ui.components.Styles
-import swurg.ui.components.styled
+import swurg.openapi.DocumentInfo
 import swurg.ui.components.toolbarButton
 import swurg.ui.tables.TableToolbar
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
 import java.awt.CardLayout
 import javax.swing.JLabel
 import javax.swing.JPanel
 
 internal class DocumentBar(
     preferences: Preferences,
-    private val model: ParserTableModel,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     onLoad: (String) -> Unit,
@@ -22,12 +22,12 @@ internal class DocumentBar(
         DocumentInput(
             preferences,
             onOpen = { resource ->
-                if (model.rowCount > 0) cards.show(this, "summary")
+                showSummary()
                 onLoad(resource)
             },
             onCancel = {
                 onDismiss()
-                cards.show(this, "summary")
+                showSummary()
             },
         )
     private val summary = TableToolbar("API document", Feather.FILE_TEXT)
@@ -49,28 +49,31 @@ internal class DocumentBar(
             add(server, "gapleft 10, wmin 0")
             addActions(addDocument, clear)
         }
+        input.canCancel = false
         add(input, "input")
         add(summary, "summary")
-        model.onRowsChanged(::refresh)
-        refresh()
     }
 
     fun showInput() = cards.show(this, "input")
 
-    private fun refresh() {
-        input.canCancel = model.rowCount > 0
+    fun updateSummary(
+        documents: Set<DocumentInfo>,
+        servers: Set<String>,
+    ) {
+        input.canCancel = documents.isNotEmpty()
         if (!input.canCancel) return showInput()
 
-        val documents = model.documents
         val document = documents.singleOrNull()
-        val servers = model.servers
-        summary.heading.text = document?.title ?: "${documents.size} documents"
-        summary.heading.toolTipText = documents.joinToString("  |  ") { it.metadata }
+        summary.setHeading(document?.title ?: "${documents.size} documents", documents.joinToString("  |  ") { it.metadata })
         version.text = document?.version
         version.toolTipText = document?.version?.let { "Version $it" }
         version.isVisible = version.text != null
         server.text = servers.singleOrNull() ?: "${servers.size} servers"
         server.toolTipText = servers.joinToString()
-        cards.show(this, "summary")
+        showSummary()
+    }
+
+    private fun showSummary() {
+        if (input.canCancel) cards.show(this, "summary")
     }
 }

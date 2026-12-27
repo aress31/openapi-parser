@@ -9,10 +9,10 @@ import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
-import swurg.ui.components.Styles
 import swurg.ui.components.SvgImage
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Desktop
@@ -30,6 +30,14 @@ import javax.swing.SwingConstants
 private const val REPOSITORY = "https://github.com/aress31/openapi-parser"
 private const val STORE = "https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c"
 
+private const val FRAMELESS = "border: 0,0,0,0"
+private const val CAPTION = "font: +1; ${Styles.MUTED}"
+private const val CARD = "background: \$Table.background; arc: 12"
+private const val RESOURCES = "$CARD; border: 1,1,1,1,\$Component.borderColor,1,12"
+private const val DEVELOPER = "$CARD; border: 18,20,18,14,\$Component.borderColor,1,12"
+private const val LINK = "arc: 8; iconTextGap: 6"
+private const val RESOURCE_LINK = "arc: 8; iconTextGap: 14; font: bold +1; toolbar.margin: 16,18,16,18; toolbar.spacingInsets: 0,0,0,0"
+
 internal class AboutPanel(
     private val logging: Logging,
 ) : JPanel(BorderLayout()) {
@@ -45,7 +53,7 @@ internal class AboutPanel(
                 add(caption("© 2016\u2013${Year.now()} Alexandre Teyar, Aegis Cyber"), "split 2, gaptop 14")
                 add(link("Apache License 2.0", "$REPOSITORY/blob/main/LICENSE"), "gapleft push, gaptop 14")
             }
-        add(JScrollPane(page).styled(Styles.FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
+        add(JScrollPane(page).styled(FRAMELESS).apply { verticalScrollBar.unitIncrement = 16 })
     }
 
     private fun header() =
@@ -60,7 +68,7 @@ internal class AboutPanel(
                 }
             add(version, "wrap")
             val description =
-                JTextArea().styled(Styles.DESCRIPTION).apply {
+                JTextArea().styled("$CAPTION; $FRAMELESS").apply {
                     text = "Inspect requests from Swagger 2.0 and OpenAPI 3.0.x or 3.1.x documents in Burp Suite."
                     lineWrap = true
                     wrapStyleWord = true
@@ -72,7 +80,7 @@ internal class AboutPanel(
         }
 
     private fun resources() =
-        JPanel(MigLayout("insets 0, gap 0, wrap 1, novisualpadding", "[grow,fill,0:0]")).styled(Styles.RESOURCES).apply {
+        JPanel(MigLayout("insets 0, gap 0, wrap 1, novisualpadding", "[grow,fill,0:0]")).styled(RESOURCES).apply {
             add(resource("GitHub repository", Feather.GITHUB, "aress31/openapi-parser", REPOSITORY))
             add(JSeparator())
             add(resource("BApp Store", Feather.PACKAGE, "PortSwigger", STORE))
@@ -94,7 +102,7 @@ internal class AboutPanel(
                 horizontalTextPosition = SwingConstants.LEADING
                 iconTextGap = 14
             }
-        return link(title, url, glyph, Styles.RESOURCE_LINK).apply {
+        return link(title, url, glyph, RESOURCE_LINK).apply {
             horizontalTextPosition = SwingConstants.TRAILING
             horizontalAlignment = SwingConstants.LEADING
             layout = BorderLayout()
@@ -103,7 +111,7 @@ internal class AboutPanel(
     }
 
     private fun developer() =
-        JPanel(MigLayout("insets 0, gap 0 3, fillx, novisualpadding", "[]16[grow][][][]")).styled(Styles.DEVELOPER).apply {
+        JPanel(MigLayout("insets 0, gap 0 3, fillx, novisualpadding", "[]16[grow][][][]")).styled(DEVELOPER).apply {
             add(SvgImage("/images/aegis-cyber-icon.svg", 44))
             add(heading("Alexandre Teyar"), "split 2, flowy")
             add(caption("Aegis Cyber"))
@@ -116,7 +124,7 @@ internal class AboutPanel(
         label: String,
         url: String,
         glyph: Feather = Feather.EXTERNAL_LINK,
-        style: String = Styles.LINK,
+        style: String = LINK,
     ) = FlatButton().apply {
         text = label
         buttonType = ButtonType.toolBarButton
@@ -143,5 +151,5 @@ internal class AboutPanel(
         labelType = type
     }
 
-    private fun caption(text: String) = JLabel(text).styled(Styles.CAPTION)
+    private fun caption(text: String) = JLabel(text).styled(CAPTION)
 }

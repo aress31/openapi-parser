@@ -1,4 +1,4 @@
-package swurg.openapi
+package swurg.openapi.encoding
 
 import burp.api.montoya.core.ByteArray
 import com.fasterxml.jackson.databind.JsonNode
@@ -6,7 +6,10 @@ import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Encoding
 import io.swagger.v3.oas.models.media.MediaType
+import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.RequestBody
+import swurg.openapi.schema.resolve
+import swurg.openapi.schema.sample
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import com.google.common.net.MediaType as MimeType
@@ -18,24 +21,21 @@ private val multipart = MimeType.create("multipart", "form-data")
 internal class RequestContent(
     type: MimeType,
     data: kotlin.ByteArray? = null,
+    val schema: Schema<*>? = null,
 ) {
     val mediaType = type.toString()
     val bytes = data?.let { ByteArray.byteArray(*it) }
 }
 
-internal fun RequestBody.sampleContent(
-    components: Components?,
-    types: ParameterTypes,
-): RequestContent? {
+internal fun RequestBody.sampleContent(components: Components?): RequestContent? {
     val content = resolve("requestBodies", components?.requestBodies) { it.`$ref` }?.content ?: return null
     // Prefer explicitly declared JSON, then try the other formats in document order.
     val choices =
         content
             .mapNotNull { (name, media) -> name.parseMediaType()?.let { it to media } }
             .sortedByDescending { (type, _) -> type.isJson }
-    return choices.firstNotNullOfOrNull { (type, media) ->
-        media?.encode(type.concreteType, components)?.also { types.addBody(media.schema, components) }
-    } ?: choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
+    return choices.firstNotNullOfOrNull { (type, media) -> media?.encode(type.concreteType, components) }
+        ?: choices.firstOrNull()?.let { RequestContent(it.first.concreteType) }
 }
 
 private val MimeType.concreteType: MimeType
@@ -56,14 +56,16 @@ private fun MediaType.encode(
     val sample = sample(components) ?: return null
     val mime = type.withoutParameters()
     val charset = type.textCharset
-    return when {
-        type.isJson -> RequestContent(type, Json.mapper().writeValueAsBytes(sample))
-        mime == MimeType.FORM_DATA -> formBody(sample, charset)?.let { RequestContent(type, it.encodeToByteArray()) }
-        mime == multipart && sample.isObject -> multipartForm(type, sample)
-        mime == plainText && sample.isValueNode -> RequestContent(type, sample.asText().toByteArray(charset))
-        mime.isXml -> sample.xmlExample()?.let { RequestContent(type, it.toByteArray(charset)) }
-        else -> null
-    }
+    val data =
+        when {
+            type.isJson -> Json.mapper().writeValueAsBytes(sample)
+            mime == MimeType.FORM_DATA -> formBody(sample, charset)?.encodeToByteArray()
+            mime == multipart && sample.isObject -> return multipartForm(type, sample)
+            mime == plainText && sample.isValueNode -> sample.asText().toByteArray(charset)
+            mime.isXml -> sample.xmlExample()?.toByteArray(charset)
+            else -> null
+        } ?: return null
+    return RequestContent(type, data, schema)
 }
 
 private fun JsonNode.xmlExample(): String? = textValue()?.takeIf { it.trimStart().startsWith('<') }
@@ -105,5 +107,5 @@ private fun MediaType.multipartForm(
     }
     if (body.size() == 0) return null
     line("--$boundary--")
-    return RequestContent(type.withParameter("boundary", boundary), body.toByteArray())
+    return RequestContent(type.withParameter("boundary", boundary), body.toByteArray(), schema)
 }

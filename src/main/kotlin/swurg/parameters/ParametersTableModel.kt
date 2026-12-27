@@ -15,12 +15,9 @@ internal class ParametersTableModel(
 ) : AnnotatedTableModel("#", *ParameterColumn.titles, "Replacement Value") {
     private val highlights = mutableMapOf<Int, HighlightColor>()
     private var parameters = emptyList<Row>()
-
-    var requestTypes: ParameterTypes? = null
+    private var requestTypes: ParameterTypes? = null
 
     override fun getRowCount() = parameters.size
-
-    fun parameterAt(row: Int) = parameters[row].key
 
     override fun getValueAt(
         rowIndex: Int,
@@ -50,7 +47,7 @@ internal class ParametersTableModel(
     override fun isCellEditable(
         rowIndex: Int,
         columnIndex: Int,
-    ) = columnIndex == replacementColumn && parameterAt(rowIndex).type.supportsReplacement
+    ) = columnIndex == replacementColumn && parameters[rowIndex].key.type.supportsReplacement
 
     override fun setValueAt(
         value: Any?,
@@ -70,6 +67,12 @@ internal class ParametersTableModel(
         color: HighlightColor,
     ) {
         if (color == HighlightColor.NONE) highlights.remove(row) else highlights[row] = color
+    }
+
+    fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
+        requestTypes = entry?.types
+        val keys = entry?.parameters?.toSet() ?: return null
+        return { row -> parameters[row].key in keys }
     }
 
     fun clearRules() {

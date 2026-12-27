@@ -4,7 +4,7 @@ import burp.api.montoya.ui.contextmenu.ContextMenuEvent
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider
 import org.kordamp.ikonli.feather.Feather
 import swurg.EXTENSION_NAME
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.themedIcon
 import java.awt.Component
 import javax.swing.JMenuItem
 

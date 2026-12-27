@@ -1,15 +1,18 @@
-package swurg.openapi
+package swurg.openapi.encoding
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.TextNode
 import com.github.fge.uritemplate.expression.ExpressionType
 import com.github.fge.uritemplate.expression.TemplateExpression
 import com.github.fge.uritemplate.vars.VariableMap
 import com.github.fge.uritemplate.vars.specs.ExplodedVariable
 import com.github.fge.uritemplate.vars.specs.SimpleVariable
 import com.google.common.net.PercentEscaper
+import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.MediaType
 import io.swagger.v3.oas.models.parameters.Parameter
 import io.swagger.v3.oas.models.parameters.Parameter.StyleEnum
+import swurg.openapi.schema.sample
 import java.net.URLEncoder
 import java.nio.charset.Charset
 import io.swagger.v3.oas.models.media.Encoding.StyleEnum as FormStyle
@@ -20,6 +23,21 @@ private val component = PercentEscaper("-._~", false)
 private val dataToEncode = Regex("%(?![0-9a-fA-F]{2})|[^%:/?!$'()*,;=@]+")
 
 internal val JsonNode.fieldValue: String get() = if (isContainerNode) toString() else asText()
+
+// JSON content travels as one serialized value, even for arrays and objects.
+internal fun Parameter.encodedSample(components: Components?): JsonNode? {
+    val value = sample(components) ?: return null
+    return if (content
+            ?.firstEntry()
+            ?.key
+            ?.parseMediaType()
+            ?.isJson == true
+    ) {
+        TextNode.valueOf(value.toString())
+    } else {
+        value
+    }
+}
 
 internal fun Parameter.pathValue(value: JsonNode): String {
     val type =

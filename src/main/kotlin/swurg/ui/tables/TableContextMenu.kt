@@ -3,9 +3,9 @@ package swurg.ui.tables
 import burp.api.montoya.core.HighlightColor
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
-import swurg.ui.components.Styles
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import javax.swing.JMenu
 import javax.swing.JMenuItem
 import javax.swing.JPopupMenu

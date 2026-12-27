@@ -3,6 +3,8 @@ package swurg.ui.components
 import com.formdev.flatlaf.extras.components.FlatButton
 import com.formdev.flatlaf.extras.components.FlatButton.ButtonType
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.theme.Styles
+import swurg.ui.theme.themedIcon
 
 internal fun toolbarButton(
     glyph: Feather,

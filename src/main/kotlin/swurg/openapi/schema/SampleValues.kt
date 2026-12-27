@@ -1,4 +1,4 @@
-package swurg.openapi
+package swurg.openapi.schema
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
@@ -20,17 +20,11 @@ private const val MAX_STRING_LENGTH = 4096
 private const val MAX_DECIMAL_SCALE = 256
 private val mapper = Json.mapper()
 
-internal fun Parameter.sample(components: Components?): JsonNode? {
-    val media = content?.firstEntry()
-    val value =
-        example?.let { mapper.valueToTree<JsonNode>(it) }
-            ?: examples.firstValue(components)
-            ?: schema?.let { SchemaSample(components).generate(it) }
-            ?: media?.value?.sample(components)
-            ?: return null
-    // A parameter declared with JSON content carries a single serialized value.
-    return if (media?.key?.parseMediaType()?.isJson == true) mapper.nodeFactory.textNode(value.toString()) else value
-}
+internal fun Parameter.sample(components: Components?): JsonNode? =
+    example?.let { mapper.valueToTree<JsonNode>(it) }
+        ?: examples.firstValue(components)
+        ?: schema?.let { SchemaSample(components).generate(it) }
+        ?: content?.firstEntry()?.value?.sample(components)
 
 internal fun MediaType.sample(components: Components?): JsonNode? {
     if (exampleSetFlag) return mapper.valueToTree(example)

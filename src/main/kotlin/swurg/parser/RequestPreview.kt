@@ -7,13 +7,13 @@ import com.formdev.flatlaf.extras.components.FlatTable
 import net.miginfocom.swing.MigLayout
 import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedRequest
-import swurg.ui.components.Styles
-import swurg.ui.components.styled
-import swurg.ui.components.themedIcon
 import swurg.ui.components.toolbarButton
 import swurg.ui.tables.ParameterColumn
 import swurg.ui.tables.ParameterTypeRenderer
 import swurg.ui.tables.plainTextRenderer
+import swurg.ui.theme.Styles
+import swurg.ui.theme.styled
+import swurg.ui.theme.themedIcon
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.SwingConstants
