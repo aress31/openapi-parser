@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [troubleshooting guide](https://github.com/aress31/openapi-parser#troubleshooting) and [existing issues](https://github.com/aress31/openapi-parser/issues?q=is%3Aissue) before filing.
+        Search [existing issues](https://github.com/aress31/openapi-parser/issues?q=is%3Aissue) before filing a new report.
 
         **This report is public.** Remove credentials, tokens, private URLs and customer data from examples, logs and screenshots. [Report vulnerabilities privately](https://github.com/aress31/openapi-parser/security/advisories/new).
 
@@ -34,7 +34,7 @@ body:
       description: Include how you loaded the document or the exact build command that failed.
       placeholder: |
         1. Open OpenAPI Parser → Parser.
-        2. Choose library.yaml with Browse and click Load once.
+        2. Click Open file… and select library.yaml.
         3. Check the rows for GET /books.
     validations:
       required: true

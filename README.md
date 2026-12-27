@@ -1,48 +1,28 @@
 # OpenAPI Parser
 
 [![CI](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/aress31/openapi-parser/actions/workflows/ci.yml)
-[![BApp Store](https://img.shields.io/badge/BApp_Store-4.1-orange)](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
-[![Java 21](https://img.shields.io/badge/Java-21-blue)](#installation)
+[![BApp Store](https://img.shields.io/badge/BApp_Store-orange)](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
+[![Java 21](https://img.shields.io/badge/Java-21-blue)](#build-from-source)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-OpenAPI Parser generates HTTP requests in Burp Suite from **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** documents in JSON or YAML.
+Turn an API definition into HTTP requests you can inspect in **Burp Suite** and edit in **Repeater**.
 
-## Installation
+OpenAPI Parser supports **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** in JSON or YAML.
 
-In Burp Suite Community Edition or Professional, open **Extensions → BApp Store**, select [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) and click **Install**.
+## Get started
 
-Use Burp Suite **2026.7 or later**. Burp’s native installers include Java. If you launch Burp from a JAR, use Java 21 or newer.
-
-## Quick start
-
-1. Open **OpenAPI Parser → Parser**.
-2. Choose **Open file…** or paste a URL or file path and press **Enter**. The clock inside the field opens recent files. You can also choose **Try a sample** to open the bundled Atlas Store API.
-3. Select a row to inspect the request. To edit it, right-click and choose **Send to Repeater**.
-
-You can also right-click a document in **Target → Site map** and choose **Send to OpenAPI Parser**.
-
-Filter by HTTP method, regular expression or both. Right-click selected rows to highlight them or export them to CSV. **Add document…** appends requests. **Clear log** starts over.
-
-### Parameter replacements
-
-Select a request and click **Edit values** to see its parameters. Filter by type, regular expression or both. Remove the request filter to search across all requests.
-
-Double-click **Edited Value** to enter a replacement and choose the tools under **Tool scope**. Proxy and Repeater are selected by default.
+1. In Burp Suite Community Edition or Professional, install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) from **Extensions → BApp Store**.
+2. Open the **OpenAPI Parser** tab and load a document from a file or URL.
+3. Select an operation to preview its request. To edit it, right-click the row and choose **Send to Repeater**.
 
 > [!IMPORTANT]
-> Edits, including those made in the sample, can affect live requests to **other hosts** when the parameter name, type and original value match. Filters only change what you see. Clear a value to stop replacing it. Adding or removing requests clears all edits.
-
-## Troubleshooting
-
-- **Extension won’t load?** Check **Extensions → Installed → OpenAPI Parser → Errors**. For manual installs, use the JAR ending in `-all.jar`.
-- **Seeing `example.com`?** Check that the document specifies an absolute HTTP or HTTPS server URL.
-- **Missing operations or fields?** The parser skips `OPTIONS` and only generates body parameters from top-level properties. It doesn’t build nested JSON bodies.
+> **Parameter edits can affect other hosts**, even when using the sample. In selected tools, replacements apply whenever the name, type and original value match. Filters only change what you see.
 
 ## Build from source
 
-With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root, or `.\gradlew.bat shadowJar` in PowerShell. Gradle downloads the Kotlin compiler and bundles the Kotlin runtime and coroutines in the extension JAR.
+With JDK 21 or 25 installed, run `./gradlew shadowJar` (`.\gradlew.bat shadowJar` in PowerShell).
 
-In Burp, open **Extensions → Installed → Add extension** and select `build/libs/openapi-parser-all.jar`.
+In **Burp Suite 2026.7 or later**, load `build/libs/openapi-parser-all.jar` under **Extensions → Installed → Add extension**. Choose **Parser → Try a sample** to explore the bundled example.
 
 ## Support
 
