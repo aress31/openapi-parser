@@ -1,11 +1,13 @@
 package swurg.parser
 
 import burp.api.montoya.MontoyaApi
+import burp.api.montoya.core.BurpSuiteEdition
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
+import com.formdev.flatlaf.util.SystemInfo
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.item
@@ -13,7 +15,10 @@ import swurg.ui.components.runAction
 import swurg.ui.tables.AnnotatedTable
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.awt.event.InputEvent
+import java.awt.event.KeyEvent
 import javax.swing.JPopupMenu
+import javax.swing.KeyStroke
 
 internal class ParserContextMenu(
     api: MontoyaApi,
@@ -35,29 +40,32 @@ internal class ParserContextMenu(
         requestItem("Add to site map", Feather.MAP) {
             api.siteMap().add(HttpRequestResponse.httpRequestResponse(it, HttpResponse.httpResponse()))
         }
-        addSeparator()
-        requestItem("Do passive scan", Feather.EYE) {
-            api
-                .scanner()
-                .startAudit(
-                    AuditConfiguration.auditConfiguration(BuiltInAuditConfiguration.LEGACY_PASSIVE_AUDIT_CHECKS),
-                ).addRequest(it)
+        if (api.burpSuite().version().edition() == BurpSuiteEdition.PROFESSIONAL) {
+            addSeparator()
+            requestItem("Do passive scan", Feather.EYE) {
+                api
+                    .scanner()
+                    .startAudit(
+                        AuditConfiguration.auditConfiguration(BuiltInAuditConfiguration.LEGACY_PASSIVE_AUDIT_CHECKS),
+                    ).addRequest(it)
+            }
+            requestItem("Do active scan", Feather.ACTIVITY) {
+                api
+                    .scanner()
+                    .startAudit(
+                        AuditConfiguration.auditConfiguration(BuiltInAuditConfiguration.LEGACY_ACTIVE_AUDIT_CHECKS),
+                    ).addRequest(it)
+            }
         }
-        requestItem("Do active scan", Feather.ACTIVITY) {
-            api
-                .scanner()
-                .startAudit(
-                    AuditConfiguration.auditConfiguration(BuiltInAuditConfiguration.LEGACY_ACTIVE_AUDIT_CHECKS),
-                ).addRequest(it)
-        }
         addSeparator()
-        requestItem("Send to Intruder", Feather.TARGET) { api.intruder().sendToIntruder(it) }
-        requestItem("Send to Repeater", Feather.REPEAT) { request ->
+        requestItem("Send to Intruder", Feather.TARGET, KeyEvent.VK_I) { api.intruder().sendToIntruder(it) }
+        requestItem("Send to Repeater", Feather.REPEAT, KeyEvent.VK_R) { request ->
             val title = "${request.httpService().host()} -> ${request.method()} ${request.path()}"
             api.repeater().sendToRepeater(request, title)
         }
-        requestItem("Send to Organizer", Feather.BOOKMARK) { api.organizer().sendToOrganizer(it) }
         requestItem("Send to Comparer", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
+        requestItem("Send to Decoder", Feather.CODE) { api.decoder().sendToDecoder(it.toByteArray()) }
+        requestItem("Send to Organizer", Feather.BOOKMARK, KeyEvent.VK_O) { api.organizer().sendToOrganizer(it) }
         addSeparator()
         item("Remove from list", Feather.MINUS_CIRCLE) { tableModel.removeRows(table.selectedModelRows) }
         item("Clear log", Feather.TRASH_2) { clearLog() }
@@ -73,12 +81,20 @@ internal class ParserContextMenu(
     private fun requestItem(
         label: String,
         glyph: Ikon,
+        keyCode: Int? = null,
         action: (HttpRequest) -> Unit,
     ) {
-        item(label, glyph) {
-            table.runAction(logging, "$label failed", "Some requests may already have been processed. Check Burp before retrying.") {
-                for (row in table.selectedModelRows) action(tableModel.entryAt(row).request)
+        val menuItem =
+            item(label, glyph) {
+                table.runAction(logging, "$label failed", "Some requests may already have been processed. Check Burp before retrying.") {
+                    for (row in table.selectedModelRows) action(tableModel.entryAt(row).request)
+                }
             }
+        // Montoya hotkey contexts exclude extension-owned tables.
+        if (keyCode != null) {
+            val modifier = if (SystemInfo.isMacOS) InputEvent.META_DOWN_MASK else InputEvent.CTRL_DOWN_MASK
+            menuItem.accelerator = KeyStroke.getKeyStroke(keyCode, modifier)
+            table.registerKeyboardAction({ menuItem.doClick(0) }, menuItem.accelerator, WHEN_FOCUSED)
         }
     }
 }

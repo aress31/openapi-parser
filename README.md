@@ -10,7 +10,7 @@
 Load multiple **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** definitions in JSON or YAML. OpenAPI Parser brings their endpoints and parameters together in Burp and builds HTTP requests for each supported content type.
 
 - **Search across APIs** by host, method, content type or regular expression. Inspect request bodies and see each parameter’s location, data type and preview value.
-- **Send requests in bulk** to Repeater, Intruder, Comparer or Organizer. Add endpoints to the site map or scope, or run scans in Burp Suite Professional.
+- **Send requests in bulk** to Intruder, Repeater, Comparer, Decoder or Organizer. Add endpoints to the site map or scope, or run scans in Burp Suite Professional.
 - **Automate parameter replacement** across the tools you choose. One rule can update matching query parameters, form fields, JSON values, cookies or headers.
 - **Build a shareable API inventory.** Highlight rows as you review them, then export selected request or parameter details to CSV.
 
