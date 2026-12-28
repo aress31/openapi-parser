@@ -37,17 +37,14 @@ internal class ParametersTableModel(
         row: Int,
         column: Int,
     ): Set<String> {
-        if (column == dataTypeColumn) {
-            val types = parameters[row].displayTypes
-            if (types.isNotEmpty()) return types
-        }
-        return super.filterValuesAt(row, column)
+        if (column != dataTypeColumn) return super.filterValuesAt(row, column)
+        return parameters[row].displayTypes.ifEmpty { super.filterValuesAt(row, column) }
     }
 
     override fun isCellEditable(
         rowIndex: Int,
         columnIndex: Int,
-    ) = columnIndex == replacementColumn && replacements.canReplace(parameters[rowIndex].key)
+    ) = columnIndex == replacementColumn && replacements.canReplace(parameterAt(rowIndex))
 
     override fun setValueAt(
         value: Any?,
@@ -55,7 +52,7 @@ internal class ParametersTableModel(
         columnIndex: Int,
     ) {
         if (!isCellEditable(rowIndex, columnIndex)) return
-        replacements[parameters[rowIndex].key] = value?.toString()
+        replacements[parameterAt(rowIndex)] = value?.toString()
         fireTableCellUpdated(rowIndex, columnIndex)
     }
 
@@ -68,10 +65,12 @@ internal class ParametersTableModel(
         parameters[row].highlight = color
     }
 
+    fun parameterAt(row: Int) = parameters[row].key
+
     fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
         requestTypes = entry?.dataTypes
         val keys = requestTypes?.keys ?: return null
-        return { row -> parameters[row].key in keys }
+        return { row -> parameterAt(row) in keys }
     }
 
     fun clearRules() {

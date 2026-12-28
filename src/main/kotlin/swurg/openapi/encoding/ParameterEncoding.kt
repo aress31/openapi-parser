@@ -1,6 +1,8 @@
 package swurg.openapi.encoding
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.JsonNodeType.ARRAY
+import com.fasterxml.jackson.databind.node.JsonNodeType.OBJECT
 import com.fasterxml.jackson.databind.node.TextNode
 import com.github.fge.uritemplate.expression.ExpressionType
 import com.github.fge.uritemplate.expression.TemplateExpression
@@ -41,19 +43,21 @@ internal fun Parameter.pathValue(value: JsonNode): String {
     val key = component.escape(name)
     val variable = if (explode == true) ExplodedVariable(key) else SimpleVariable(key)
     val variables = VariableMap.newBuilder()
-    when {
-        value.isArray -> variables.addListValue(key, value.map { it.fieldValue })
-        value.isObject -> variables.addMapValue(key, value.properties().associate { it.key to it.value.fieldValue })
+    when (value.nodeType) {
+        ARRAY -> variables.addListValue(key, value.map { it.fieldValue })
+        OBJECT -> variables.addMapValue(key, value.properties().associate { it.key to it.value.fieldValue })
         else -> variables.addScalarValue(key, value.fieldValue)
     }
     return TemplateExpression(type, listOf(variable)).expand(variables.freeze())
 }
 
 internal fun Parameter.headerValue(value: JsonNode): String {
-    if (value.isArray) return value.joinToString(",") { it.fieldValue }
-    if (!value.isObject) return value.fieldValue
     val separator = if (explode == true) "=" else ","
-    return value.properties().joinToString(",") { (key, item) -> "$key$separator${item.fieldValue}" }
+    return when (value.nodeType) {
+        ARRAY -> value.joinToString(",") { it.fieldValue }
+        OBJECT -> value.properties().joinToString(",") { (key, item) -> "$key$separator${item.fieldValue}" }
+        else -> value.fieldValue
+    }
 }
 
 internal fun Parameter.encodedFields(
@@ -94,25 +98,29 @@ private fun JsonNode.fields(
     allowReserved: Boolean,
 ): List<Pair<String, String>> {
     val key = encoder(name)
-
-    fun encode(value: String) = if (allowReserved) dataToEncode.replace(value) { encoder(it.value) } else encoder(value)
-
     val expanded = explode ?: (style == null || style == FormStyle.FORM)
-    if (!isContainerNode) return listOf(key to encode(fieldValue))
-    if (isArray && expanded) return map { key to encode(it.fieldValue) }
-    if (isObject && (expanded || style == FormStyle.DEEP_OBJECT)) {
-        return properties().map { (field, value) ->
-            val fieldName = if (style == FormStyle.DEEP_OBJECT) "$name[$field]" else field
-            encoder(fieldName) to encode(value.fieldValue)
-        }
-    }
     val separator =
         when (style) {
             FormStyle.SPACE_DELIMITED -> "%20"
             FormStyle.PIPE_DELIMITED -> "%7C"
             else -> ","
         }
-    if (isArray) return listOf(key to joinToString(separator) { encode(it.fieldValue) })
-    val fields = properties().joinToString(separator) { (field, value) -> "${encode(field)}$separator${encode(value.fieldValue)}" }
-    return listOf(key to fields)
+
+    fun encode(value: String) = if (allowReserved) dataToEncode.replace(value) { encoder(it.value) } else encoder(value)
+
+    fun singleField(value: String) = listOf(key to value)
+
+    fun expandedObject() =
+        properties().map { (field, value) ->
+            val fieldName = if (style == FormStyle.DEEP_OBJECT) "$name[$field]" else field
+            encoder(fieldName) to encode(value.fieldValue)
+        }
+
+    return when (nodeType) {
+        ARRAY if expanded -> map { key to encode(it.fieldValue) }
+        ARRAY -> singleField(joinToString(separator) { encode(it.fieldValue) })
+        OBJECT if expanded || style == FormStyle.DEEP_OBJECT -> expandedObject()
+        OBJECT -> singleField(properties().joinToString(separator) { (k, v) -> "${encode(k)}$separator${encode(v.fieldValue)}" })
+        else -> singleField(encode(fieldValue))
+    }
 }

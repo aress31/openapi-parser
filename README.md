@@ -37,11 +37,18 @@ An em dash (—) marks unavailable values. Choose **N/A** in a filter to find th
 
 ## Automatic replacement
 
-**Off by default.** In **Parameters**, double-click **Replacement Value** for a `URL`, `BODY`, `COOKIE` or `JSON` parameter, then select which Burp tools should apply the rule. All other parameters are read-only.
+**Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and select the Burp tools that should use it. Clear the cell to remove the rule.
 
-Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, content type, parameter name, type and original value. Previews and new Repeater tabs keep the original values.
+Rules run only when a selected tool sends a request. Previews and new Repeater tabs show the original values. The endpoint, HTTP method and content type must match a loaded request.
 
-**Repeated JSON fields.** Burp checks only the first occurrence of each field name, even across nested objects and arrays. If three items have `quantity` values of `2, 5, 2`, a rule replacing `2` with `10` produces `10, 5, 2`. If the values are `5, 2, 2`, all three stay unchanged.
+**Headers.** Rules only change existing headers. Names are case-insensitive, but every value must match exactly. Try changing `Accept-Language` from `en-GB` to `fr-FR` in the sample's **Get order details** request.
+
+- If two `Accept-Language` headers both contain `en-GB`, both change to `fr-FR`.
+- If one contains `en-GB` and the other contains `de-DE`, both stay unchanged.
+
+**Parameters.** For `URL`, `BODY`, `COOKIE` and `JSON`, the name, type and original value must match the rule.
+
+**Repeated JSON fields.** Only the first field with a given name can change, even inside nested objects or arrays. If the first `quantity` is `5`, a rule for `quantity=2` skips every `quantity` field, even if a later one is `2`.
 
 Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and escape embedded quotes as `\"`.
 

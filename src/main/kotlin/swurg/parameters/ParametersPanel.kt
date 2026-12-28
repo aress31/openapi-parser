@@ -89,11 +89,9 @@ internal class ParametersPanel(
 
     private fun footer() =
         JLabel(
-            "Select tools to replace URL, BODY, COOKIE and JSON values on send. " +
-                "For repeated JSON field names, only the first occurrence is checked.",
+            "Enter a Replacement Value and select a tool above. The change takes effect when that tool sends a matching request.",
         ).styled(Styles.STATUS).apply {
             icon = themedIcon(Feather.INFO)
-            toolTipText =
-                "Rules apply to matching loaded endpoints, even when filtered out. Adding or removing requests clears all rules."
+            toolTipText = "Filters hide rows but keep rules active. Adding or removing requests clears all rules."
         }
 }

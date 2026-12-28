@@ -27,13 +27,17 @@
   For example, Burp has no corresponding parameter type for path or header values.</p>
 
 <h2>Automatic replacement</h2>
-<p><strong>Off by default.</strong> Double-click <strong>Replacement Value</strong> for a
+<p><strong>Off by default.</strong> Double-click <strong>Replacement Value</strong> for a header or a
   <code>URL</code>, <code>BODY</code>, <code>COOKIE</code> or <code>JSON</code> parameter, then select which Burp tools
   should apply the rule. A dash in this column means read-only. Blank cells are editable.</p>
-<p>Rules apply when a selected tool sends a request matching the loaded endpoint, HTTP method, content type,
-  parameter name, type and original value. Previews and new Repeater tabs keep the original values.</p>
-<p>If a JSON field name appears more than once, even across nested objects or arrays, only the
-  first occurrence can change. Its value must match the rule's original value.</p>
+<p>Rules run only when a selected tool sends a request. Previews and new Repeater tabs show the original values.
+  The endpoint, HTTP method and content type must match a loaded request. The parameter name, type
+  and original value must match the rule.</p>
+<p><strong>Headers.</strong> Header names are case-insensitive. Rules never add missing headers.
+  If two <code>Accept-Language</code> headers both match the original value, both change.
+  If their values differ, both stay unchanged.</p>
+<p><strong>Repeated JSON fields.</strong> Only the first field with a given name can change, even inside
+  nested objects or arrays. If its value differs from the rule's original value, the rule skips that name.</p>
 <p>Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and
   escape embedded quotes as <code>\"</code>.</p>
 <p>If automatic replacement fails, Burp sends the original request unchanged. Check the

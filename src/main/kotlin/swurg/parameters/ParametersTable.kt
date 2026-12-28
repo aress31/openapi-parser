@@ -1,8 +1,10 @@
 package swurg.parameters
 
+import burp.api.montoya.http.message.params.HttpParameterType
 import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.FlatIconColors
+import swurg.openapi.ParameterLocation
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.MISSING_VALUE
 import swurg.ui.tables.TablePanel
@@ -23,10 +25,12 @@ internal fun parametersTable(
     ParameterColumn.DATA_TYPE.title,
 ).apply {
     table.installParameterTypeRenderer()
-    table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer()
+    table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer(model)
 }
 
-private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE }) {
+private class ReplacementRenderer(
+    private val model: ParametersTableModel,
+) : AccentRenderer({ FlatIconColors.ACTIONS_BLUE }) {
     override fun getTableCellRendererComponent(
         table: JTable,
         value: Any?,
@@ -37,12 +41,19 @@ private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE
     ): Component {
         super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column)
         isEnabled = table.isCellEditable(row, column)
-        if (isEnabled) {
-            toolTipText = "Double-click to set a replacement. Clear the cell to remove the rule."
-        } else {
+        if (!isEnabled) {
             text = MISSING_VALUE
-            toolTipText = "Read-only. Automatic replacement is unavailable for this parameter type."
+            toolTipText = "Read-only. Automatic replacement is unavailable for this parameter."
+            return this
         }
+        val parameter = model.parameterAt(table.convertRowIndexToModel(row))
+        val action = if (value == null) "Double-click to enter a value." else "Clear the cell to remove the rule."
+        toolTipText =
+            when {
+                parameter.location == ParameterLocation.HEADER -> "$action If copies of this header have different values, none change."
+                parameter.type == HttpParameterType.JSON -> "$action If several JSON fields share this name, only the first can change."
+                else -> action
+            }
         return this
     }
 }

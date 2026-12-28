@@ -30,5 +30,5 @@ internal enum class ParameterColumn(
 
 internal fun JTable.installParameterTypeRenderer() {
     getColumn(ParameterColumn.TYPE.title).cellRenderer =
-        TextCellRenderer("Burp has no corresponding parameter type for path or header values.")
+        TextCellRenderer("Burp has no parameter type for paths or headers. Header values can still be replaced.")
 }

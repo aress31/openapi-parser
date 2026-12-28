@@ -19,8 +19,7 @@ internal class ParameterReplacementHandler(
     override fun handleHttpRequestToBeSent(request: HttpRequestToBeSent): RequestToBeSentAction {
         val outgoing =
             try {
-                val updates = replacements.replacementsFor(request, request.toolSource().toolType())
-                if (updates.isEmpty()) request else request.withUpdatedParameters(updates)
+                replacements.applyTo(request, request.toolSource().toolType())
             } catch (e: Exception) {
                 // A broken rule can affect every request. Report at most once per minute.
                 val minute = Instant.now().epochSecond / 60

@@ -48,15 +48,15 @@ private fun Map<String, Example>?.firstValue(components: Components?): JsonNode?
 private fun sampleNode(
     value: Any?,
     format: String? = null,
-): JsonNode {
-    if (value is JsonNode) return value
-    // Swagger Parser represents OpenAPI 3.0 date examples as midnight UTC.
-    if (value is Date && format == DATE_FORMAT) {
-        val date = LocalDate.ofInstant(value.toInstant(), ZoneOffset.UTC)
-        return mapper.nodeFactory.textNode(date.toString())
+): JsonNode =
+    when (value) {
+        is JsonNode -> value
+
+        // Swagger Parser represents OpenAPI 3.0 date examples as midnight UTC.
+        is Date if format == DATE_FORMAT -> mapper.nodeFactory.textNode(LocalDate.ofInstant(value.toInstant(), ZoneOffset.UTC).toString())
+
+        else -> mapper.valueToTree(value)
     }
-    return mapper.valueToTree(value)
-}
 
 private class SchemaSample(
     private val components: Components?,
@@ -164,9 +164,8 @@ private fun Schema<*>.numericValue(integer: Boolean): BigDecimal {
     val scale = maxOf(lower?.scale() ?: 0, upper?.scale() ?: 0).coerceIn(0, MAX_DECIMAL_SCALE)
     val step =
         when {
-            multiple != null && integer -> multiple.integerStep()
+            integer -> multiple?.integerStep() ?: BigDecimal.ONE
             multiple != null -> multiple
-            integer -> BigDecimal.ONE
             else -> BigDecimal.ONE.movePointLeft(scale + 1)
         }
     val rounded = bound.divide(step, 0, if (positive) RoundingMode.CEILING else RoundingMode.FLOOR) * step
