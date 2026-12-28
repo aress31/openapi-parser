@@ -85,6 +85,6 @@ In JSON, `25` and `"25"` are distinct. Enter strings without quotes and other va
 
 ---
 
-Developed by Alexandre Teyar at <img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="16" height="16" align="middle"> [Aegis Cyber](https://www.aegiscyber.co.uk/).
+Developed by Alexandre Teyar at <img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="16" height="16" align="absmiddle"> [Aegis Cyber](https://www.aegiscyber.co.uk/).
 
 [Apache License 2.0](LICENSE) · [Sponsor development](https://github.com/sponsors/aress31) · [Rate on the BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
