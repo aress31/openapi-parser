@@ -5,58 +5,74 @@
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](#build-from-source)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-**Map and test APIs in Burp Suite before you capture a single request.**
+**Explore and test APIs in Burp Suite before you capture any traffic.**
 
-Load **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** definitions in JSON or YAML. Search across multiple APIs and preview a separate request for each server and supported content type.
+OpenAPI Parser turns **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** definitions into HTTP requests. Load multiple APIs together and preview each combination of server and supported content type.
 
 - **Find endpoints** by host, method, content type or regular expression.
-- **Send requests in bulk** to Repeater, Intruder, Comparer, Decoder or Organizer. Add endpoints to scope or the site map, or run scans in Burp Suite Professional.
-- **Automate parameter replacement** across selected Burp tools, down to a single field in a nested JSON array.
-- **Highlight rows** as you review them and export selected requests or parameters to CSV.
+- **Send requests in bulk** to Repeater, Intruder, Comparer, Decoder or Organizer. Add endpoints to scope or the site map, or scan them in Burp Suite Professional.
+- **Automate replacements** in query parameters, form fields, cookies, headers and nested JSON fields.
+- **Track your review** by highlighting rows and exporting selected requests or parameters to CSV.
 
-## Install
+## Get started
 
-This guide covers **OpenAPI Parser 5.0** for **Burp Suite 2026.7 or later** (Community Edition or Professional).
+OpenAPI Parser 5.0 requires **Burp Suite 2026.7 or later** (Community Edition or Professional).
 
-Install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c) from **Extensions → BApp Store**. If the store lists an earlier version, [build 5.0 from source](#build-from-source).
+1. In **Extensions → BApp Store**, install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c). If the store still lists an older version, [build 5.0 from source](#build-from-source).
+2. In **OpenAPI Parser → Parser**, choose **Try a sample** to explore the bundled [Atlas Store API](src/main/resources/examples/store.yaml) offline.
+3. Compare the two `POST /v1/products` rows. One sends JSON and the other sends a URL-encoded form.
+4. Select `POST /v1/orders` and choose **Open in Parameters**. The first item's quantity appears as `items[0].quantity`, an integer with the value `2`.
 
-## Try the sample
+## Load your own API
 
-In **OpenAPI Parser → Parser**, choose **Try a sample**. The [Atlas Store API](src/main/resources/examples/store.yaml) defines **13 operations** on `api.atlas.invalid`. One accepts two body formats, so you’ll see **14 requests**.
-
-| Select | What to look for |
+| Source | How to import |
 | --- | --- |
-| `POST /v1/products` | Compare `"name":"Travel pouch"` in JSON with `name=Travel+pouch` in the form body. |
-| `POST /v1/inventory/import` | Inspect the multipart upload of `stock.csv`. |
-| `POST /v1/orders` | Choose **Open in Parameters** to find the first item’s quantity, `items[0].quantity`. |
-| `PUT /v1/orders/1001/shipment` | Find the carrier attribute and tracking code in the XML body. |
+| JSON or YAML file | Choose **Open file…** in **Parser**. |
+| URL or file path | Paste it into the input field and press <kbd>Enter</kbd>. |
+| Burp message | Right-click one or more messages and choose **Extensions → OpenAPI Parser → Send to OpenAPI Parser**. The extension fetches the URL only if there&#8217;s no captured response. |
 
-## Import your own API
+The default import shortcut is <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>P</kbd> on macOS). It works in Proxy HTTP history, the site map&#8217;s Contents table, Organizer, Intruder attack results and HTTP message editors.
 
-Open a file or paste a URL in **Parser**. From Burp, right-click one or more messages and choose **Extensions → OpenAPI Parser → Send to OpenAPI Parser**. The extension reuses captured responses and fetches a URL only when the response is missing.
+Use **Add document…** to load another API. Select a row to inspect the request, or right-click a selection to send it to a Burp tool. **Add to site map** asks for confirmation before overwriting matching entries and their captured responses.
 
-The default shortcut is **Ctrl+P** (**Cmd+P** on macOS) in Proxy HTTP history, the site map’s Contents table, Organizer, Intruder attack results and HTTP message editors.
+## Authenticate requests
 
-Select a request to inspect its headers, body and parameters. Right-click selected rows to send them to a Burp tool. **Add to site map** asks for confirmation because Burp overwrites matching entries, including captured responses.
+Since [Burp Suite 2026.12](https://portswigger.net/burp/releases/professional-community-2026-12), Burp&#8217;s [Apply authentication](https://portswigger.net/burp/documentation/desktop/settings/sessions/session-handling-rules#apply-authentication) action supports bearer tokens, API keys, Basic authentication and OAuth 2.0.
+
+### Use a bearer token in Repeater
+
+1. Go to **Settings → Sessions → Session handling rules** and click **Add**.
+2. Under **Rule actions**, choose **Add → Apply authentication → Bearer token**. Enter a label, configure the token and click **Save**.
+3. On the **Scope** tab, select only **Repeater** and restrict **URL scope** to your API&#8217;s HTTPS host and path. Click **OK**.
+
+Burp adds the token to the `Authorization` header when Repeater sends a matching request, even if it came from outside OpenAPI Parser.
 
 ## Automatic replacement
 
-**Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and select tools under **Apply rules in**. Rules change outgoing requests from those tools, including requests created outside the extension. Previews stay unchanged.
+Automatic replacement is **off by default**. In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and choose the tools under **Apply rules in**. Hover over a dash to see why a field is read-only.
 
-In the sample, set `limit` to `100` and select **Repeater**. The rule changes `limit=25` to `limit=100` on both `GET /v1/products` and `GET /v1/orders`. **Filtering the table doesn’t limit where rules apply.**
+In the sample, open `GET /v1/products` in **Parameters**, set `limit` to `100` and select **Repeater**. The rule changes `limit=25` to `limit=100` on both `GET /v1/products` and `GET /v1/orders`. It leaves `limit=50` alone.
 
-Rules match the field name or JSON path, location and parameter type. Two checks apply to every rule.
+> [!IMPORTANT]
+> Rules affect matching requests sent by the selected tools, even those created outside OpenAPI Parser. Table filters only change what you see. The preview stays unchanged.
 
-| Option | On by default | When turned off |
+Clear a cell to remove its rule. Adding or removing requests clears all rules.
+
+<details>
+<summary>How matching works</summary>
+
+Rules match the field name or JSON path, location and parameter type. Both checks below are on by default.
+
+| Check | When enabled | When disabled |
 | --- | --- | --- |
-| **Match preview endpoint** | Requires the same server, method, exact path and content type. `/v1/products/42` won’t match `/v1/products/99`. | Rules can apply on **any host** or path. |
-| **Match preview value** | Requires the same value. The example rule leaves `limit=50` alone. In JSON, `25` and `"25"` are distinct. | Rules can overwrite values changed by you or another tool. |
+| **Match preview endpoint** | The server, method, exact path and content type must match a preview. | Rules can apply on **any host** or path. |
+| **Match preview value** | The field must still contain its preview value. | Rules can overwrite changes made by you or another tool. |
 
 With only **Match preview value** enabled, any eligible preview value for the field can match.
 
-- **Editable fields** include query parameters, form fields, cookies, headers and JSON values. Hover over a dash in **Replacement Value** to see why a field is read-only.
-- **JSON rules** use the full path. Enter strings without quotes. For other values, enter a JSON scalar such as `42`, `false` or `null`. Rules skip duplicate keys in the same object.
-- **Clear a cell** to remove its rule. Adding or removing requests clears all rules.
+In JSON, `25` and `"25"` are distinct. Enter strings without quotes and other values as JSON scalars such as `42`, `false` or `null`. Rules skip duplicate keys in the same object.
+
+</details>
 
 ## Build from source
 
@@ -69,6 +85,6 @@ With only **Match preview value** enabled, any eligible preview value for the fi
 
 ---
 
-Developed by Alexandre Teyar at <a href="https://www.aegiscyber.co.uk/"><img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="18" height="18" align="absmiddle"> Aegis Cyber</a>.
+Developed by Alexandre Teyar at <img src="src/main/resources/images/aegis-cyber-icon.svg" alt="" width="16" height="16" align="middle"> [Aegis Cyber](https://www.aegiscyber.co.uk/).
 
 [Apache License 2.0](LICENSE) · [Sponsor development](https://github.com/sponsors/aress31) · [Rate on the BApp Store](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c)
