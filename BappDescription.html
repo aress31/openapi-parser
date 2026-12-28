@@ -1,24 +1,35 @@
-<p><strong>Turn API definitions into HTTP requests you can inspect and send from Burp Suite.</strong>
-  Search across multiple APIs and preview requests for each server and supported content type.</p>
+<p>Explore an API in Burp Suite before you capture any traffic. OpenAPI Parser generates HTTP requests
+  from OpenAPI and Swagger definitions, with a separate preview for each server and supported content type.</p>
 
+<h2>Features</h2>
 <ul>
-  <li><strong>Find endpoints</strong> by host, method, content type or regular expression. Inspect headers, bodies and parameter values before sending a request.</li>
-  <li><strong>Send requests in bulk</strong> to Repeater, Intruder, Comparer, Decoder or Organizer. Add endpoints to scope or the site map, or run scans in Burp Suite Professional.</li>
-  <li><strong>Automate parameter replacement</strong> across selected Burp tools. Update query parameters, form fields, cookies, headers or a specific JSON field such as <code>items[0].quantity</code>.</li>
-  <li><strong>Track your review</strong> by highlighting rows and exporting selected request or parameter details to CSV.</li>
+  <li>Search multiple APIs by host, HTTP method, content type or regular expression.</li>
+  <li>Inspect headers and request bodies. Filter parameters by location, parameter type or data type.</li>
+  <li>Send requests in bulk to Repeater, Intruder, Comparer, Decoder or Organizer. Add endpoints to scope
+    or the site map, or scan them in Burp Suite Professional.</li>
+  <li>Automatically replace query parameters, form fields, cookies, headers or a single JSON field such as <code>items[0].quantity</code>.</li>
+  <li>Highlight rows and export selected requests or parameters to CSV.</li>
 </ul>
 
-<p><strong>Get started</strong> in the Parser tab. Open a JSON or YAML file, paste a URL or choose
-  <strong>Try a sample</strong>. Already captured a definition in Burp? Right-click the message and choose
-  <strong>Send to OpenAPI Parser</strong> to reuse the response.</p>
+<h2>Get started</h2>
+<ol>
+  <li>In <strong>Parser</strong>, open a JSON or YAML file, paste a URL or choose <strong>Try a sample</strong>.
+    To reuse a captured response, right-click it in Burp and choose <strong>Send to OpenAPI Parser</strong>.</li>
+  <li>Select a request to preview it. Choose <strong>Open in Parameters</strong> to inspect its fields or set replacement values.</li>
+  <li>Right-click one or more rows in <strong>Parser</strong> to send requests to a Burp tool.</li>
+</ol>
 
-<p><strong>Automatic replacement is off by default.</strong> In the Parameters tab, enter a replacement value
-  and select the tools that should apply it. Rules affect outgoing requests from those tools, including requests
-  created outside the extension. By default, both the endpoint and value must match the preview.
+<p><strong>Automatic replacement is off by default.</strong> Rules affect matching requests from the tools you select,
+  including requests created outside the extension. By default, the endpoint and value must match the preview.
   Turning off endpoint matching allows rules to apply on any host.</p>
 
-<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x in JSON or YAML.
-  Requires Burp Suite 2026.7 or later (Community Edition or Professional).</p>
+<p>For authenticated requests, use Burp&#8217;s
+  <a href="https://portswigger.net/burp/documentation/desktop/settings/sessions/session-handling-rules#apply-authentication">Apply authentication</a>
+  session handling action (Burp Suite 2026.12 or later). Limit the rule to the intended tools and API URLs.</p>
+
+<h2>Requirements</h2>
+<p>Requires Burp Suite 2026.7 or later (Community Edition or Professional).
+  Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x in JSON or YAML.</p>
 
 <p><a href="https://github.com/aress31/openapi-parser">Project on GitHub</a> &middot;
   <a href="https://github.com/aress31/openapi-parser/issues/new/choose">Report an issue</a></p>
