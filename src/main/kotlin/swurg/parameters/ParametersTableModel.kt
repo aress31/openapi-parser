@@ -15,8 +15,8 @@ internal class ParametersTableModel(
     private val dataTypeColumn = findColumn(ParameterColumn.DATA_TYPE.title)
     private val replacementColumn = findColumn(REPLACEMENT_TITLE)
     private var parameters = emptyList<Row>()
-    private var requestTypes: Map<RequestParameter, Set<String>>? = null
-    private val Row.displayTypes get() = requestTypes?.get(key) ?: types
+    private var selectedRequest: ParsedRequest? = null
+    private val Row.displayTypes get() = selectedRequest?.dataTypes?.get(key) ?: types
 
     override fun getRowCount() = parameters.size
 
@@ -28,7 +28,7 @@ internal class ParametersTableModel(
         val parameter = row.key
         return when (columnIndex) {
             0 -> rowIndex
-            replacementColumn -> replacements[parameter]
+            replacementColumn -> if (replacementBlockAt(rowIndex) == null) replacements[parameter] else null
             else -> ParameterColumn.entries[columnIndex - 1].value(parameter) { row.displayTypes }
         }
     }
@@ -44,7 +44,9 @@ internal class ParametersTableModel(
     override fun isCellEditable(
         rowIndex: Int,
         columnIndex: Int,
-    ) = columnIndex == replacementColumn && replacements.canReplace(parameterAt(rowIndex))
+    ) = columnIndex == replacementColumn && replacementBlockAt(rowIndex) == null
+
+    fun replacementBlockAt(row: Int) = replacements.blockFor(parameterAt(row), selectedRequest)
 
     override fun setValueAt(
         value: Any?,
@@ -66,8 +68,8 @@ internal class ParametersTableModel(
     }
 
     fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
-        requestTypes = entry?.dataTypes
-        val keys = requestTypes?.keys ?: return null
+        selectedRequest = entry
+        val keys = entry?.dataTypes?.keys ?: return null
         return { row -> parameterAt(row) in keys }
     }
 
@@ -78,7 +80,7 @@ internal class ParametersTableModel(
 
     fun updateParameters(requests: List<ParsedRequest>) {
         replacements.reset(requests)
-        requestTypes = null
+        selectedRequest = null
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {

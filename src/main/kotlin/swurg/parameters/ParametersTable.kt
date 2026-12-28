@@ -3,6 +3,7 @@ package swurg.parameters
 import burp.api.montoya.logging.Logging
 import burp.api.montoya.ui.swing.SwingUtils
 import com.formdev.flatlaf.FlatIconColors
+import swurg.parameters.replacement.ReplacementBlock
 import swurg.ui.tables.AccentRenderer
 import swurg.ui.tables.MISSING_VALUE
 import swurg.ui.tables.TablePanel
@@ -23,10 +24,12 @@ internal fun parametersTable(
     ParameterColumn.DATA_TYPE.title,
 ).apply {
     table.installParameterTypeRenderer()
-    table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer()
+    table.getColumn(REPLACEMENT_TITLE).cellRenderer = ReplacementRenderer(model)
 }
 
-private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE }) {
+private class ReplacementRenderer(
+    private val model: ParametersTableModel,
+) : AccentRenderer({ FlatIconColors.ACTIONS_BLUE }) {
     override fun getTableCellRendererComponent(
         table: JTable,
         value: Any?,
@@ -36,13 +39,18 @@ private class ReplacementRenderer : AccentRenderer({ FlatIconColors.ACTIONS_BLUE
         column: Int,
     ): Component {
         super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column)
-        isEnabled = table.isCellEditable(row, column)
-        if (!isEnabled) {
-            text = MISSING_VALUE
-            toolTipText = "Read-only. This parameter is unsupported or has no unique preview value."
-            return this
-        }
-        toolTipText = if (value == null) "Double-click to enter a replacement value." else "Clear the cell to remove the rule."
+        val block = model.replacementBlockAt(table.convertRowIndexToModel(row))
+        isEnabled = block == null
+        if (block != null) text = MISSING_VALUE
+        toolTipText =
+            when (block) {
+                ReplacementBlock.PATH_PARAMETER -> "Path parameters are used to match requests. Their values are never replaced."
+                ReplacementBlock.UNSUPPORTED_TYPE -> "Automatic replacement is unavailable for this parameter type."
+                ReplacementBlock.UNRESOLVED_PATH -> "The parser could not fill in a path parameter for this request."
+                ReplacementBlock.REPEATED_NAME -> "This field appears more than once in a request. All copies are skipped."
+                ReplacementBlock.CONFLICTING_VALUES -> "Loaded requests for this endpoint have different preview values for this field."
+                null -> if (value == null) "Double-click to enter a replacement value." else "Clear the cell to remove the rule."
+            }
         return this
     }
 }

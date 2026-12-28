@@ -1,47 +1,15 @@
-<p>OpenAPI Parser turns an API document into a searchable list of HTTP requests in Burp Suite.
-  Preview each operation, inspect its parameters and send requests to Repeater for editing.</p>
+<p>OpenAPI Parser turns an OpenAPI or Swagger definition into a searchable list of HTTP requests in Burp Suite.
+  Inspect headers, parameters and request bodies, then send selected requests to Repeater or export the list as CSV.</p>
 
-<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x in JSON or YAML.
-  Requires <strong>Burp Suite 2026.7 or later</strong> (Community Edition or Professional).</p>
+<p>Open a JSON or YAML file, paste a URL or choose <strong>Try a sample</strong>.
+  Each supported request format gets its own row, so you can compare JSON and form submissions for the same operation.</p>
 
-<h2>Explore an API</h2>
-<ol>
-  <li>In <strong>Parser</strong>, choose <strong>Try a sample</strong>, open a file or paste a URL.
-    You can also right-click a document in Burp's site map and choose <strong>Send to OpenAPI Parser</strong>.</li>
-  <li>Filter by HTTP method, content type or regular expression. When multiple hosts are loaded,
-    you can also filter by host. Select a row to preview the request.</li>
-  <li>Choose <strong>Open in Parameters</strong> to inspect its values. Right-click the operation
-    to send it to Repeater, highlight it or export it to CSV.</li>
-</ol>
+<p><strong>Automatic replacement is off by default.</strong> In the Parameters tab, you can choose which
+  tools replace values when sending requests, including requests created outside the extension.
+  Rules only change values that match the preview and skip repeated parameters and headers.</p>
 
-<p>Each supported request format gets its own row. Previews use examples and defaults from the document
-  for JSON, URL-encoded forms, basic multipart forms and plain text. XML bodies require an XML example.
-  Review generated values and supply any files before sending.</p>
-
-<h2>Inspect parameters</h2>
-<p>Filter by <strong>Location</strong>, <strong>Parameter Type</strong> or <strong>Data Type</strong>.
-  In the sample's <strong>Update order status</strong> request, <code>notify=false</code> appears in
-  the query string. Burp classifies it as <code>URL</code> and the OpenAPI schema declares it as
-  <code>boolean</code>.</p>
-<p>An em dash (&mdash;) marks unavailable values. Choose <strong>N/A</strong> in a filter to find them.
-  For example, Burp has no corresponding parameter type for path or header values.</p>
-
-<h2>Automatic replacement</h2>
-<p><strong>Off by default.</strong> Double-click <strong>Replacement Value</strong> for a header or a
-  <code>URL</code>, <code>BODY</code>, <code>COOKIE</code> or <code>JSON</code> parameter, then select which Burp tools
-  should apply the rule. A dash in this column means read-only. Blank cells are editable.</p>
-<p>Selected tools replace values only when they still match <strong>Preview Value</strong>.
-  If the preview shows <code>limit=25</code> and the replacement is <code>100</code>, the tool sends
-  <code>limit=100</code> but leaves <code>limit=10</code> unchanged. Previews and new Repeater tabs stay unchanged.</p>
-<p>Rows with the same name, location and parameter type share a rule. Each endpoint uses its own preview,
-  matched by server, HTTP method, path and content type. Missing or repeated parameters and headers are skipped,
-  as are conflicting previews for the same parameter on an endpoint. Header names are case-insensitive.</p>
-<p>Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and
-  escape embedded quotes as <code>\"</code>.</p>
-<p>If automatic replacement fails, Burp sends the original request unchanged. Check the
-  <strong>Event log</strong> for a notification and the extension's <strong>Errors</strong> tab for details.</p>
-<p><strong>Filters only change which rows you see.</strong> Clear a cell to remove its rule or
-  deselect all tools to pause replacement. Adding or removing requests clears all rules.</p>
+<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x.
+  Requires Burp Suite 2026.7 or later (Community Edition or Professional).</p>
 
 <p><a href="https://github.com/aress31/openapi-parser">Project on GitHub</a> &middot;
   <a href="https://github.com/aress31/openapi-parser/issues/new/choose">Report an issue</a></p>

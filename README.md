@@ -5,57 +5,32 @@
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](#build-from-source)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
 
-OpenAPI Parser turns an API document into a searchable list of HTTP requests in **Burp Suite**. Inspect each operation and its parameters, then send a request to **Repeater** to edit it.
+OpenAPI Parser turns an API definition into HTTP requests you can inspect in **Burp Suite**. Compare request formats, review parameter values and send selected requests to Repeater.
 
 Supports **Swagger 2.0**, **OpenAPI 3.0.x** and **OpenAPI 3.1.x** in JSON or YAML.
 
 ## Install
 
-- **Published release** — In Burp, go to **Extensions → BApp Store** and install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
+- **Published release** — In Burp, open **Extensions → BApp Store** and install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c).
 - **Version 5.0** — [Build from source](#build-from-source) to use the features described below. Requires **Burp Suite 2026.7 or later** (Community Edition or Professional).
 
-## Explore an API
+## Try it
 
-1. Open **OpenAPI Parser → Parser** and choose **Try a sample**, open a file or paste a URL. You can also right-click a document in Burp's site map and choose **Send to OpenAPI Parser**.
-2. Filter by HTTP method, content type or regex, then select a row to preview the request.
-3. Choose **Open in Parameters** to inspect its values, or right-click the row and choose **Send to Repeater** to edit the full request.
+1. Open **OpenAPI Parser → Parser** and choose **Try a sample**.
+2. Find `POST /v1/products`. Select each of its two rows to compare the JSON and URL-encoded form bodies.
+3. Choose **Open in Parameters** to inspect the values, or right-click a row and choose **Send to Repeater**.
 
-Each supported request format gets its own row. In the sample, filter by `POST` and compare the JSON and URL-encoded versions of `/v1/products`.
-
-For a single host, the document bar shows its address. When requests span multiple hosts, use the **Host** column and **All hosts** filter to tell them apart. CSV exports always include the host.
-
-Select **Update order status** in the [Atlas Store sample](src/main/resources/examples/store.yaml). The request `PATCH /v1/orders/1001?notify=false` shows how the three parameter filters work together.
-
-| Name | Location | Parameter Type | Data Type | Preview Value |
-| --- | --- | --- | --- | --- |
-| orderId | path | — | integer | 1001 |
-| notify | query | URL | boolean | false |
-
-**Location** tells you where the value appears. **Parameter Type** is Burp's classification, and **Data Type** comes from the OpenAPI schema.
-
-An em dash (—) marks unavailable values. Choose **N/A** in a filter to find them. In **Replacement Value**, a dash means read-only and a blank cell is ready to edit.
+The [sample](src/main/resources/examples/store.yaml) uses a placeholder host. To explore your own API, open a file, paste a URL or right-click a definition in Burp’s site map and choose **Send to OpenAPI Parser**.
 
 ## Automatic replacement
 
-**Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and select the Burp tools that should use it. Clear the cell to remove the rule.
+**Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and select the Burp tools that should apply it. Clear the cell to remove the rule.
 
-**Only values that still match the preview are replaced.** Suppose **Preview Value** is `25` for the query parameter `limit` and you enter `100` as its replacement.
+A rule only changes values that still match **Preview Value**. For example, if the preview shows `limit=25` and you enter `100`, Burp sends `limit=100`. It leaves `limit=10` unchanged and skips repeated parameters and headers.
 
-| Before sending | Sent by a selected tool |
-| --- | --- |
-| `limit=25` | `limit=100` |
-| `limit=10` | `limit=10` |
-| `limit=25&limit=10` | `limit=25&limit=10` |
+Rules apply to matching requests from selected tools, **even if the request came from outside OpenAPI Parser**. The server, method and content type must match. For a path like `/v1/orders/{orderId}`, the order ID can vary.
 
-Rules run when a selected tool sends a request. The preview and new Repeater tabs stay unchanged. Missing or repeated parameters and headers are skipped, even if the repeated values are identical. This includes repeated JSON field names in nested objects or arrays. Header names are case-insensitive.
-
-Rows with the same name, location and parameter type share a rule. Each endpoint uses its own preview, matched by server, HTTP method, path and content type. If loaded documents disagree on the preview value for that endpoint, the rule skips that parameter there.
-
-Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and escape embedded quotes as `\"`.
-
-**Filtering only changes what you see.** Deselect all tools to pause replacement. Adding or removing requests clears all rules.
-
-If automatic replacement fails, Burp sends the original request unchanged. The extension reports these failures in the **Event log** at most once per minute.
+Filtering the table keeps rules active. Adding or removing requests clears them.
 
 ## Build from source
 
@@ -64,8 +39,6 @@ With JDK 21 or 25 installed, run `./gradlew shadowJar` from the repository root.
 In Burp, go to **Extensions → Installed → Add extension**, select **Java** and load `build/libs/openapi-parser-all.jar`.
 
 ## Support
-
-In Burp, open **Extensions → Installed → OpenAPI Parser**. Check **Output** for import summaries and **Errors** for diagnostics.
 
 [Ask a question](https://github.com/aress31/openapi-parser/discussions/categories/q-a) · [Report a bug](https://github.com/aress31/openapi-parser/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/aress31/openapi-parser/issues/new?template=feature_request.yml) · [Report a vulnerability privately](https://github.com/aress31/openapi-parser/security/advisories/new)
 

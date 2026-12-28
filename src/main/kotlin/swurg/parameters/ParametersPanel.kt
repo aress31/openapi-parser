@@ -89,7 +89,7 @@ internal class ParametersPanel(
 
     private fun footer() =
         JLabel(
-            "Selected tools replace a value only if it matches the preview. Repeated parameters and headers are skipped.",
+            "Only unique fields matching the preview are replaced. Hover over a dash in Replacement Value to see why a field is read-only.",
         ).styled(Styles.STATUS).apply {
             icon = themedIcon(Feather.INFO)
             toolTipText = "Filters hide rows but keep rules active. Adding or removing requests clears all rules."
