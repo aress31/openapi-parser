@@ -18,9 +18,9 @@ paths:
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Product' }
+            schema: { $ref: "#/components/schemas/Product" }
           application/x-www-form-urlencoded:
-            schema: { $ref: '#/components/schemas/Product' }
+            schema: { $ref: "#/components/schemas/Product" }
       responses:
         "201": { description: Created }
     options:
@@ -29,7 +29,13 @@ paths:
         "204": { description: Supported methods in the Allow header }
   /v1/products/{productId}:
     parameters:
-      - { name: productId, in: path, required: true, example: 42, schema: { type: integer } }
+      - {
+          name: productId,
+          in: path,
+          required: true,
+          example: 42,
+          schema: { type: integer },
+        }
     get:
       description: Get product details
       responses:
@@ -71,7 +77,11 @@ paths:
     get:
       description: List orders
       parameters:
-        - { name: status, in: query, schema: { type: string, example: pending } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: string, example: pending },
+          }
         - { name: limit, in: query, schema: { type: integer, default: 25 } }
         - { name: locale, in: cookie, example: en-GB, schema: { type: string } }
       responses:
@@ -86,17 +96,27 @@ paths:
               properties:
                 items:
                   type: array
-                  items: { $ref: '#/components/schemas/OrderItem' }
+                  items: { $ref: "#/components/schemas/OrderItem" }
                 giftWrap: { type: boolean, default: false }
       responses:
         "201": { description: Created }
   /v1/orders/{orderId}:
     parameters:
-      - { name: orderId, in: path, required: true, example: 1001, schema: { type: integer } }
+      - {
+          name: orderId,
+          in: path,
+          required: true,
+          example: 1001,
+          schema: { type: integer },
+        }
     get:
       description: Get order details
       parameters:
-        - { name: Accept-Language, in: header, schema: { type: string, default: en-GB } }
+        - {
+            name: Accept-Language,
+            in: header,
+            schema: { type: string, default: en-GB },
+          }
       responses:
         "200": { description: Order details }
     patch:
@@ -113,7 +133,13 @@ paths:
     put:
       description: Update shipment tracking from XML
       parameters:
-        - { name: orderId, in: path, required: true, example: 1001, schema: { type: integer } }
+        - {
+            name: orderId,
+            in: path,
+            required: true,
+            example: 1001,
+            schema: { type: integer },
+          }
       requestBody:
         required: true
         content:
