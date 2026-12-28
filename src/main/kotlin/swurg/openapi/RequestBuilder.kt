@@ -155,7 +155,7 @@ private class RequestTemplate(
             val request = HttpRequest.http2Request(service, requestHeaders, bytes)
             val preview = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
             val parameters = pathAndHeaderParameters + preview.parameters().map(::RequestParameter)
-            requests += ParsedRequest(preview, description, parameters, types)
+            requests += ParsedRequest(preview, description, parameters, types.resolve(parameters))
         }
     }
 }

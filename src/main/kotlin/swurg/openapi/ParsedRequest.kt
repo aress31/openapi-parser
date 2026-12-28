@@ -5,8 +5,9 @@ import burp.api.montoya.http.message.requests.HttpRequest
 internal class ParsedRequest(
     val request: HttpRequest,
     val description: String?,
+    // The preview preserves repeated parameters. The filters use the distinct keys below.
     val parameters: List<RequestParameter>,
-    schemaTypes: ParameterSchemaTypes,
+    val dataTypes: Map<RequestParameter, Set<String>>,
 ) {
     val target = request.target
     val origin =
@@ -14,9 +15,6 @@ internal class ParsedRequest(
             .httpService()
             .toString()
             .lowercase()
-
-    // Preserve duplicate parameters in the preview, but index each distinct parameter for filtering.
-    val dataTypes = parameters.associateWith(schemaTypes::resolve)
 }
 
 // A preview and an outgoing request must agree on the endpoint and body format.

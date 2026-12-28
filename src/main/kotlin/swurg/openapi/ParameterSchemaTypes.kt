@@ -4,11 +4,10 @@ import burp.api.montoya.http.message.params.HttpParameterType
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
+import swurg.openapi.schema.declaredTypes
 import swurg.openapi.schema.forEachRequestProperty
 import swurg.openapi.schema.requestSchema
 import java.net.URLDecoder
-
-private val formStyleLocations = setOf(ParameterLocation.QUERY, ParameterLocation.COOKIE)
 
 // Wire values alone cannot distinguish a string such as "120" from an integer.
 internal class ParameterSchemaTypes(
@@ -16,17 +15,19 @@ internal class ParameterSchemaTypes(
     parameters: List<Parameter>,
     body: Schema<*>?,
 ) {
-    private val declarations = mutableMapOf<Pair<ParameterLocation, String>, MutableSet<String>>()
+    private val declarations = mutableMapOf<Pair<ParameterLocation, String>, Set<String>>()
 
     init {
         parameters.forEach(::recordParameter)
         body?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
     }
 
-    fun resolve(parameter: RequestParameter): Set<String> {
+    fun resolve(parameters: List<RequestParameter>): Map<RequestParameter, Set<String>> = parameters.associateWith(::typesFor)
+
+    private fun typesFor(parameter: RequestParameter): Set<String> {
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
-        if (location !in formStyleLocations && parameter.type != HttpParameterType.BODY) return emptySet()
+        if (!location.supportsFormStyle && parameter.type != HttpParameterType.BODY) return emptySet()
         val decoded =
             try {
                 URLDecoder.decode(name, Charsets.UTF_8)
@@ -45,7 +46,7 @@ internal class ParameterSchemaTypes(
                 ?.schema
         val resolved = schema?.requestSchema(components) ?: return
         record(location, parameter.name, resolved)
-        if (location !in formStyleLocations) return
+        if (!location.supportsFormStyle) return
         if (parameter.explode == false || parameter.content != null) return
         for ((key, property) in resolved.properties.orEmpty()) {
             val name = if (parameter.style == Parameter.StyleEnum.DEEPOBJECT) "${parameter.name}[$key]" else key
@@ -58,9 +59,9 @@ internal class ParameterSchemaTypes(
         name: String,
         schema: Schema<*>,
     ) {
-        val types = declarations.getOrPut(location to name) { linkedSetOf() }
-        schema.type?.let(types::add)
-        types += schema.types.orEmpty()
-        if (schema.nullable == true) types += "null"
+        declarations.merge(location to name, schema.declaredTypes) { existing, added -> existing + added }
     }
 }
+
+private val ParameterLocation.supportsFormStyle: Boolean
+    get() = this == ParameterLocation.QUERY || this == ParameterLocation.COOKIE

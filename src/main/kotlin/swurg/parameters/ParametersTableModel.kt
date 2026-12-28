@@ -3,9 +3,7 @@ package swurg.parameters
 import burp.api.montoya.core.HighlightColor
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
-import swurg.openapi.RequestTarget
 import swurg.parameters.replacement.ParameterReplacements
-import swurg.parameters.replacement.supportsReplacement
 import swurg.ui.tables.AnnotatedTableModel
 import javax.swing.event.TableModelEvent
 
@@ -49,7 +47,7 @@ internal class ParametersTableModel(
     override fun isCellEditable(
         rowIndex: Int,
         columnIndex: Int,
-    ) = columnIndex == replacementColumn && parameters[rowIndex].key.type.supportsReplacement
+    ) = columnIndex == replacementColumn && replacements.canReplace(parameters[rowIndex].key)
 
     override fun setValueAt(
         value: Any?,
@@ -57,8 +55,7 @@ internal class ParametersTableModel(
         columnIndex: Int,
     ) {
         if (!isCellEditable(rowIndex, columnIndex)) return
-        val row = parameters[rowIndex]
-        replacements.setRule(row.key, row.targets, value?.toString())
+        replacements[parameters[rowIndex].key] = value?.toString()
         fireTableCellUpdated(rowIndex, columnIndex)
     }
 
@@ -83,14 +80,13 @@ internal class ParametersTableModel(
     }
 
     fun updateParameters(requests: List<ParsedRequest>) {
-        replacements.clearRules()
+        replacements.reset(requests)
+        requestTypes = null
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {
             for ((parameter, types) in entry.dataTypes) {
-                val row = rows.getOrPut(parameter) { Row(parameter) }
-                row.types += types
-                if (parameter.type.supportsReplacement) row.targets += entry.target
+                rows.getOrPut(parameter) { Row(parameter) }.types += types
             }
         }
         parameters = rows.values.toList()
@@ -101,7 +97,6 @@ internal class ParametersTableModel(
         val key: RequestParameter,
     ) {
         val types = linkedSetOf<String>()
-        val targets = mutableSetOf<RequestTarget>()
         var highlight = HighlightColor.NONE
     }
 }

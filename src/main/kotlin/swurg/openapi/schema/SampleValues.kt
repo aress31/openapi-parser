@@ -10,6 +10,13 @@ import io.swagger.v3.oas.models.examples.Example
 import io.swagger.v3.oas.models.media.MediaType
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
+import io.swagger.v3.parser.util.SchemaTypeUtil.BINARY_FORMAT
+import io.swagger.v3.parser.util.SchemaTypeUtil.BYTE_FORMAT
+import io.swagger.v3.parser.util.SchemaTypeUtil.DATE_FORMAT
+import io.swagger.v3.parser.util.SchemaTypeUtil.DATE_TIME_FORMAT
+import io.swagger.v3.parser.util.SchemaTypeUtil.EMAIL_FORMAT
+import io.swagger.v3.parser.util.SchemaTypeUtil.INTEGER_TYPE
+import io.swagger.v3.parser.util.SchemaTypeUtil.UUID_FORMAT
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
@@ -44,7 +51,7 @@ private fun sampleNode(
 ): JsonNode {
     if (value is JsonNode) return value
     // Swagger Parser represents OpenAPI 3.0 date examples as midnight UTC.
-    if (value is Date && format == "date") {
+    if (value is Date && format == DATE_FORMAT) {
         val date = LocalDate.ofInstant(value.toInstant(), ZoneOffset.UTC)
         return mapper.nodeFactory.textNode(date.toString())
     }
@@ -85,7 +92,7 @@ private class SchemaSample(
 
     private fun Schema<*>.sample(): JsonNode? {
         providedValue()?.let { return it }
-        if (format == "binary") return null
+        if (format == BINARY_FORMAT) return null
         val parts = sampleParts(components)
         return when {
             parts.size == 1 && properties.isNullOrEmpty() -> generate(parts.first())
@@ -132,7 +139,7 @@ private class SchemaSample(
 }
 
 private fun Schema<*>.sampleNumber(): JsonNode {
-    val integer = type == "integer" || types?.contains("integer") == true
+    val integer = INTEGER_TYPE in declaredTypes
     val value = numericValue(integer)
     return if (integer) mapper.nodeFactory.numberNode(value.toBigIntegerExact()) else mapper.nodeFactory.numberNode(value)
 }
@@ -177,15 +184,15 @@ private fun BigDecimal.integerStep(): BigDecimal {
 private fun Schema<*>.sampleString(): String {
     val value =
         when (format) {
-            "uuid" -> "00000000-0000-4000-8000-000000000001"
-            "date" -> "2026-01-01"
-            "date-time" -> "2026-01-01T00:00:00Z"
-            "email" -> "user@example.com"
+            UUID_FORMAT -> "00000000-0000-4000-8000-000000000001"
+            DATE_FORMAT -> "2026-01-01"
+            DATE_TIME_FORMAT -> "2026-01-01T00:00:00Z"
+            EMAIL_FORMAT -> "user@example.com"
             "uri", "url" -> "https://example.com/"
             "hostname" -> "example.com"
             "ipv4" -> "192.0.2.1"
             "ipv6" -> "2001:db8::1"
-            "byte" -> "c3RyaW5n"
+            BYTE_FORMAT -> "c3RyaW5n"
             else -> "string"
         }
     val limit = (maxLength ?: MAX_STRING_LENGTH).coerceIn(0, MAX_STRING_LENGTH)

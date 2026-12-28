@@ -9,6 +9,15 @@ internal const val MAX_DEPTH = 32
 internal const val MAX_NODES = 4096
 internal const val MAX_ARRAY_ITEMS = 32
 
+// Swagger exposes OpenAPI 3.0's single type and 3.1's union types separately.
+internal val Schema<*>.declaredTypes: Set<String>
+    get() =
+        buildSet {
+            type?.let(::add)
+            addAll(types.orEmpty())
+            if (nullable == true) add("null")
+        }
+
 // Only follow references within the document. Bound alias chains, including cycles.
 internal inline fun <T : Any> T.resolve(
     section: String,
