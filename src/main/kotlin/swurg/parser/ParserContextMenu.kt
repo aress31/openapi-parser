@@ -7,18 +7,16 @@ import burp.api.montoya.http.message.requests.HttpRequest
 import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
-import com.formdev.flatlaf.util.SystemInfo
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
 import swurg.ui.components.item
+import swurg.ui.components.menuShortcut
 import swurg.ui.components.runAction
 import swurg.ui.tables.AnnotatedTable
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
-import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
 import javax.swing.JPopupMenu
-import javax.swing.KeyStroke
 
 internal class ParserContextMenu(
     api: MontoyaApi,
@@ -98,8 +96,7 @@ internal class ParserContextMenu(
             }
         // Montoya hotkey contexts exclude extension-owned tables.
         if (keyCode != null) {
-            val modifier = if (SystemInfo.isMacOS) InputEvent.META_DOWN_MASK else InputEvent.CTRL_DOWN_MASK
-            menuItem.accelerator = KeyStroke.getKeyStroke(keyCode, modifier)
+            menuItem.accelerator = menuShortcut(keyCode)
             table.registerKeyboardAction({ menuItem.doClick(0) }, menuItem.accelerator, WHEN_FOCUSED)
         }
     }

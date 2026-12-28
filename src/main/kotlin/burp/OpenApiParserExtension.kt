@@ -3,13 +3,14 @@ package burp
 import burp.api.montoya.BurpExtension
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.core.Registration
+import burp.api.montoya.ui.UserInterface
 import kotlinx.coroutines.Job
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
 import swurg.checkBurpVersion
 import swurg.parameters.replacement.ParameterReplacementHandler
 import swurg.parameters.replacement.ParameterReplacements
-import swurg.parser.SendToParserMenuProvider
+import swurg.parser.SendToParserAction
 import swurg.ui.ExtensionTabs
 
 class OpenApiParserExtension : BurpExtension {
@@ -19,6 +20,18 @@ class OpenApiParserExtension : BurpExtension {
         val logging = api.logging()
         val lifetime = Job()
         val registrations = ArrayDeque<Registration>()
+
+        fun registerSendToParser(
+            ui: UserInterface,
+            action: SendToParserAction,
+        ) {
+            registrations += ui.registerContextMenuItemsProvider(action)
+            try {
+                registrations += ui.registerHotKeyHandler(action, action)
+            } catch (e: Exception) {
+                logging.logToError("Could not register ${action.hotkey()}. Use the context menu instead.", e)
+            }
+        }
 
         fun unload() {
             lifetime.cancel()
@@ -39,7 +52,7 @@ class OpenApiParserExtension : BurpExtension {
             val ui = api.userInterface()
             val tabs = ExtensionTabs(api, lifetime, replacements)
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
-            registrations += ui.registerContextMenuItemsProvider(SendToParserMenuProvider(tabs::loadResources))
+            registerSendToParser(ui, SendToParserAction(tabs::loadResources))
             registrations += api.http().registerHttpHandler(ParameterReplacementHandler(replacements, logging))
             logging.logToOutput("$EXTENSION_NAME $EXTENSION_VERSION loaded.")
         } catch (failure: Throwable) {

@@ -33,6 +33,8 @@ In **OpenAPI Parser → Parser**, choose **Try a sample**. The bundled [Atlas St
 
 To explore your own API, open a file, paste a URL or right-click a definition in Burp’s site map and choose **Send to OpenAPI Parser**.
 
+Press **Ctrl+P** (**Cmd+P** on macOS) in Proxy HTTP history, the site map’s Contents table, Organizer, Intruder attack results or an HTTP message editor. You can select multiple rows. The parser uses captured responses when available and fetches the URL only when there’s no response.
+
 ## Automatic replacement
 
 **Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell and enter a value. Under **Apply rules in**, select the tools that should use it.
