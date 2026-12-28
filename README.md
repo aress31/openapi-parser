@@ -21,7 +21,7 @@ OpenAPI Parser 5.0 requires **Burp Suite 2026.7 or later** (Community Edition or
 1. In **Extensions → BApp Store**, install [OpenAPI Parser](https://portswigger.net/bappstore/6bf7574b632847faaaa4eb5e42f1757c). If the store still lists an older version, [build 5.0 from source](#build-from-source).
 2. In **OpenAPI Parser → Parser**, choose **Try a sample** to explore the bundled [Atlas Store API](src/main/resources/examples/store.yaml) offline.
 3. Compare the two `POST /v1/products` rows. One sends JSON and the other sends a URL-encoded form.
-4. Select `POST /v1/orders` and choose **Open in Parameters**. The first item's quantity appears as `items[0].quantity`, an integer with the value `2`.
+4. Select `POST /v1/orders` and choose **Open in Parameters**. The **Preview Value** for `items[0].quantity` is `2`.
 
 ## Load your own API
 
@@ -71,6 +71,36 @@ Rules match the field name or JSON path, location and parameter type. Both check
 With only **Match preview value** enabled, any eligible preview value for the field can match.
 
 In JSON, `25` and `"25"` are distinct. Enter strings without quotes and other values as JSON scalars such as `42`, `false` or `null`. Rules skip duplicate keys in the same object.
+
+</details>
+
+<details>
+<summary>How preview values are chosen</summary>
+
+OpenAPI Parser uses the first available value in the order shown below. The examples use the `limit` query parameter.
+
+| Priority | Source | OpenAPI 3.1 YAML snippet | Preview Value |
+| --- | --- | --- | --- |
+| 1 | Parameter example | `example: 50` | `50` |
+| 2 | Schema example | `schema: { type: integer, examples: [20, 40] }` | `20` |
+| 3 | Fixed value | `schema: { type: integer, const: 10 }` | `10` |
+| 4 | Default value | `schema: { type: integer, default: 25 }` | `25` |
+| 5 | First allowed value | `schema: { type: integer, enum: [5, 10, 25] }` | `5` |
+| 6 | Generated placeholder | `schema: { type: integer }` | `0` |
+
+**Parameter examples take priority over schema examples.** For request bodies, examples on the selected content type take the same priority. Within each source, OpenAPI Parser looks for `example` first, then the first available value in `examples`.
+
+Here, the preview shows `50` because the parameter provides a named example. Remove the `examples` block and the preview falls back to `20` from the schema.
+
+```yaml
+name: limit
+in: query
+examples:
+  largePage: { value: 50 }
+schema:
+  type: integer
+  example: 20
+```
 
 </details>
 
