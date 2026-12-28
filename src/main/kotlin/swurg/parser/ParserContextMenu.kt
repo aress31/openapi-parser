@@ -63,7 +63,13 @@ internal class ParserContextMenu(
             val title = "${request.httpService().host()} -> ${request.method()} ${request.path()}"
             api.repeater().sendToRepeater(request, title)
         }
-        requestItem("Send to Comparer", Feather.COLUMNS) { api.comparer().sendToComparer(it.toByteArray()) }
+        // Of these Send to actions, only Comparer currently accepts multiple requests in one Montoya call.
+        item("Send to Comparer", Feather.COLUMNS) {
+            table.runAction(logging, "$text failed", "Check Comparer before retrying.") {
+                val requests = table.selectedModelRows.map { tableModel.entryAt(it).request.toByteArray() }
+                if (requests.isNotEmpty()) api.comparer().sendToComparer(*requests.toTypedArray())
+            }
+        }
         requestItem("Send to Decoder", Feather.CODE) { api.decoder().sendToDecoder(it.toByteArray()) }
         requestItem("Send to Organizer", Feather.BOOKMARK, KeyEvent.VK_O) { api.organizer().sendToOrganizer(it) }
         addSeparator()
