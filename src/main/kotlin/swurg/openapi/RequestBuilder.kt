@@ -1,7 +1,7 @@
 package swurg.openapi
 
-import burp.api.montoya.core.Annotations
 import burp.api.montoya.core.ByteArray.byteArray
+import burp.api.montoya.core.ByteArray.byteArrayOfLength
 import burp.api.montoya.http.HttpService
 import burp.api.montoya.http.message.HttpHeader
 import burp.api.montoya.http.message.params.HttpParameter
@@ -47,12 +47,10 @@ internal fun OpenAPI.buildRequests(): List<ParsedRequest> =
             if (item == null) continue
             val pathServers = item.servers.baseUrisOr(rootServers)
             for ((method, operation) in item.readOperationsMap()) {
-                val bodies = operation.requestBody.sampleContents(components)
+                val template = RequestTemplate(operation, method, path, item.parameters.orEmpty(), components)
                 for (base in operation.servers.baseUrisOr(pathServers)) {
                     val service = services.getOrPut(base) { HttpService.httpService(base.toString()) }
-                    for (body in bodies) {
-                        add(operation.buildRequest(service, base, path, method, item.parameters.orEmpty(), body, components))
-                    }
+                    template.appendTo(this, service, base)
                 }
             }
         }
@@ -74,74 +72,92 @@ private fun Server.baseUri(): URI {
     return base.takeIf { (it.scheme == "http" || it.scheme == "https") && it.host != null && it.userInfo == null } ?: fallbackServer
 }
 
-private fun Operation.buildRequest(
-    service: HttpService,
-    base: URI,
+// Encode operation parameters once. Each server and content type gets its own request.
+private class RequestTemplate(
+    operation: Operation,
+    private val method: HttpMethod,
     path: String,
-    method: HttpMethod,
     inherited: List<Parameter>,
-    body: RequestContent?,
     components: Components?,
-): ParsedRequest {
-    var target = base.rawPath.trimEnd('/') + path
-    val schemaTypes = ParameterSchemaTypes(components)
-    val parameters = mutableListOf<RequestParameter>()
-    val query = mutableListOf<Pair<String, String>>()
-    val cookies = mutableListOf<HttpParameter>()
-    val headers = mutableListOf<HttpHeader>()
-    for (parameter in effectiveParameters(inherited, components)) {
-        val name = parameter.name
-        val value = parameter.encodedSample(components) ?: continue
-        when (val location = parameter.location) {
-            ParameterLocation.PATH -> {
-                if ("{$name}" !in target) continue
-                val text = parameter.pathValue(value)
-                target = target.replace("{$name}", text)
-                parameters += RequestParameter(name, location, text)
-            }
+) {
+    private val description = operation.description?.takeIf(String::isNotBlank)
+    private val headers = mutableListOf<HttpHeader>()
+    private val cookies = mutableListOf<HttpParameter>()
+    private val pathAndHeaderParameters = mutableListOf<RequestParameter>()
+    private val pathAndQuery: String
+    private val variants: List<Pair<RequestContent?, ParameterSchemaTypes>>
 
-            ParameterLocation.QUERY -> {
-                query += parameter.encodedFields(value, allowReserved = parameter.allowReserved == true)
-            }
+    init {
+        val accepted = operation.responses?.acceptedTypes(components).orEmpty()
+        if (accepted.isNotEmpty()) headers += HttpHeader.httpHeader("accept", accepted.joinToString())
 
-            ParameterLocation.COOKIE -> {
-                parameter.encodedFields(value).mapTo(cookies) { (key, item) -> HttpParameter.cookieParameter(key, item) }
-            }
+        var target = path
+        val query = mutableListOf<Pair<String, String>>()
+        val declarations = mutableListOf<Parameter>()
+        for (parameter in operation.effectiveParameters(inherited, components)) {
+            val name = parameter.name
+            val value = parameter.encodedSample(components) ?: continue
+            when (val location = parameter.location) {
+                ParameterLocation.PATH -> {
+                    if ("{$name}" !in target) continue
+                    val text = parameter.pathValue(value)
+                    target = target.replace("{$name}", text)
+                    pathAndHeaderParameters += RequestParameter(name, location, text)
+                }
 
-            ParameterLocation.HEADER -> {
-                val header = name.lowercase()
-                val text = parameter.headerValue(value)
-                if (!header.matches(headerName) || header in reservedHeaders || text.any(Char::isISOControl)) continue
-                headers += HttpHeader.httpHeader(header, text)
-                parameters += RequestParameter(name, location, text)
-            }
+                ParameterLocation.QUERY -> {
+                    query += parameter.encodedFields(value, allowReserved = parameter.allowReserved == true)
+                }
 
-            ParameterLocation.BODY, null -> {
-                continue
+                ParameterLocation.COOKIE -> {
+                    parameter.encodedFields(value).mapTo(cookies) { (key, item) -> HttpParameter.cookieParameter(key, item) }
+                }
+
+                ParameterLocation.HEADER -> {
+                    val header = name.lowercase()
+                    val text = parameter.headerValue(value)
+                    if (!header.matches(headerName) || header in reservedHeaders || text.any(Char::isISOControl)) continue
+                    headers += HttpHeader.httpHeader(header, text)
+                    pathAndHeaderParameters += RequestParameter(name, location, text)
+                }
+
+                ParameterLocation.BODY, null -> {
+                    continue
+                }
             }
+            declarations += parameter
         }
-        schemaTypes.add(parameter)
+
+        pathAndQuery = if (query.isEmpty()) target else "$target?${query.encodedString()}"
+        variants =
+            operation.requestBody.sampleContents(components).map { body ->
+                body to ParameterSchemaTypes(components, declarations, body?.schema)
+            }
     }
 
-    if (query.isNotEmpty()) target += "?${query.encodedString()}"
-    schemaTypes.addBody(body?.schema)
-    val requestHeaders =
-        buildList {
-            add(HttpHeader.httpHeader(":scheme", base.scheme))
-            add(HttpHeader.httpHeader(":method", method.name))
-            add(HttpHeader.httpHeader(":path", target))
-            add(HttpHeader.httpHeader(":authority", base.rawAuthority))
-            val accepted = responses?.acceptedTypes(components).orEmpty()
-            if (accepted.isNotEmpty()) add(HttpHeader.httpHeader("accept", accepted.joinToString()))
-            addAll(headers)
-            if (body != null) add(HttpHeader.httpHeader("content-type", body.mediaType))
+    fun appendTo(
+        requests: MutableList<ParsedRequest>,
+        service: HttpService,
+        base: URI,
+    ) {
+        val commonHeaders =
+            buildList {
+                add(HttpHeader.httpHeader(":scheme", base.scheme))
+                add(HttpHeader.httpHeader(":method", method.name))
+                add(HttpHeader.httpHeader(":path", base.rawPath.trimEnd('/') + pathAndQuery))
+                add(HttpHeader.httpHeader(":authority", base.rawAuthority))
+                addAll(headers)
+            }
+        for ((body, types) in variants) {
+            val requestHeaders =
+                if (body == null) commonHeaders else commonHeaders + HttpHeader.httpHeader("content-type", body.mediaType)
+            val bytes = body?.bytes?.let { byteArray(*it) } ?: byteArrayOfLength(0)
+            val request = HttpRequest.http2Request(service, requestHeaders, bytes)
+            val preview = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
+            val parameters = pathAndHeaderParameters + preview.parameters().map(::RequestParameter)
+            requests += ParsedRequest(preview, description, parameters, types)
         }
-    val request = HttpRequest.http2Request(service, requestHeaders, "")
-    val populated = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
-    val preview = body?.bytes?.let { populated.withBody(byteArray(*it)) } ?: populated
-    val notes = Annotations.annotations(description.orEmpty())
-    preview.parameters().mapTo(parameters, ::RequestParameter)
-    return ParsedRequest(preview, notes, parameters, schemaTypes)
+    }
 }
 
 // An operation overrides a path-level parameter with the same name and location.

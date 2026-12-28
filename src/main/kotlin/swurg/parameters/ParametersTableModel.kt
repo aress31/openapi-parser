@@ -3,10 +3,9 @@ package swurg.parameters
 import burp.api.montoya.core.HighlightColor
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
+import swurg.openapi.RequestTarget
 import swurg.parameters.replacement.ParameterReplacements
-import swurg.parameters.replacement.RequestTarget
 import swurg.parameters.replacement.supportsReplacement
-import swurg.parameters.replacement.target
 import swurg.ui.tables.AnnotatedTableModel
 import javax.swing.event.TableModelEvent
 
@@ -88,11 +87,10 @@ internal class ParametersTableModel(
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()
         for (entry in requests) {
-            val target = entry.request.target
             for ((parameter, types) in entry.dataTypes) {
                 val row = rows.getOrPut(parameter) { Row(parameter) }
                 row.types += types
-                if (parameter.type.supportsReplacement) row.targets += target
+                if (parameter.type.supportsReplacement) row.targets += entry.target
             }
         }
         parameters = rows.values.toList()

@@ -9,7 +9,8 @@ import burp.api.montoya.http.message.params.HttpParameterType.JSON
 import burp.api.montoya.http.message.params.HttpParameterType.URL
 import burp.api.montoya.http.message.requests.HttpRequest
 import swurg.openapi.RequestParameter
-import swurg.openapi.encoding.mediaType
+import swurg.openapi.RequestTarget
+import swurg.openapi.target
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
@@ -18,22 +19,6 @@ private val replacementTypes = EnumSet.of(URL, BODY, COOKIE, JSON)
 
 internal val HttpParameterType?.supportsReplacement: Boolean
     get() = this in replacementTypes
-
-// Limit each rule to the loaded endpoints that supplied its original value.
-internal data class RequestTarget(
-    val host: String,
-    val port: Int,
-    val secure: Boolean,
-    val method: String,
-    val path: String,
-    val contentType: String?,
-)
-
-internal val HttpRequest.target: RequestTarget
-    get() {
-        val service = httpService()
-        return RequestTarget(service.host().lowercase(), service.port(), service.secure(), method(), pathWithoutQuery(), mediaType)
-    }
 
 // Swing writes the rules and Burp reads them on HTTP threads.
 internal class ParameterReplacements {

@@ -72,9 +72,8 @@ internal class ParametersPanel(
 
     fun showParametersFor(entry: ParsedRequest?) {
         requestFilter.text =
-            entry?.let {
-                val endpoint = "${it.request.method()} ${it.request.pathWithoutQuery()}"
-                listOfNotNull(endpoint, it.contentType).joinToString(" · ")
+            entry?.target?.run {
+                listOfNotNull("$method $path", contentType).joinToString(" · ")
             }
         requestFilter.toolTipText = requestFilter.text?.let { "Remove filter for $it" }
         requestFilter.isVisible = entry != null

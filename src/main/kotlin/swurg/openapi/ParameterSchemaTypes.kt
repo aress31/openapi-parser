@@ -13,8 +13,15 @@ private val formStyleLocations = setOf(ParameterLocation.QUERY, ParameterLocatio
 // Wire values alone cannot distinguish a string such as "120" from an integer.
 internal class ParameterSchemaTypes(
     private val components: Components?,
+    parameters: List<Parameter>,
+    body: Schema<*>?,
 ) {
     private val declarations = mutableMapOf<Pair<ParameterLocation, String>, MutableSet<String>>()
+
+    init {
+        parameters.forEach(::recordParameter)
+        body?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
+    }
 
     fun resolve(parameter: RequestParameter): Set<String> {
         val (name, location) = parameter
@@ -29,7 +36,7 @@ internal class ParameterSchemaTypes(
         return declarations[location to decoded].orEmpty()
     }
 
-    fun add(parameter: Parameter) {
+    private fun recordParameter(parameter: Parameter) {
         val location = parameter.location ?: return
         val schema =
             parameter.schema ?: parameter.content
@@ -44,10 +51,6 @@ internal class ParameterSchemaTypes(
             val name = if (parameter.style == Parameter.StyleEnum.DEEPOBJECT) "${parameter.name}[$key]" else key
             property.requestSchema(components)?.let { record(location, name, it) }
         }
-    }
-
-    fun addBody(schema: Schema<*>?) {
-        schema?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
     }
 
     private fun record(

@@ -1,20 +1,10 @@
 package swurg.openapi.encoding
 
-import burp.api.montoya.http.message.requests.HttpRequest
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.responses.ApiResponses
 import swurg.openapi.schema.resolve
 import java.nio.charset.Charset
 import com.google.common.net.MediaType as MimeType
-
-// Group requests by format regardless of charset or multipart boundary.
-internal val HttpRequest.mediaType: String?
-    get() =
-        headerValue("Content-Type")
-            ?.substringBefore(';')
-            ?.trim()
-            ?.lowercase()
-            ?.ifEmpty { null }
 
 internal val MimeType.isJson: Boolean
     get() = subtype() == "json" || subtype().endsWith("+json")

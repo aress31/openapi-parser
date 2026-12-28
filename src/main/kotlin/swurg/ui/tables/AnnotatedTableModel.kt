@@ -18,7 +18,7 @@ internal abstract class AnnotatedTableModel(
         column: Int,
     ): Set<String> = setOf(getValueAt(row, column)?.toString() ?: "N/A")
 
-    abstract fun highlightAt(row: Int): HighlightColor?
+    abstract fun highlightAt(row: Int): HighlightColor
 
     abstract fun setHighlight(
         row: Int,

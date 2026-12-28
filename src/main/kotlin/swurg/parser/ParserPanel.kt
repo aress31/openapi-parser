@@ -31,13 +31,13 @@ internal class ParserPanel(
             showError("Document import failed", message)
         }
     private val documentBar = DocumentBar(api.persistence().preferences(), ::clearLog) { loadResources(listOf(it)) }
-    private val operations = parserTable(api, tableModel, ::clearLog)
+    private val requests = parserTable(api, tableModel, ::clearLog)
     private val preview = RequestPreview(api.userInterface(), showParameters)
 
     init {
         add(documentBar, BorderLayout.NORTH)
         add(splitPane().withEmptyState(tableModel, emptyState()))
-        operations.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
+        requests.onSelectionChanged { row -> preview.entry = row?.let(tableModel::entryAt) }
         tableModel.onRowsChanged {
             documentBar.updateSummary(tableModel.documents, tableModel.hosts)
             onRequestsChanged(tableModel.requests)
@@ -50,7 +50,7 @@ internal class ParserPanel(
 
     private fun showDocument(document: ParsedDocument) {
         tableModel.addDocument(document)
-        with(operations.table) {
+        with(requests.table) {
             if (selectedRow == -1 && rowCount > 0) setRowSelectionInterval(0, 0)
         }
     }
@@ -64,12 +64,12 @@ internal class ParserPanel(
 
     private fun splitPane(): JSplitPane {
         // Let resizeWeight control the initial split too.
-        operations.preferredSize = operations.minimumSize
+        requests.preferredSize = requests.minimumSize
         preview.preferredSize = preview.minimumSize
         return FlatSplitPane().apply {
             style = Styles.SPLIT
             orientation = JSplitPane.VERTICAL_SPLIT
-            topComponent = operations
+            topComponent = requests
             bottomComponent = preview
             resizeWeight = 0.6
             isOneTouchExpandable = true

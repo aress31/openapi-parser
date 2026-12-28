@@ -58,8 +58,8 @@ internal class AnnotatedTable<M : AnnotatedTableModel>(
         return super.getPopupLocation(event)
     }
 
-    fun highlightColor(highlight: HighlightColor?): Color? =
-        highlight?.takeUnless { it == HighlightColor.NONE }?.let(swingUtils::colorForHighLight)
+    fun highlightColor(highlight: HighlightColor): Color? =
+        if (highlight == HighlightColor.NONE) null else swingUtils.colorForHighLight(highlight)
 
     fun highlightSelection(color: HighlightColor) {
         selectedModelRows.forEach { tableModel.setHighlight(it, color) }

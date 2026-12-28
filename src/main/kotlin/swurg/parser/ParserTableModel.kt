@@ -7,11 +7,16 @@ import swurg.openapi.ParsedRequest
 import swurg.ui.tables.AnnotatedTableModel
 
 internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(ParserColumn::title)) {
-    private val rows = mutableListOf<Operation>()
+    private val rows = mutableListOf<Row>()
 
     val documents: Set<DocumentInfo> get() = rows.mapTo(linkedSetOf()) { it.document }
-    val hosts: Set<String> get() = rows.mapTo(linkedSetOf()) { it.host }
-    val requests get() = rows.map { it.entry }
+    val hosts: Set<String> get() = rows.mapTo(linkedSetOf()) { it.entry.origin }
+    val requests: List<ParsedRequest> get() = rows.map { it.entry }
+    val hasMultipleHosts: Boolean
+        get() {
+            val first = rows.firstOrNull()?.entry?.origin ?: return false
+            return rows.any { it.entry.origin != first }
+        }
 
     override fun getRowCount() = rows.size
 
@@ -22,29 +27,29 @@ internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(P
         val row = rows[rowIndex]
         return when (ParserColumn.entries[columnIndex]) {
             ParserColumn.INDEX -> rowIndex
-            ParserColumn.METHOD -> row.entry.request.method()
-            ParserColumn.HOST -> row.host
-            ParserColumn.PATH -> row.entry.request.path()
-            ParserColumn.CONTENT_TYPE -> row.entry.contentType
+            ParserColumn.METHOD -> row.entry.target.method
+            ParserColumn.HOST -> row.entry.origin
+            ParserColumn.PATH -> row.path
+            ParserColumn.CONTENT_TYPE -> row.entry.target.contentType
             ParserColumn.PARAMETERS -> row.parameterNames
-            ParserColumn.DESCRIPTION -> row.entry.annotations.run { if (hasNotes()) notes() else null }
+            ParserColumn.DESCRIPTION -> row.entry.description
         }
     }
 
-    override fun highlightAt(row: Int): HighlightColor? = rows[row].entry.annotations.highlightColor()
+    override fun highlightAt(row: Int) = rows[row].highlight
 
     override fun setHighlight(
         row: Int,
         color: HighlightColor,
     ) {
-        rows[row].entry.annotations.setHighlightColor(color)
+        rows[row].highlight = color
     }
 
     fun entryAt(row: Int) = rows[row].entry
 
     fun addDocument(document: ParsedDocument) {
         val first = rows.size
-        document.entries.mapTo(rows) { Operation(it, document.info) }
+        document.entries.mapTo(rows) { Row(it, document.info) }
         fireTableRowsInserted(first, rows.lastIndex)
     }
 
@@ -62,15 +67,12 @@ internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(P
     }
 
     // Keep the document's identity without retaining deleted requests through its entry list.
-    private class Operation(
+    private class Row(
         val entry: ParsedRequest,
         val document: DocumentInfo,
     ) {
-        val host =
-            entry.request
-                .httpService()
-                .toString()
-                .lowercase()
+        val path = entry.request.path()
         val parameterNames = entry.parameters.takeIf { it.isNotEmpty() }?.joinToString { it.name }
+        var highlight = HighlightColor.NONE
     }
 }

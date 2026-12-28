@@ -40,7 +40,7 @@ internal fun parserTable(
     val host = table.getColumn(ParserColumn.HOST.title)
 
     fun refreshHost() {
-        val show = model.hosts.size > 1
+        val show = model.hasMultipleHosts
         if (show == (table.convertColumnIndexToView(host.modelIndex) >= 0)) return
         panel.filters.setFilterVisible(host.modelIndex, show)
         if (show) {
