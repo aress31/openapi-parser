@@ -12,8 +12,7 @@ import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
 import javax.swing.JButton
 import javax.swing.JLabel
-import javax.swing.JSeparator
-import javax.swing.SwingConstants
+import javax.swing.JToolBar
 
 internal open class Toolbar(
     title: String,
@@ -40,13 +39,17 @@ internal open class Toolbar(
         heading.toolTipText = tooltip
     }
 
+    final override fun addSeparator() {
+        add(JToolBar.Separator(), "h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
+    }
+
     fun addActions(
         first: JButton,
         vararg others: JButton,
     ) {
         add(first, "pushx, align right, gapleft $CONTROL_GAP")
         for (action in others) {
-            add(JSeparator(SwingConstants.VERTICAL), "h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
+            addSeparator()
             add(action)
         }
     }

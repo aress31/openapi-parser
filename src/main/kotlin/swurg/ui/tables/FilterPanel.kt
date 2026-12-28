@@ -10,6 +10,7 @@ import swurg.ui.theme.Styles
 import swurg.ui.theme.Styles.CONTROL_GAP
 import swurg.ui.theme.styled
 import swurg.ui.theme.themedIcon
+import java.awt.event.ItemEvent
 import java.util.regex.PatternSyntaxException
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JButton
@@ -56,7 +57,7 @@ internal class FilterPanel(
                 FlatComboBox<String>().apply {
                     style = Styles.COLUMN_FILTER
                     accessibleContext.accessibleName = "Filter by ${name.lowercase()}"
-                    addActionListener { updateFilter() }
+                    addItemListener { if (it.stateChange == ItemEvent.SELECTED) updateFilter() }
                 }
         }
     private var restriction: ((Int) -> Boolean)? = null
@@ -69,13 +70,8 @@ internal class FilterPanel(
         add(hits, COUNTS)
         filter.onTextChange(::updateFilter)
         sorter.addRowSorterListener { updateCount() }
-        sorter.model.onRowsChanged {
-            val previous = selections()
-            refreshChoices()
-            if (selections() != previous) updateFilter() else updateCount()
-        }
-        refreshChoices()
-        updateCount()
+        sorter.model.onRowsChanged { refreshFilters() }
+        refreshFilters()
     }
 
     fun addChip(button: JButton) {
@@ -107,14 +103,14 @@ internal class FilterPanel(
     fun restrictTo(matches: ((Int) -> Boolean)?) {
         if (restriction === matches) return
         restriction = matches
-        if (matches != null) filter.text = ""
-        refreshChoices(keepSelection = matches == null)
-        updateFilter()
+        refreshFilters(restrictionChanged = true)
     }
 
     private fun matchesRestriction(row: Int) = restriction?.invoke(row) ?: true
 
-    private fun refreshChoices(keepSelection: Boolean = true) {
+    private fun refreshFilters(restrictionChanged: Boolean = false) {
+        val reset = sorter.model.rowCount == 0 || (restrictionChanged && restriction != null)
+        var refilter = restrictionChanged
         for ((column, combo) in choices) {
             val selected = combo.selectedItem
             val values = sortedSetOf<String>()
@@ -125,8 +121,16 @@ internal class FilterPanel(
             combo.model =
                 DefaultComboBoxModel(arrayOf(allValues)).apply {
                     addAll(values)
-                    if (keepSelection && selected is String && selected in values) selectedItem = selected
+                    if (!reset && selected is String && selected in values) selectedItem = selected
                 }
+            if (selected != combo.selectedItem) refilter = true
+        }
+
+        // Clearing the text already triggers the document listener with the new choices.
+        when {
+            reset && filter.text.isNotEmpty() -> filter.text = ""
+            refilter -> updateFilter()
+            else -> updateCount()
         }
     }
 

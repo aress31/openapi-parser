@@ -10,8 +10,6 @@ import swurg.ui.components.toolbarButton
 import swurg.ui.theme.Styles
 import swurg.ui.theme.Styles.CONTROL_GAP
 import javax.swing.JCheckBox
-import javax.swing.JSeparator
-import javax.swing.SwingConstants
 
 private val tools =
     listOf(
@@ -38,8 +36,8 @@ internal class ReplacementToolbar(
         }
 
     init {
-        tools.forEach { add(toolToggle(it), "gapright 4") }
-        add(JSeparator(SwingConstants.VERTICAL), "h 16!, gapx $CONTROL_GAP! $CONTROL_GAP!")
+        tools.forEachIndexed { index, tool -> add(toolToggle(tool), if (index == 0) "" else "gapleft 4") }
+        addSeparator()
 
         val endpoint = JCheckBox("Match preview endpoint", replacements.matching.endpoint)
         val value = JCheckBox("Match preview value", replacements.matching.value)

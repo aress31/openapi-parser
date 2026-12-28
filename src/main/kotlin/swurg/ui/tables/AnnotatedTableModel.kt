@@ -7,6 +7,8 @@ import javax.swing.table.AbstractTableModel
 internal abstract class AnnotatedTableModel(
     private val columns: List<String>,
 ) : AbstractTableModel() {
+    private val rowListeners = mutableListOf<() -> Unit>()
+
     final override fun getColumnCount() = columns.size
 
     final override fun getColumnName(column: Int) = columns[column]
@@ -25,9 +27,13 @@ internal abstract class AnnotatedTableModel(
         color: HighlightColor,
     )
 
+    final override fun fireTableChanged(event: TableModelEvent) {
+        // Let JTable reconcile its selection and sorter before filters can trigger another sort.
+        super.fireTableChanged(event)
+        if (event.column == TableModelEvent.ALL_COLUMNS) rowListeners.forEach { it() }
+    }
+
     fun onRowsChanged(listener: () -> Unit) {
-        addTableModelListener { event ->
-            if (event.column == TableModelEvent.ALL_COLUMNS) listener()
-        }
+        rowListeners += listener
     }
 }
