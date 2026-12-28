@@ -6,6 +6,7 @@ import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
 import swurg.openapi.schema.declaredTypes
 import swurg.openapi.schema.forEachRequestProperty
+import swurg.openapi.schema.jsonTypesAt
 import swurg.openapi.schema.requestSchema
 import java.net.URLDecoder
 
@@ -13,18 +14,23 @@ import java.net.URLDecoder
 internal class ParameterSchemaTypes(
     private val components: Components?,
     parameters: List<Parameter>,
-    body: Schema<*>?,
+    private val body: Schema<*>?,
 ) {
     private val declarations = mutableMapOf<Pair<ParameterLocation, String>, Set<String>>()
 
     init {
         parameters.forEach(::recordParameter)
-        body?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
     }
 
-    fun resolve(parameters: List<RequestParameter>): Map<RequestParameter, Set<String>> = parameters.associateWith(::typesFor)
+    fun resolve(parameters: List<RequestParameter>): Map<RequestParameter, Set<String>> {
+        if (parameters.any { it.location == ParameterLocation.BODY && it.type != HttpParameterType.JSON }) {
+            body?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
+        }
+        return parameters.associateWith(::typesFor)
+    }
 
     private fun typesFor(parameter: RequestParameter): Set<String> {
+        parameter.jsonPointer?.let { return body?.jsonTypesAt(it, components).orEmpty() }
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
         if (!location.supportsFormStyle && parameter.type != HttpParameterType.BODY) return emptySet()

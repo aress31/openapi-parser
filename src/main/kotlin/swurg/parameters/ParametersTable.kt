@@ -47,7 +47,7 @@ private class ReplacementRenderer(
                 ReplacementBlock.PATH_PARAMETER -> "Path parameters are part of the endpoint. Their values are never replaced."
                 ReplacementBlock.UNSUPPORTED_TYPE -> "Automatic replacement is unavailable for this parameter type."
                 ReplacementBlock.UNRESOLVED_PATH -> "The parser could not fill in a path parameter for this request."
-                ReplacementBlock.REPEATED_NAME -> "This field appears more than once in a request. All copies are skipped."
+                ReplacementBlock.REPEATED_NAME -> "This field or a parent key is repeated in the same location. All copies are skipped."
                 ReplacementBlock.CONFLICTING_VALUES -> "Loaded requests for this endpoint have different preview values for this field."
                 null -> if (value == null) "Double-click to enter a replacement value." else "Clear the cell to remove the rule."
             }

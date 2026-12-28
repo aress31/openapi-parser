@@ -154,7 +154,7 @@ private class RequestTemplate(
             val bytes = body?.bytes?.let { byteArray(*it) } ?: byteArrayOfLength(0)
             val request = HttpRequest.http2Request(service, requestHeaders, bytes)
             val preview = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
-            val parameters = pathAndHeaderParameters + preview.parameters().map(::RequestParameter)
+            val parameters = pathAndHeaderParameters + preview.requestParameters()
             requests += ParsedRequest(preview, description, parameters, types.resolve(parameters))
         }
     }

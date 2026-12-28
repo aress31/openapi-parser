@@ -5,7 +5,7 @@
 <ul>
   <li><strong>Search across APIs</strong> by host, method, content type or regular expression. Inspect headers, bodies and parameter values before sending anything to an endpoint.</li>
   <li><strong>Send requests in bulk</strong> to Intruder, Repeater, Comparer, Decoder or Organizer. Add selected endpoints to scope or the site map, or run scans in Burp Suite Professional.</li>
-  <li><strong>Automate parameter replacement</strong> for query strings, form fields, JSON values, cookies and headers. One rule can update matching requests in both Proxy and Repeater.</li>
+  <li><strong>Automate parameter replacement</strong> for query strings, form fields, JSON values, cookies and headers. Target individual JSON fields such as <code>items[0].quantity</code> in matching requests across Burp tools.</li>
   <li><strong>Document your review</strong> by highlighting rows and exporting selected request or parameter details to CSV.</li>
 </ul>
 
@@ -14,7 +14,7 @@
 
 <p><strong>Automatic replacement is off by default.</strong> In <strong>Parameters</strong>, choose which tools apply rules
   to outgoing requests, including those created outside the extension. Both the endpoint and value must match the preview
-  unless you turn off the corresponding check. Disabling endpoint matching allows matches on any host. Rules skip repeated fields.</p>
+  unless you turn off the corresponding check. Disabling endpoint matching allows matches on any host. Rules skip ambiguous fields, including duplicate keys in the same JSON object.</p>
 
 <p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x.
   Requires Burp Suite 2026.7 or later (Community Edition or Professional).</p>

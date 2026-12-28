@@ -47,7 +47,7 @@ internal class ParametersPanel(
         val ruleCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes rules hidden by filters" }
         val status =
             JLabel().styled(Styles.STATUS).apply {
-                toolTipText = "Repeated fields are skipped. Filtering keeps rules active. Adding or removing requests clears them."
+                toolTipText = "JSON rules match the full path. Filtering keeps rules active. Adding or removing requests clears them."
             }
         val info = status.themedIcon(Feather.INFO)
         val warning = status.themedIcon(Feather.ALERT_TRIANGLE) { Styles.accent }

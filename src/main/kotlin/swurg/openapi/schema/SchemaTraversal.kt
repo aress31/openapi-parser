@@ -1,5 +1,6 @@
 package swurg.openapi.schema
 
+import com.fasterxml.jackson.core.JsonPointer
 import com.google.common.collect.Sets.newIdentityHashSet
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
@@ -45,6 +46,36 @@ internal fun Schema<*>.sampleParts(components: Components?): List<Schema<*>> {
     val alternatives = oneOf.orEmpty().ifEmpty { anyOf.orEmpty() }
     val choice = alternatives.firstNotNullOfOrNull { it.requestSchema(components) } ?: return parts
     return parts + choice
+}
+
+// Follow the actual array index or object key, including through composed schemas.
+internal fun Schema<*>.jsonTypesAt(
+    pointer: JsonPointer,
+    components: Components?,
+): Set<String> {
+    val types = linkedSetOf<String>()
+    var remaining = MAX_NODES
+
+    fun visit(
+        schema: Schema<*>?,
+        path: JsonPointer,
+        depth: Int,
+    ) {
+        if (depth >= MAX_DEPTH || remaining-- <= 0) return
+        val node = schema?.requestSchema(components) ?: return
+        if (path.matches()) {
+            types += node.declaredTypes
+        } else {
+            val child =
+                node.properties?.get(path.matchingProperty)
+                    ?: node.prefixItems?.getOrNull(path.matchingIndex)
+                    ?: node.items
+            visit(child, path.tail(), depth + 1)
+        }
+        for (part in node.sampleParts(components)) visit(part, path, depth + 1)
+    }
+    visit(this, pointer, 0)
+    return types
 }
 
 internal fun Schema<*>.forEachRequestProperty(

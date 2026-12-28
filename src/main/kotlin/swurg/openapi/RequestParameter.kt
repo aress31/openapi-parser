@@ -2,6 +2,7 @@ package swurg.openapi
 
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.params.HttpParameterType
+import com.fasterxml.jackson.core.JsonPointer
 import io.swagger.v3.oas.models.parameters.Parameter
 
 // Our location filter needs BODY, which Swagger's ParameterIn lacks.
@@ -26,6 +27,8 @@ internal data class RequestParameter(
     val location: ParameterLocation,
     val previewValue: String,
     val type: HttpParameterType? = null,
+    val jsonPointer: JsonPointer? = null,
+    val repeated: Boolean = false,
 ) {
     constructor(parameter: HttpParameter) : this(
         parameter.name(),

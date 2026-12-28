@@ -67,7 +67,7 @@ private class ReplacementScope(
                 val value = fields.first().previewValue
                 val block =
                     when {
-                        fields.size > 1 -> ReplacementBlock.REPEATED_NAME
+                        fields.size > 1 || fields.first().repeated -> ReplacementBlock.REPEATED_NAME
                         previous?.block != null -> previous.block
                         previous != null && previous.value != value -> ReplacementBlock.CONFLICTING_VALUES
                         else -> null
@@ -97,6 +97,7 @@ private class ReplacementScope(
         parameter: RequestParameter,
         request: ParsedRequest?,
     ): ReplacementBlock? {
+        if (parameter.repeated) return ReplacementBlock.REPEATED_NAME
         if (request == null) return blockFor(parameter.ruleKey, parameter.previewValue)
         if (parameter.location == PATH) return ReplacementBlock.PATH_PARAMETER
         if (request.target.hasUnresolvedPath) return ReplacementBlock.UNRESOLVED_PATH
@@ -136,7 +137,7 @@ internal class ParameterReplacements {
             return
         }
         if (key.location == HEADER && value.any(Char::isISOControl)) return
-        if (active.blockFor(key, parameter.previewValue) == null) active.rules[key] = value
+        if (active.blockFor(parameter, null) == null) active.rules[key] = value
     }
 
     fun blockFor(
@@ -163,28 +164,47 @@ internal class ParameterReplacements {
         if (options.endpoint && endpoint.isEmpty()) return request
         val parameters = mutableListOf<HttpParameter>()
         val headers = mutableListOf<HttpHeader>()
+        val json = mutableMapOf<RuleKey, String>()
+
+        fun matches(
+            key: RuleKey,
+            value: String,
+        ) = when {
+            !options.value -> true
+            options.endpoint -> value == endpoint[key]?.value
+            else -> active.blockFor(key, value) == null
+        }
+
         for ((key, replacement) in active.rules) {
             val preview = endpoint[key]
             if (preview?.block != null || (options.endpoint && preview == null)) continue
 
-            fun matches(value: String) =
-                when {
-                    !options.value -> true
-                    options.endpoint -> value == preview?.value
-                    else -> active.blockFor(key, value) == null
+            when {
+                key.type == JSON -> {
+                    json[key] = replacement
                 }
 
-            // Check uniqueness by name before comparing values, even if only one copy matches.
-            if (key.location == HEADER) {
-                val header = request.headers().singleOrNull { it.name().equals(key.name, ignoreCase = true) } ?: continue
-                if (matches(header.value())) headers += HttpHeader.httpHeader(header.name(), replacement)
-            } else {
-                val type = key.type ?: continue
-                val parameter = request.parameters(type).singleOrNull { it.name() == key.name } ?: continue
-                if (matches(parameter.value())) parameters += HttpParameter.parameter(key.name, replacement, type)
+                key.location == HEADER -> {
+                    val header = request.headers().singleOrNull { it.name().equals(key.name, ignoreCase = true) } ?: continue
+                    if (matches(key, header.value())) headers += HttpHeader.httpHeader(header.name(), replacement)
+                }
+
+                else -> {
+                    val type = key.type ?: continue
+                    val parameter = request.parameters(type).singleOrNull { it.name() == key.name } ?: continue
+                    if (matches(key, parameter.value())) parameters += HttpParameter.parameter(key.name, replacement, type)
+                }
             }
         }
-        val updated = if (parameters.isEmpty()) request else request.withUpdatedParameters(parameters)
+        var updated = request
+        if (json.isNotEmpty()) {
+            updated =
+                request.withJsonEdits { field ->
+                    val key = field.ruleKey
+                    json[key]?.takeIf { matches(key, field.previewValue) }
+                }
+        }
+        if (parameters.isNotEmpty()) updated = updated.withUpdatedParameters(parameters)
         return if (headers.isEmpty()) updated else updated.withUpdatedHeaders(headers)
     }
 }

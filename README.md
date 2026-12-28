@@ -28,7 +28,7 @@ In **OpenAPI Parser → Parser**, choose **Try a sample**. The bundled [Atlas St
 | --- | --- |
 | `POST /v1/products` | Two rows for one operation. Compare `"name":"Travel pouch"` in JSON with `name=Travel+pouch` in the form body. |
 | `POST /v1/inventory/import` | A multipart upload with a file named `stock.csv` and its CSV contents. |
-| `POST /v1/orders` | A nested JSON order. Choose **Open in Parameters** to find `quantity` inside the `items` array. |
+| `POST /v1/orders` | Choose **Open in Parameters** to find `items[0].quantity`, the first item's quantity in the JSON body. |
 | `PUT /v1/orders/1001/shipment` | An XML body with the carrier in an attribute and the tracking code in an element. |
 
 To explore your own API, open a file, paste a URL or right-click a definition in Burp’s site map and choose **Send to OpenAPI Parser**.
@@ -41,12 +41,14 @@ For example, set `limit` to `100` once and select **Proxy** and **Repeater**. Bo
 
 Both options apply to all rules. The field name, location and parameter type must always match.
 
+JSON rules use the full path. A rule for `tags[0].id` changes only the first tag’s ID. It leaves `id`, `category.id` and `tags[1].id` alone. Enter plain text for strings. For other values, enter a valid JSON scalar such as `42`, `false` or `null`.
+
 | Option | Checked by default | Unchecked |
 | --- | --- | --- |
 | **Match preview endpoint** | Requires the same server, method, exact path and content type. `/v1/products/42` won’t match `/v1/products/99`. | Rules can apply on **any host**. |
 | **Match preview value** | If the preview shows `"quantity": 2` and you enter `5`, the rule changes `2` to `5` and leaves `3` unchanged. | The rule overwrites any current value, including `3`. |
 
-With only **Match preview value** checked, any eligible preview value for that field can match. Rules skip repeated fields. Hover over a dash to see why a cell is read-only.
+With only **Match preview value** checked, any eligible preview value for that field can match. Rules skip ambiguous fields, including duplicate keys in the same JSON object. Hover over a dash to see why a cell is read-only.
 
 Clear a cell to remove its rule. Filtering keeps rules active. Adding or removing requests clears all rules.
 
