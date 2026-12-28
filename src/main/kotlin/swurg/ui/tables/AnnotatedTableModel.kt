@@ -13,7 +13,7 @@ internal abstract class AnnotatedTableModel(
 
     final override fun getColumnName(column: Int) = columns[column]
 
-    override fun getColumnClass(columnIndex: Int): Class<*> = if (columnIndex == 0) Int::class.javaObjectType else String::class.java
+    final override fun getColumnClass(columnIndex: Int): Class<*> = if (columnIndex == 0) Int::class.javaObjectType else String::class.java
 
     open fun filterValuesAt(
         row: Int,

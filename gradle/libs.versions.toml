@@ -24,6 +24,7 @@ swagger-parser-core = { module = "io.swagger.parser.v3:swagger-parser-core" }
 swagger-parser-v3 = { module = "io.swagger.parser.v3:swagger-parser-v3" }
 swagger-core = { module = "io.swagger.core.v3:swagger-core" }
 swagger-models = { module = "io.swagger.core.v3:swagger-models" }
+jackson-core = { module = "com.fasterxml.jackson.core:jackson-core" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 uri-template = { module = "com.github.java-json-tools:uri-template" }
 guava = { module = "com.google.guava:guava" }

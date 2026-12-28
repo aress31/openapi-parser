@@ -6,7 +6,7 @@ import swurg.logFailure
 import java.awt.Component
 import javax.swing.JOptionPane
 
-internal fun Component.confirmClear(
+internal fun Component.confirmDestructiveAction(
     action: String,
     question: String,
 ): Boolean =

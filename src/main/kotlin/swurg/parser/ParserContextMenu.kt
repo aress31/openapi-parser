@@ -9,6 +9,7 @@ import burp.api.montoya.scanner.AuditConfiguration
 import burp.api.montoya.scanner.BuiltInAuditConfiguration
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.feather.Feather
+import swurg.ui.components.confirmDestructiveAction
 import swurg.ui.components.item
 import swurg.ui.components.menuShortcut
 import swurg.ui.components.runAction
@@ -35,8 +36,12 @@ internal class ParserContextMenu(
     init {
         addSeparator()
         requestItem("Add to scope", Feather.CROSSHAIR) { api.scope().includeInScope(it.url()) }
-        requestItem("Add to site map", Feather.MAP) {
-            api.siteMap().add(HttpRequestResponse.httpRequestResponse(it, HttpResponse.httpResponse()))
+        selectionItem("Add to site map", Feather.MAP) { requests ->
+            val warning = "Add the selected requests to the site map?\nBurp will overwrite matching entries and their captured responses."
+            if (!table.confirmDestructiveAction("Add to site map", warning)) return@selectionItem
+            for (request in requests) {
+                api.siteMap().add(HttpRequestResponse.httpRequestResponse(request, HttpResponse.httpResponse()))
+            }
         }
         if (api.burpSuite().version().edition() == BurpSuiteEdition.PROFESSIONAL) {
             addSeparator()
@@ -62,11 +67,8 @@ internal class ParserContextMenu(
             api.repeater().sendToRepeater(request, title)
         }
         // Of these Send to actions, only Comparer currently accepts multiple requests in one Montoya call.
-        item("Send to Comparer", Feather.COLUMNS) {
-            table.runAction(logging, "$text failed", "Check Comparer before retrying.") {
-                val requests = table.selectedModelRows.map { tableModel.entryAt(it).request.toByteArray() }
-                if (requests.isNotEmpty()) api.comparer().sendToComparer(*requests.toTypedArray())
-            }
+        selectionItem("Send to Comparer", Feather.COLUMNS) { requests ->
+            api.comparer().sendToComparer(*requests.map(HttpRequest::toByteArray).toTypedArray())
         }
         requestItem("Send to Decoder", Feather.CODE) { api.decoder().sendToDecoder(it.toByteArray()) }
         requestItem("Send to Organizer", Feather.BOOKMARK, KeyEvent.VK_O) { api.organizer().sendToOrganizer(it) }
@@ -87,11 +89,19 @@ internal class ParserContextMenu(
         glyph: Ikon,
         keyCode: Int? = null,
         action: (HttpRequest) -> Unit,
+    ) = selectionItem(label, glyph, keyCode) { it.forEach(action) }
+
+    private fun selectionItem(
+        label: String,
+        glyph: Ikon,
+        keyCode: Int? = null,
+        action: (List<HttpRequest>) -> Unit,
     ) {
         val menuItem =
             item(label, glyph) {
                 table.runAction(logging, "$label failed", "Some requests may already have been processed. Check Burp before retrying.") {
-                    for (row in table.selectedModelRows) action(tableModel.entryAt(row).request)
+                    val requests = table.selectedModelRows.map { tableModel.entryAt(it).request }
+                    if (requests.isNotEmpty()) action(requests)
                 }
             }
         // Montoya hotkey contexts exclude extension-owned tables.

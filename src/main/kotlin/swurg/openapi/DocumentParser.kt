@@ -11,11 +11,6 @@ internal fun loadDocument(resource: String): ParsedDocument = OpenAPIParser().re
 
 internal fun parseDocument(contents: String): ParsedDocument = OpenAPIParser().readContents(contents, null, null).parse()
 
-internal fun loadExample(): ParsedDocument {
-    val example = checkNotNull(ParsedDocument::class.java.getResource("/examples/store.yaml")) { "Missing example document" }
-    return parseDocument(example.readText())
-}
-
 private fun SwaggerParseResult.parse(): ParsedDocument {
     val document =
         openAPI ?: throw DocumentLoadException(

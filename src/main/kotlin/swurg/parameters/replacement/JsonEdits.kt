@@ -25,7 +25,7 @@ internal fun HttpRequest.withJsonEdits(replacementFor: (RequestParameter) -> Str
         if (value == field.parameter.previewValue) continue
         val replacement =
             when {
-                field.quoted -> JsonStringEncoder.getInstance().quoteAsUTF8(value)
+                field.parameter.isJsonString -> JsonStringEncoder.getInstance().quoteAsUTF8(value)
                 value.isJsonScalar() -> value.encodeToByteArray()
                 else -> continue
             }

@@ -47,10 +47,12 @@ internal class ParserTableModel : AnnotatedTableModel(ParserColumn.entries.map(P
 
     fun entryAt(row: Int) = rows[row].entry
 
-    fun addDocument(document: ParsedDocument) {
+    fun addDocuments(documents: List<ParsedDocument>) {
         val first = rows.size
-        document.entries.mapTo(rows) { Row(it, document.info) }
-        fireTableRowsInserted(first, rows.lastIndex)
+        for (document in documents) {
+            document.entries.mapTo(rows) { Row(it, document.info) }
+        }
+        if (rows.size > first) fireTableRowsInserted(first, rows.lastIndex)
     }
 
     fun removeRows(modelRows: List<Int>) {

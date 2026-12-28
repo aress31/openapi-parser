@@ -10,7 +10,7 @@ import swurg.parser.document.DocumentBar
 import swurg.parser.document.DocumentLoader
 import swurg.parser.document.DocumentSource
 import swurg.ui.components.EmptyState
-import swurg.ui.components.confirmClear
+import swurg.ui.components.confirmDestructiveAction
 import swurg.ui.components.showError
 import swurg.ui.tables.withEmptyState
 import swurg.ui.theme.Styles
@@ -27,11 +27,15 @@ internal class ParserPanel(
     onRequestsChanged: (List<ParsedRequest>) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val tableModel = ParserTableModel()
-    private val loader =
-        DocumentLoader(lifetime, api.logging(), ::showDocument) { message ->
-            showError("Document import failed", message)
-        }
     private val documentBar = DocumentBar(api.persistence().preferences(), ::clearLog) { loadResources(listOf(DocumentSource(it))) }
+    private val loader =
+        DocumentLoader(
+            lifetime,
+            api.logging(),
+            onQueued = { documentBar.resource = it },
+            onLoaded = ::showDocuments,
+            onFailure = { showError("Document import failed", it) },
+        )
     private val requests = parserTable(api, tableModel, ::clearLog)
     private val preview = RequestPreview(api.userInterface(), showParameters)
 
@@ -46,18 +50,18 @@ internal class ParserPanel(
     }
 
     fun loadResources(resources: List<DocumentSource>) {
-        loader.loadResources(resources) { documentBar.resource = it }
+        loader.loadResources(resources)
     }
 
-    private fun showDocument(document: ParsedDocument) {
-        tableModel.addDocument(document)
+    private fun showDocuments(documents: List<ParsedDocument>) {
+        tableModel.addDocuments(documents)
         with(requests.table) {
             if (selectedRow == -1 && rowCount > 0) setRowSelectionInterval(0, 0)
         }
     }
 
     private fun clearLog() {
-        if (!confirmClear("Clear log", "Clear all loaded requests and replacement rules?")) return
+        if (!confirmDestructiveAction("Clear log", "Clear all loaded requests and replacement rules?")) return
 
         loader.cancelPending()
         tableModel.clear()
@@ -82,7 +86,7 @@ internal class ParserPanel(
             JButton("Try a sample").apply {
                 icon = themedIcon(Feather.FILE_TEXT)
                 toolTipText = "Open the bundled Atlas Store API document"
-                addActionListener { loader.loadSample() }
+                addActionListener { loadResources(listOf(DocumentSource.sample)) }
             }
         return EmptyState(
             "/images/empty-parser.svg",

@@ -6,7 +6,7 @@ import org.kordamp.ikonli.feather.Feather
 import swurg.openapi.ParsedRequest
 import swurg.parameters.replacement.ParameterReplacements
 import swurg.ui.components.EmptyState
-import swurg.ui.components.confirmClear
+import swurg.ui.components.confirmDestructiveAction
 import swurg.ui.components.toolbarButton
 import swurg.ui.tables.withEmptyState
 import swurg.ui.theme.Styles
@@ -97,7 +97,7 @@ internal class ParametersPanel(
     }
 
     private fun clearRules() {
-        if (!confirmClear("Clear all rules", "Clear all replacement rules, including those hidden by filters?")) return
+        if (!confirmDestructiveAction("Clear all rules", "Clear all replacement rules, including those hidden by filters?")) return
 
         parameters.cancelEditing()
         tableModel.clearRules()

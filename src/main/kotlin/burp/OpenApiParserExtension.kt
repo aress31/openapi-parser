@@ -4,7 +4,10 @@ import burp.api.montoya.BurpExtension
 import burp.api.montoya.MontoyaApi
 import burp.api.montoya.core.Registration
 import burp.api.montoya.ui.UserInterface
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.swing.Swing
 import swurg.EXTENSION_NAME
 import swurg.EXTENSION_VERSION
 import swurg.checkBurpVersion
@@ -50,7 +53,8 @@ class OpenApiParserExtension : BurpExtension {
             registrations += extension.registerUnloadingHandler(::unload)
             val replacements = ParameterReplacements()
             val ui = api.userInterface()
-            val tabs = ExtensionTabs(api, lifetime, replacements)
+            // Burp's synchronous entry point can run off the Swing event thread.
+            val tabs = runBlocking(Dispatchers.Swing.immediate) { ExtensionTabs(api, lifetime, replacements) }
             registrations += ui.registerSuiteTab(EXTENSION_NAME, tabs)
             registerSendToParser(ui, SendToParserAction(tabs::loadResources))
             registrations += api.http().registerHttpHandler(ParameterReplacementHandler(replacements, logging))

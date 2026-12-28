@@ -79,7 +79,6 @@ internal class ParametersTableModel(
     }
 
     fun updateParameters(requests: List<ParsedRequest>) {
-        replacements.reset(requests)
         selectedRequest = null
         // A shared parameter can have different schema declarations across operations.
         val rows = linkedMapOf<RequestParameter, Row>()

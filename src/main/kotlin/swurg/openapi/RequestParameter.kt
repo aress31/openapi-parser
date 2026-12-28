@@ -2,6 +2,7 @@ package swurg.openapi
 
 import burp.api.montoya.http.message.params.HttpParameter
 import burp.api.montoya.http.message.params.HttpParameterType
+import burp.api.montoya.http.message.requests.HttpRequest
 import com.fasterxml.jackson.core.JsonPointer
 import io.swagger.v3.oas.models.parameters.Parameter
 
@@ -29,6 +30,7 @@ internal data class RequestParameter(
     val type: HttpParameterType? = null,
     val jsonPointer: JsonPointer? = null,
     val repeated: Boolean = false,
+    val isJsonString: Boolean = false,
 ) {
     constructor(parameter: HttpParameter) : this(
         parameter.name(),
@@ -40,4 +42,12 @@ internal data class RequestParameter(
         parameter.value(),
         parameter.type(),
     )
+}
+
+internal fun HttpRequest.requestParameters(): List<RequestParameter> {
+    val (json, other) = parameters().partition { it.type() == HttpParameterType.JSON }
+    return buildList {
+        other.mapTo(this, ::RequestParameter)
+        if (json.isNotEmpty()) jsonFields(body().bytes, json).mapTo(this, JsonField::parameter)
+    }
 }

@@ -131,7 +131,7 @@ private class RequestTemplate(
         pathAndQuery = if (query.isEmpty()) target else "$target?${query.encodedString()}"
         variants =
             operation.requestBody.sampleContents(components).map { body ->
-                body to ParameterSchemaTypes(components, declarations, body?.schema)
+                body to ParameterSchemaTypes(components, declarations, body)
             }
     }
 
@@ -150,7 +150,7 @@ private class RequestTemplate(
             }
         for ((body, types) in variants) {
             val requestHeaders =
-                if (body == null) commonHeaders else commonHeaders + HttpHeader.httpHeader("content-type", body.mediaType)
+                if (body == null) commonHeaders else commonHeaders + HttpHeader.httpHeader("content-type", body.mediaType.toString())
             val bytes = body?.bytes?.let { byteArray(*it) } ?: byteArrayOfLength(0)
             val request = HttpRequest.http2Request(service, requestHeaders, bytes)
             val preview = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)

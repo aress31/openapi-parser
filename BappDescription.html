@@ -1,22 +1,23 @@
-<p><strong>Map and test APIs before you capture a single request.</strong>
-  Load OpenAPI and Swagger definitions from files, URLs or the site map. OpenAPI Parser brings their endpoints
-  and parameters into one searchable view and builds HTTP requests for each supported content type.</p>
+<p><strong>Turn API definitions into HTTP requests you can inspect and send from Burp Suite.</strong>
+  Search across multiple APIs and preview requests for each server and supported content type.</p>
 
 <ul>
-  <li><strong>Search across APIs</strong> by host, method, content type or regular expression. Inspect headers, bodies and parameter values before sending anything to an endpoint.</li>
-  <li><strong>Send requests in bulk</strong> to Intruder, Repeater, Comparer, Decoder or Organizer. Add selected endpoints to scope or the site map, or run scans in Burp Suite Professional.</li>
-  <li><strong>Automate parameter replacement</strong> for query strings, form fields, JSON values, cookies and headers. Target individual JSON fields such as <code>items[0].quantity</code> in matching requests across Burp tools.</li>
-  <li><strong>Document your review</strong> by highlighting rows and exporting selected request or parameter details to CSV.</li>
+  <li><strong>Find endpoints</strong> by host, method, content type or regular expression. Inspect headers, bodies and parameter values before sending a request.</li>
+  <li><strong>Send requests in bulk</strong> to Repeater, Intruder, Comparer, Decoder or Organizer. Add endpoints to scope or the site map, or run scans in Burp Suite Professional.</li>
+  <li><strong>Automate parameter replacement</strong> across selected Burp tools. Update query parameters, form fields, cookies, headers or a specific JSON field such as <code>items[0].quantity</code>.</li>
+  <li><strong>Track your review</strong> by highlighting rows and exporting selected request or parameter details to CSV.</li>
 </ul>
 
-<p>Choose <strong>Try a sample</strong> to explore 14 generated requests, including a multipart CSV upload,
-  a nested JSON order and an XML shipment update.</p>
+<p><strong>Get started</strong> in the Parser tab. Open a JSON or YAML file, paste a URL or choose
+  <strong>Try a sample</strong>. Already captured a definition in Burp? Right-click the message and choose
+  <strong>Send to OpenAPI Parser</strong> to reuse the response.</p>
 
-<p><strong>Automatic replacement is off by default.</strong> In <strong>Parameters</strong>, choose which tools apply rules
-  to outgoing requests, including those created outside the extension. Both the endpoint and value must match the preview
-  unless you turn off the corresponding check. Disabling endpoint matching allows matches on any host. Rules skip ambiguous fields, including duplicate keys in the same JSON object.</p>
+<p><strong>Automatic replacement is off by default.</strong> In the Parameters tab, enter a replacement value
+  and select the tools that should apply it. Rules affect outgoing requests from those tools, including requests
+  created outside the extension. By default, both the endpoint and value must match the preview.
+  Turning off endpoint matching allows rules to apply on any host.</p>
 
-<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x.
+<p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x in JSON or YAML.
   Requires Burp Suite 2026.7 or later (Community Edition or Professional).</p>
 
 <p><a href="https://github.com/aress31/openapi-parser">Project on GitHub</a> &middot;

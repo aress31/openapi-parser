@@ -18,12 +18,10 @@ private val plainText = MimeType.PLAIN_TEXT_UTF_8.withoutParameters()
 private val multipart = MimeType.create("multipart", "form-data")
 
 internal class RequestContent(
-    type: MimeType,
+    val mediaType: MimeType,
     val bytes: ByteArray? = null,
     val schema: Schema<*>? = null,
-) {
-    val mediaType = type.toString()
-}
+)
 
 // A request without a body still needs one preview per server.
 internal fun RequestBody?.sampleContents(components: Components?): List<RequestContent?> {

@@ -7,18 +7,20 @@ import javax.swing.table.AbstractTableModel
 internal class ParameterPreview : FlatTable() {
     private val rows = PreviewModel()
 
-    var entry: ParsedRequest? = null
-        set(value) {
-            field = value
-            rows.fireTableDataChanged()
-        }
+    var entry: ParsedRequest? by rows::entry
 
     init {
         model = rows
         installParameterTypeRenderer()
     }
 
-    private inner class PreviewModel : AbstractTableModel() {
+    private class PreviewModel : AbstractTableModel() {
+        var entry: ParsedRequest? = null
+            set(value) {
+                field = value
+                fireTableDataChanged()
+            }
+
         override fun getRowCount() = entry?.parameters?.size ?: 0
 
         override fun getColumnCount() = ParameterColumn.entries.size

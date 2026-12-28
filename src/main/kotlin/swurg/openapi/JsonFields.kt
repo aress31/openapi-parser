@@ -17,16 +17,7 @@ internal data class JsonField(
     val parameter: RequestParameter,
     val start: Int,
     val end: Int,
-    val quoted: Boolean,
 )
-
-internal fun HttpRequest.requestParameters(): List<RequestParameter> {
-    val (json, other) = parameters().partition { it.type() == JSON }
-    return buildList {
-        other.mapTo(this, ::RequestParameter)
-        if (json.isNotEmpty()) jsonFields(body().bytes, json).mapTo(this) { it.parameter }
-    }
-}
 
 // Jackson supplies the path. Only edit a scalar when Burp identifies the same byte range.
 internal fun HttpRequest.jsonFields(
@@ -55,8 +46,16 @@ internal fun HttpRequest.jsonFields(
                 val value = parser.text
                 val end = field.valueOffsets().endIndexExclusive() - offset
                 if (end != parser.currentLocation().byteOffset.toInt() - padding) continue
-                val parameter = RequestParameter(context.fieldPath(), ParameterLocation.BODY, value, JSON, context.pathAsPointer())
-                fields += JsonField(parameter, start, end, quoted)
+                val parameter =
+                    RequestParameter(
+                        name = context.fieldPath(),
+                        location = ParameterLocation.BODY,
+                        previewValue = value,
+                        type = JSON,
+                        jsonPointer = context.pathAsPointer(),
+                        isJsonString = quoted,
+                    )
+                fields += JsonField(parameter, start, end)
             }
             if (parser.parsingContext.entryCount != 1) return emptyList()
         }

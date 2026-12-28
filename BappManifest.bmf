@@ -7,7 +7,7 @@ SerialVersion: 26
 MinPlatformVersion: 15
 ProOnly: False
 Author: Alexandre Teyar, Aegis Cyber — www.aegiscyber.co.uk
-ShortDescription: Map API endpoints, send requests in bulk and automate parameter replacement across Burp tools.
+ShortDescription: Map API endpoints from OpenAPI or Swagger, send requests in bulk and automate parameter replacement.
 EntryPoint: build/libs/openapi-parser-all.jar
 BuildCommand: ./gradlew shadowJar
 SupportedProducts: Pro, Community

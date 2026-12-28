@@ -4,6 +4,8 @@ import burp.api.montoya.http.message.params.HttpParameterType
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
+import swurg.openapi.encoding.RequestContent
+import swurg.openapi.encoding.isJson
 import swurg.openapi.schema.declaredTypes
 import swurg.openapi.schema.forEachRequestProperty
 import swurg.openapi.schema.jsonTypesAt
@@ -14,23 +16,23 @@ import java.net.URLDecoder
 internal class ParameterSchemaTypes(
     private val components: Components?,
     parameters: List<Parameter>,
-    private val body: Schema<*>?,
+    body: RequestContent?,
 ) {
     private val declarations = mutableMapOf<Pair<ParameterLocation, String>, Set<String>>()
+    private val jsonSchema = body?.takeIf { it.mediaType.isJson }?.schema
 
     init {
         parameters.forEach(::recordParameter)
+        // Each server reuses these declarations. JSON fields are looked up by path instead.
+        if (jsonSchema == null) {
+            body?.schema?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
+        }
     }
 
-    fun resolve(parameters: List<RequestParameter>): Map<RequestParameter, Set<String>> {
-        if (parameters.any { it.location == ParameterLocation.BODY && it.type != HttpParameterType.JSON }) {
-            body?.forEachRequestProperty(components) { name, field -> record(ParameterLocation.BODY, name, field) }
-        }
-        return parameters.associateWith(::typesFor)
-    }
+    fun resolve(parameters: List<RequestParameter>) = parameters.associateWith(::typesFor)
 
     private fun typesFor(parameter: RequestParameter): Set<String> {
-        parameter.jsonPointer?.let { return body?.jsonTypesAt(it, components).orEmpty() }
+        parameter.jsonPointer?.let { return jsonSchema?.jsonTypesAt(it, components).orEmpty() }
         val (name, location) = parameter
         declarations[location to name]?.let { return it }
         if (!location.supportsFormStyle && parameter.type != HttpParameterType.BODY) return emptySet()

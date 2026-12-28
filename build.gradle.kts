@@ -21,6 +21,7 @@ dependencies {
     }
     // Keep Swagger's SLF4J output off stderr. The extension reports parser results through Montoya.
     runtimeOnly(libs.slf4j.nop)
+    implementation(libs.jackson.core)
     implementation(libs.jackson.databind)
     implementation(libs.uri.template)
     implementation(libs.guava)

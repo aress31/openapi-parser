@@ -1,6 +1,5 @@
 package swurg.parser.document
 
-import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.logging.Logging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -21,28 +20,13 @@ import swurg.EXTENSION_NAME
 import swurg.logFailure
 import swurg.openapi.DocumentLoadException
 import swurg.openapi.ParsedDocument
-import swurg.openapi.encoding.parseMediaType
-import swurg.openapi.encoding.textCharset
-import swurg.openapi.loadDocument
-import swurg.openapi.loadExample
-import swurg.openapi.parseDocument
 import swurg.reportBackgroundFailure
-
-internal class DocumentSource(
-    val location: String,
-    private val response: HttpResponse? = null,
-) {
-    fun load(): ParsedDocument {
-        val captured = response ?: return loadDocument(location)
-        val charset = captured.headerValue("Content-Type")?.parseMediaType()?.textCharset ?: Charsets.UTF_8
-        return parseDocument(captured.body().bytes.toString(charset))
-    }
-}
 
 internal class DocumentLoader(
     lifetime: Job,
     private val logging: Logging,
-    private val onLoaded: (ParsedDocument) -> Unit,
+    private val onQueued: (String) -> Unit,
+    private val onLoaded: (List<ParsedDocument>) -> Unit,
     private val onFailure: (String) -> Unit,
 ) {
     private val imports = SupervisorJob(lifetime)
@@ -53,53 +37,43 @@ internal class DocumentLoader(
     private val scope = CoroutineScope(imports + Dispatchers.Swing.immediate + CoroutineName("$EXTENSION_NAME loader") + errors)
     private val loadOrder = Mutex()
 
-    fun loadResources(
-        resources: List<DocumentSource>,
-        onQueued: (String) -> Unit,
-    ) {
+    fun loadResources(resources: List<DocumentSource>) {
         if (resources.isEmpty()) return
         scope.launch {
-            onQueued(resources.last().location)
-            loadOrder.withLock { loadBatch(resources.size) { resources[it].load() } }
-        }
-    }
-
-    fun loadSample() {
-        scope.launch {
-            loadOrder.withLock { loadBatch(1) { loadExample() } }
+            resources.last().location?.let(onQueued)
+            loadOrder.withLock { loadBatch(resources) }
         }
     }
 
     fun cancelPending() = imports.cancelChildren()
 
-    private suspend fun loadBatch(
-        count: Int,
-        read: (Int) -> ParsedDocument,
-    ) {
-        var failed = 0
-        var requests = 0
+    private suspend fun loadBatch(resources: List<DocumentSource>) {
+        val count = resources.size
         var lastError: String? = null
-        repeat(count) { index ->
+        val documents = mutableListOf<ParsedDocument>()
+        for ((index, resource) in resources.withIndex()) {
             val label = "Document ${index + 1} of $count"
             val document =
                 try {
-                    runInterruptible(Dispatchers.IO) { read(index) }
+                    runInterruptible(Dispatchers.IO, resource.load)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
-                    failed++
                     lastError = reportFailure(label, e)
-                    return@repeat
+                    continue
                 }
-            onLoaded(document)
-            requests += document.entries.size
+            documents += document
             if (document.warningCount > 0) {
                 logging.logToOutput("$label: Swagger Parser reported ${document.warningCount} validation messages.")
             }
         }
-        logging.logToOutput("Import finished. Documents loaded: ${count - failed}/$count. Requests generated: $requests.")
+        // One table update rebuilds the filters and replacement rules for the entire selection.
+        if (documents.isNotEmpty()) onLoaded(documents)
+        val requests = documents.sumOf { it.entries.size }
+        logging.logToOutput("Import finished. Documents loaded: ${documents.size}/$count. Requests generated: $requests.")
         val message = lastError ?: return
+        val failed = count - documents.size
         onFailure(if (count == 1) message else "Could not load $failed of $count documents. See the extension's Errors tab for details.")
     }
 

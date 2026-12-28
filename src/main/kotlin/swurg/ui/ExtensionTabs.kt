@@ -39,7 +39,10 @@ internal class ExtensionTabs(
                     parameters.showParametersFor(request)
                     selectedComponent = parameters
                 },
-                onRequestsChanged = parameters::updateRequests,
+                onRequestsChanged = { requests ->
+                    replacements.reset(requests)
+                    parameters.updateRequests(requests)
+                },
             )
 
         style = Styles.TABS
