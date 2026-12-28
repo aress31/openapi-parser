@@ -22,6 +22,11 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 private val replacementTypes = EnumSet.of(URL, BODY, COOKIE, JSON)
 
+internal data class MatchOptions(
+    val endpoint: Boolean = true,
+    val value: Boolean = true,
+)
+
 internal enum class ReplacementBlock {
     PATH_PARAMETER,
     UNSUPPORTED_TYPE,
@@ -47,15 +52,14 @@ private data class Preview(
 private class ReplacementScope(
     requests: List<ParsedRequest>,
 ) {
-    val paths = EndpointPaths()
     val rules = ConcurrentHashMap<RuleKey, String>()
     val previews = mutableMapOf<RequestTarget, MutableMap<RuleKey, Preview>>()
-    private val targets = requests.associateWith(paths::register)
-    private val blocks = mutableMapOf<RequestParameter, ReplacementBlock?>()
+    private val blocksByValue = mutableMapOf<RuleKey, MutableMap<String, ReplacementBlock?>>()
 
     init {
-        for ((request, target) in targets) {
-            if (target == null) continue
+        for (request in requests) {
+            val target = request.target
+            if (target.hasUnresolvedPath) continue
             val endpoint = previews.getOrPut(target) { mutableMapOf() }
             for ((key, fields) in request.parameters.groupBy { it.ruleKey }) {
                 if (key.location != HEADER && key.type !in replacementTypes) continue
@@ -72,24 +76,31 @@ private class ReplacementScope(
             }
         }
 
-        // A shared row is editable if at least one request can use this preview value.
+        // Shared rows and cross-endpoint matches use the same set of eligible values.
         for (request in requests) {
             for (parameter in request.parameters) {
-                if (parameter !in blocks || blocks[parameter] != null) {
-                    blocks[parameter] = blockFor(parameter, request)
+                val values = blocksByValue.getOrPut(parameter.ruleKey) { mutableMapOf() }
+                val value = parameter.previewValue
+                if (value !in values || values[value] != null) {
+                    values[value] = blockFor(parameter, request)
                 }
             }
         }
     }
 
     fun blockFor(
+        key: RuleKey,
+        value: String,
+    ) = blocksByValue[key].orEmpty().getOrDefault(value, ReplacementBlock.UNSUPPORTED_TYPE)
+
+    fun blockFor(
         parameter: RequestParameter,
         request: ParsedRequest?,
     ): ReplacementBlock? {
-        if (request == null) return blocks.getOrDefault(parameter, ReplacementBlock.UNSUPPORTED_TYPE)
+        if (request == null) return blockFor(parameter.ruleKey, parameter.previewValue)
         if (parameter.location == PATH) return ReplacementBlock.PATH_PARAMETER
-        val target = targets[request] ?: return ReplacementBlock.UNRESOLVED_PATH
-        val preview = previews[target]?.get(parameter.ruleKey) ?: return ReplacementBlock.UNSUPPORTED_TYPE
+        if (request.target.hasUnresolvedPath) return ReplacementBlock.UNRESOLVED_PATH
+        val preview = previews[request.target]?.get(parameter.ruleKey) ?: return ReplacementBlock.UNSUPPORTED_TYPE
         return preview.block
     }
 }
@@ -97,9 +108,12 @@ private class ReplacementScope(
 internal class ParameterReplacements {
     private val toolsInScope = CopyOnWriteArraySet<ToolType>()
 
-    // Publish paths, previews and rules together to Burp's HTTP threads.
+    // Read one snapshot of the loaded requests and matching options per outgoing request.
     @Volatile
     private var scope = ReplacementScope(emptyList())
+
+    @Volatile
+    var matching = MatchOptions()
 
     val ruleCount get() = scope.rules.size
 
@@ -122,7 +136,7 @@ internal class ParameterReplacements {
             return
         }
         if (key.location == HEADER && value.any(Char::isISOControl)) return
-        if (active.blockFor(parameter, null) == null) active.rules[key] = value
+        if (active.blockFor(key, parameter.previewValue) == null) active.rules[key] = value
     }
 
     fun blockFor(
@@ -142,21 +156,32 @@ internal class ParameterReplacements {
     ): HttpRequest {
         val active = scope
         if (!tool.isInScope || active.rules.isEmpty()) return request
-        val target = active.paths.resolve(request.target) ?: return request
-        val endpoint = active.previews[target] ?: return request
+        val options = matching
+        val target = request.target
+        if (target.hasUnresolvedPath) return request
+        val endpoint = active.previews[target].orEmpty()
+        if (options.endpoint && endpoint.isEmpty()) return request
         val parameters = mutableListOf<HttpParameter>()
         val headers = mutableListOf<HttpHeader>()
         for ((key, replacement) in active.rules) {
-            val preview = endpoint[key] ?: continue
-            if (preview.block != null) continue
+            val preview = endpoint[key]
+            if (preview?.block != null || (options.endpoint && preview == null)) continue
+
+            fun matches(value: String) =
+                when {
+                    !options.value -> true
+                    options.endpoint -> value == preview?.value
+                    else -> active.blockFor(key, value) == null
+                }
+
             // Check uniqueness by name before comparing values, even if only one copy matches.
             if (key.location == HEADER) {
                 val header = request.headers().singleOrNull { it.name().equals(key.name, ignoreCase = true) } ?: continue
-                if (header.value() == preview.value) headers += HttpHeader.httpHeader(header.name(), replacement)
+                if (matches(header.value())) headers += HttpHeader.httpHeader(header.name(), replacement)
             } else {
                 val type = key.type ?: continue
                 val parameter = request.parameters(type).singleOrNull { it.name() == key.name } ?: continue
-                if (parameter.value() == preview.value) parameters += HttpParameter.parameter(key.name, replacement, type)
+                if (matches(parameter.value())) parameters += HttpParameter.parameter(key.name, replacement, type)
             }
         }
         val updated = if (parameters.isEmpty()) request else request.withUpdatedParameters(parameters)

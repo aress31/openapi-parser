@@ -1,12 +1,20 @@
-<p>OpenAPI Parser turns an OpenAPI or Swagger definition into a searchable list of HTTP requests in Burp Suite.
-  Inspect headers, parameters and request bodies, then send selected requests to Repeater or export the list as CSV.</p>
+<p><strong>Map and test APIs before you capture a single request.</strong>
+  Load OpenAPI and Swagger definitions from files, URLs or the site map. OpenAPI Parser brings their endpoints
+  and parameters into one searchable view and builds HTTP requests for each supported content type.</p>
 
-<p>Open a JSON or YAML file, paste a URL or choose <strong>Try a sample</strong>.
-  Each supported request format gets its own row, so you can compare JSON and form submissions for the same operation.</p>
+<ul>
+  <li><strong>Search across APIs</strong> by host, method, content type or regular expression. Inspect headers, bodies and parameter values before sending anything to an endpoint.</li>
+  <li><strong>Send requests in bulk</strong> to Repeater, Intruder, Comparer or Organizer. Add selected endpoints to scope or the site map, or run scans in Burp Suite Professional.</li>
+  <li><strong>Automate parameter replacement</strong> for query strings, form fields, JSON values, cookies and headers. One rule can update matching requests in both Proxy and Repeater.</li>
+  <li><strong>Document your review</strong> by highlighting rows and exporting selected request or parameter details to CSV.</li>
+</ul>
 
-<p><strong>Automatic replacement is off by default.</strong> In the Parameters tab, you can choose which
-  tools replace values when sending requests, including requests created outside the extension.
-  Rules only change values that match the preview and skip repeated parameters and headers.</p>
+<p>Choose <strong>Try a sample</strong> to explore 14 generated requests, including a multipart CSV upload,
+  a nested JSON order and an XML shipment update.</p>
+
+<p><strong>Automatic replacement is off by default.</strong> In <strong>Parameters</strong>, choose which tools apply rules
+  to outgoing requests, including those created outside the extension. Both the endpoint and value must match the preview
+  unless you turn off the corresponding check. Disabling endpoint matching allows matches on any host. Rules skip repeated fields.</p>
 
 <p>Supports Swagger 2.0, OpenAPI 3.0.x and OpenAPI 3.1.x.
   Requires Burp Suite 2026.7 or later (Community Edition or Professional).</p>

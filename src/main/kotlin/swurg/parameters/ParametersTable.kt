@@ -44,7 +44,7 @@ private class ReplacementRenderer(
         if (block != null) text = MISSING_VALUE
         toolTipText =
             when (block) {
-                ReplacementBlock.PATH_PARAMETER -> "Path parameters are used to match requests. Their values are never replaced."
+                ReplacementBlock.PATH_PARAMETER -> "Path parameters are part of the endpoint. Their values are never replaced."
                 ReplacementBlock.UNSUPPORTED_TYPE -> "Automatic replacement is unavailable for this parameter type."
                 ReplacementBlock.UNRESOLVED_PATH -> "The parser could not fill in a path parameter for this request."
                 ReplacementBlock.REPEATED_NAME -> "This field appears more than once in a request. All copies are skipped."

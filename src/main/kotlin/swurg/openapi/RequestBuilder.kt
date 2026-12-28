@@ -76,7 +76,7 @@ private fun Server.baseUri(): URI {
 private class RequestTemplate(
     operation: Operation,
     private val method: HttpMethod,
-    private val path: String,
+    path: String,
     inherited: List<Parameter>,
     components: Components?,
 ) {
@@ -140,12 +140,11 @@ private class RequestTemplate(
         service: HttpService,
         base: URI,
     ) {
-        val basePath = base.rawPath.trimEnd('/')
         val commonHeaders =
             buildList {
                 add(HttpHeader.httpHeader(":scheme", base.scheme))
                 add(HttpHeader.httpHeader(":method", method.name))
-                add(HttpHeader.httpHeader(":path", basePath + pathAndQuery))
+                add(HttpHeader.httpHeader(":path", base.rawPath.trimEnd('/') + pathAndQuery))
                 add(HttpHeader.httpHeader(":authority", base.rawAuthority))
                 addAll(headers)
             }
@@ -156,7 +155,7 @@ private class RequestTemplate(
             val request = HttpRequest.http2Request(service, requestHeaders, bytes)
             val preview = if (cookies.isEmpty()) request else request.withAddedParameters(cookies)
             val parameters = pathAndHeaderParameters + preview.parameters().map(::RequestParameter)
-            requests += ParsedRequest(preview, description, parameters, types.resolve(parameters), basePath + path)
+            requests += ParsedRequest(preview, description, parameters, types.resolve(parameters))
         }
     }
 }

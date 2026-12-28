@@ -45,7 +45,23 @@ internal class ParametersPanel(
     init {
         parameters.filters.addChip(requestFilter)
         val ruleCount = JLabel().styled(Styles.MUTED).apply { toolTipText = "Includes rules hidden by filters" }
-        val toolbar = ReplacementToolbar(replacements, ::clearRules)
+        val status =
+            JLabel().styled(Styles.STATUS).apply {
+                toolTipText = "Repeated fields are skipped. Filtering keeps rules active. Adding or removing requests clears them."
+            }
+        val info = status.themedIcon(Feather.INFO)
+        val warning = status.themedIcon(Feather.ALERT_TRIANGLE) { Styles.accent }
+        val toolbar =
+            ReplacementToolbar(replacements, ::clearRules) { match ->
+                status.icon = if (match.endpoint && match.value) info else warning
+                status.text =
+                    when {
+                        match.endpoint && match.value -> "Rules match the exact preview endpoint and value. Hover over a dash for details."
+                        match.endpoint -> "Rules can overwrite changed values on matching preview endpoints."
+                        match.value -> "Rules can apply on any host if the field matches one of its preview values."
+                        else -> "Rules can overwrite any value of a matching field on any host."
+                    }
+            }
 
         parameters.filters.addCount(ruleCount) { filtered ->
             val count = replacements.ruleCount
@@ -58,7 +74,7 @@ internal class ParametersPanel(
             JPanel(BorderLayout()).apply {
                 add(toolbar, BorderLayout.NORTH)
                 add(parameters)
-                add(footer(), BorderLayout.SOUTH)
+                add(status, BorderLayout.SOUTH)
             }
         add(content.withEmptyState(tableModel, emptyState))
     }
@@ -86,12 +102,4 @@ internal class ParametersPanel(
         parameters.cancelEditing()
         tableModel.clearRules()
     }
-
-    private fun footer() =
-        JLabel(
-            "Only unique fields matching the preview are replaced. Hover over a dash in Replacement Value to see why a field is read-only.",
-        ).styled(Styles.STATUS).apply {
-            icon = themedIcon(Feather.INFO)
-            toolTipText = "Filters hide rows but keep rules active. Adding or removing requests clears all rules."
-        }
 }
