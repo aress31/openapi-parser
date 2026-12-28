@@ -26,7 +26,7 @@ For a single host, the document bar shows its address. When requests span multip
 
 Select **Update order status** in the [Atlas Store sample](src/main/resources/examples/store.yaml). The request `PATCH /v1/orders/1001?notify=false` shows how the three parameter filters work together.
 
-| Name | Location | Parameter Type | Data Type | Original Value |
+| Name | Location | Parameter Type | Data Type | Preview Value |
 | --- | --- | --- | --- | --- |
 | orderId | path | — | integer | 1001 |
 | notify | query | URL | boolean | false |
@@ -39,16 +39,17 @@ An em dash (—) marks unavailable values. Choose **N/A** in a filter to find th
 
 **Off by default.** In **Parameters**, double-click a blank **Replacement Value** cell, enter a value and select the Burp tools that should use it. Clear the cell to remove the rule.
 
-Rules run only when a selected tool sends a request. Previews and new Repeater tabs show the original values. The endpoint, HTTP method and content type must match a loaded request.
+**Only values that still match the preview are replaced.** Suppose **Preview Value** is `25` for the query parameter `limit` and you enter `100` as its replacement.
 
-**Headers.** Rules only change existing headers. Names are case-insensitive, but every value must match exactly. Try changing `Accept-Language` from `en-GB` to `fr-FR` in the sample's **Get order details** request.
+| Before sending | Sent by a selected tool |
+| --- | --- |
+| `limit=25` | `limit=100` |
+| `limit=10` | `limit=10` |
+| `limit=25&limit=10` | `limit=25&limit=10` |
 
-- If two `Accept-Language` headers both contain `en-GB`, both change to `fr-FR`.
-- If one contains `en-GB` and the other contains `de-DE`, both stay unchanged.
+Rules run when a selected tool sends a request. The preview and new Repeater tabs stay unchanged. Missing or repeated parameters and headers are skipped, even if the repeated values are identical. This includes repeated JSON field names in nested objects or arrays. Header names are case-insensitive.
 
-**Parameters.** For `URL`, `BODY`, `COOKIE` and `JSON`, the name, type and original value must match the rule.
-
-**Repeated JSON fields.** Only the first field with a given name can change, even inside nested objects or arrays. If the first `quantity` is `5`, a rule for `quantity=2` skips every `quantity` field, even if a later one is `2`.
+Rows with the same name, location and parameter type share a rule. Each endpoint uses its own preview, matched by server, HTTP method, path and content type. If loaded documents disagree on the preview value for that endpoint, the rule skips that parameter there.
 
 Burp inserts JSON replacements literally. For strings, omit the surrounding quotes and escape embedded quotes as `\"`.
 

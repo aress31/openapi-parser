@@ -53,7 +53,7 @@ internal class ParametersTableModel(
     ) {
         if (!isCellEditable(rowIndex, columnIndex)) return
         replacements[parameterAt(rowIndex)] = value?.toString()
-        fireTableCellUpdated(rowIndex, columnIndex)
+        fireReplacementsChanged()
     }
 
     override fun highlightAt(row: Int) = parameters[row].highlight
@@ -65,8 +65,6 @@ internal class ParametersTableModel(
         parameters[row].highlight = color
     }
 
-    fun parameterAt(row: Int) = parameters[row].key
-
     fun selectRequest(entry: ParsedRequest?): ((Int) -> Boolean)? {
         requestTypes = entry?.dataTypes
         val keys = requestTypes?.keys ?: return null
@@ -75,7 +73,7 @@ internal class ParametersTableModel(
 
     fun clearRules() {
         replacements.clearRules()
-        if (parameters.isNotEmpty()) fireTableChanged(TableModelEvent(this, 0, parameters.lastIndex, replacementColumn))
+        fireReplacementsChanged()
     }
 
     fun updateParameters(requests: List<ParsedRequest>) {
@@ -90,6 +88,13 @@ internal class ParametersTableModel(
         }
         parameters = rows.values.toList()
         fireTableDataChanged()
+    }
+
+    private fun parameterAt(row: Int) = parameters[row].key
+
+    // Several rows can display the same replacement.
+    private fun fireReplacementsChanged() {
+        if (parameters.isNotEmpty()) fireTableChanged(TableModelEvent(this, 0, parameters.lastIndex, replacementColumn))
     }
 
     private class Row(

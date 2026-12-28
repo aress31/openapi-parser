@@ -12,7 +12,7 @@ internal enum class ParameterColumn(
     LOCATION("Location"),
     TYPE("Parameter Type"),
     DATA_TYPE("Data Type"),
-    ORIGINAL("Original Value"),
+    PREVIEW("Preview Value"),
     ;
 
     inline fun value(
@@ -24,7 +24,7 @@ internal enum class ParameterColumn(
             LOCATION -> parameter.location.value
             TYPE -> parameter.type?.name
             DATA_TYPE -> dataTypes().joinToString(" | ").ifEmpty { null }
-            ORIGINAL -> parameter.value
+            PREVIEW -> parameter.previewValue
         }
 }
 

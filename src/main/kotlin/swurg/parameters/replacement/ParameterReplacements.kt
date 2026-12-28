@@ -3,12 +3,13 @@ package swurg.parameters.replacement
 import burp.api.montoya.core.ToolType
 import burp.api.montoya.http.message.HttpHeader
 import burp.api.montoya.http.message.params.HttpParameter
+import burp.api.montoya.http.message.params.HttpParameterType
 import burp.api.montoya.http.message.params.HttpParameterType.BODY
 import burp.api.montoya.http.message.params.HttpParameterType.COOKIE
 import burp.api.montoya.http.message.params.HttpParameterType.JSON
 import burp.api.montoya.http.message.params.HttpParameterType.URL
 import burp.api.montoya.http.message.requests.HttpRequest
-import com.google.common.collect.ImmutableSetMultimap
+import swurg.openapi.ParameterLocation
 import swurg.openapi.ParameterLocation.HEADER
 import swurg.openapi.ParsedRequest
 import swurg.openapi.RequestParameter
@@ -20,17 +21,22 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 private val replacementTypes = EnumSet.of(URL, BODY, COOKIE, JSON)
 
-// Preserve the spelling from OpenAPI in the table, but match HTTP header names case-insensitively.
-private val RequestParameter.ruleKey get() = if (location == HEADER) copy(name = name.lowercase()) else this
+// Different preview values for the same parameter share one rule.
+private data class RuleKey(
+    val name: String,
+    val location: ParameterLocation,
+    val type: HttpParameterType?,
+)
+
+private val RequestParameter.ruleKey get() = RuleKey(if (location == HEADER) name.lowercase() else name, location, type)
 
 // Swing writes the rules and Burp reads them on HTTP threads.
 internal class ParameterReplacements {
     private val toolsInScope = CopyOnWriteArraySet<ToolType>()
-    private val parameterRules = ConcurrentHashMap<RequestParameter, Rule<HttpParameter>>()
-    private val headerRules = ConcurrentHashMap<RequestParameter, Rule<String>>()
-    private var targets = ImmutableSetMultimap.of<RequestParameter, RequestTarget>()
+    private val rules = ConcurrentHashMap<RuleKey, Rule>()
+    private var previews = emptyMap<RuleKey, Map<RequestTarget, String?>>()
 
-    val ruleCount get() = parameterRules.size + headerRules.size
+    val ruleCount get() = rules.size
 
     var ToolType.isInScope: Boolean
         get() = this in toolsInScope
@@ -38,12 +44,7 @@ internal class ParameterReplacements {
             if (enabled) toolsInScope += this else toolsInScope -= this
         }
 
-    operator fun get(parameter: RequestParameter): String? =
-        if (parameter.location == HEADER) {
-            headerRules[parameter.ruleKey]?.replacement
-        } else {
-            parameterRules[parameter]?.replacement?.value()
-        }
+    operator fun get(parameter: RequestParameter): String? = rules[parameter.ruleKey]?.replacement
 
     operator fun set(
         parameter: RequestParameter,
@@ -51,75 +52,59 @@ internal class ParameterReplacements {
     ) {
         val key = parameter.ruleKey
         if (value.isNullOrBlank()) {
-            val rules = if (key.location == HEADER) headerRules else parameterRules
             rules.remove(key)
             return
         }
-        val scope = targets[key]
-        require(scope.isNotEmpty()) { "No loaded request supports this replacement." }
-        when (key.location) {
-            HEADER if value.any(Char::isISOControl) -> return
-            HEADER -> headerRules[key] = Rule(value, scope)
-            else -> parameterRules[key] = Rule(HttpParameter.parameter(key.name, value, requireNotNull(key.type)), scope)
-        }
+        if (key.location == HEADER && value.any(Char::isISOControl)) return
+        rules[key] = Rule(value, previews.getValue(key))
     }
 
-    fun canReplace(parameter: RequestParameter): Boolean = targets.containsKey(parameter.ruleKey)
+    fun canReplace(parameter: RequestParameter): Boolean = parameter.ruleKey in previews
 
-    // Filters only change the view. Each rule keeps the immutable set of loaded targets that supplied its value.
     fun reset(requests: List<ParsedRequest>) {
         clearRules()
-        val index = ImmutableSetMultimap.builder<RequestParameter, RequestTarget>()
+        val index = mutableMapOf<RuleKey, MutableMap<RequestTarget, String?>>()
         for (request in requests) {
-            for (parameter in request.parameters) {
-                if (parameter.location == HEADER || parameter.type in replacementTypes) index.put(parameter.ruleKey, request.target)
+            val target = request.target
+            for ((key, fields) in request.parameters.groupBy { it.ruleKey }) {
+                if (key.location != HEADER && key.type !in replacementTypes) continue
+                val values = index.getOrPut(key) { mutableMapOf() }
+                // Null marks a repeated field or conflicting previews for the same endpoint.
+                val preview = fields.singleOrNull()?.previewValue
+                values[target] = preview?.takeIf { target !in values || values[target] == it }
             }
         }
-        targets = index.build()
+        previews = index.filterValues { byTarget -> byTarget.values.any { it != null } }
     }
 
-    fun clearRules() {
-        parameterRules.clear()
-        headerRules.clear()
-    }
+    fun clearRules() = rules.clear()
 
     fun applyTo(
         request: HttpRequest,
         tool: ToolType,
     ): HttpRequest {
-        if (!tool.isInScope || ruleCount == 0) return request
+        if (!tool.isInScope || rules.isEmpty()) return request
         val target = request.target
-        val parameters = request.parameterUpdates(target)
-        val headers = request.headerUpdates(target)
+        val parameters = mutableListOf<HttpParameter>()
+        val headers = mutableListOf<HttpHeader>()
+        for ((key, rule) in rules) {
+            val preview = rule.previews[target] ?: continue
+            // Check uniqueness by name before comparing values, even if only one copy matches.
+            if (key.location == HEADER) {
+                val header = request.headers().singleOrNull { it.name().equals(key.name, ignoreCase = true) } ?: continue
+                if (header.value() == preview) headers += HttpHeader.httpHeader(header.name(), rule.replacement)
+            } else {
+                val type = key.type ?: continue
+                val parameter = request.parameters(type).singleOrNull { it.name() == key.name } ?: continue
+                if (parameter.value() == preview) parameters += HttpParameter.parameter(key.name, rule.replacement, type)
+            }
+        }
         val updated = if (parameters.isEmpty()) request else request.withUpdatedParameters(parameters)
         return if (headers.isEmpty()) updated else updated.withUpdatedHeaders(headers)
     }
 
-    private fun HttpRequest.parameterUpdates(target: RequestTarget): List<HttpParameter> {
-        if (parameterRules.isEmpty()) return emptyList()
-        val seenJsonNames = mutableSetOf<String>()
-        return parameters().mapNotNull { parameter ->
-            // Montoya updates the first field by name, even if only a later value matches.
-            if (parameter.type() == JSON && !seenJsonNames.add(parameter.name())) return@mapNotNull null
-            val rule = parameterRules[RequestParameter(parameter)] ?: return@mapNotNull null
-            rule.replacement.takeIf { target in rule.targets }
-        }
-    }
-
-    private fun HttpRequest.headerUpdates(target: RequestTarget): List<HttpHeader> {
-        if (headerRules.isEmpty()) return emptyList()
-        return headerRules.mapNotNull { (key, rule) ->
-            if (target !in rule.targets) return@mapNotNull null
-            val original = header(key.name) ?: return@mapNotNull null
-            if (original.value() != key.value) return@mapNotNull null
-            // Montoya updates all headers with this name, so skip them if their values differ.
-            if (headers().any { it.name().equals(key.name, ignoreCase = true) && it.value() != key.value }) return@mapNotNull null
-            HttpHeader.httpHeader(original.name(), rule.replacement)
-        }
-    }
-
-    private class Rule<T>(
-        val replacement: T,
-        val targets: Set<RequestTarget>,
+    private class Rule(
+        val replacement: String,
+        val previews: Map<RequestTarget, String?>,
     )
 }

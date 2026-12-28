@@ -89,7 +89,7 @@ internal class ParametersPanel(
 
     private fun footer() =
         JLabel(
-            "Enter a Replacement Value and select a tool above. The change takes effect when that tool sends a matching request.",
+            "Selected tools replace a value only if it matches the preview. Repeated parameters and headers are skipped.",
         ).styled(Styles.STATUS).apply {
             icon = themedIcon(Feather.INFO)
             toolTipText = "Filters hide rows but keep rules active. Adding or removing requests clears all rules."

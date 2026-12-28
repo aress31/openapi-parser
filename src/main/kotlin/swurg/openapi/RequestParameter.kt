@@ -24,7 +24,7 @@ internal val Parameter.location: ParameterLocation? get() = locations[`in`]
 internal data class RequestParameter(
     val name: String,
     val location: ParameterLocation,
-    val value: String,
+    val previewValue: String,
     val type: HttpParameterType? = null,
 ) {
     constructor(parameter: HttpParameter) : this(
