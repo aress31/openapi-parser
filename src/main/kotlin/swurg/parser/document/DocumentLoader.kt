@@ -1,5 +1,6 @@
 package swurg.parser.document
 
+import burp.api.montoya.http.message.responses.HttpResponse
 import burp.api.montoya.logging.Logging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -20,9 +21,23 @@ import swurg.EXTENSION_NAME
 import swurg.logFailure
 import swurg.openapi.DocumentLoadException
 import swurg.openapi.ParsedDocument
+import swurg.openapi.encoding.parseMediaType
+import swurg.openapi.encoding.textCharset
 import swurg.openapi.loadDocument
 import swurg.openapi.loadExample
+import swurg.openapi.parseDocument
 import swurg.reportBackgroundFailure
+
+internal class DocumentSource(
+    val location: String,
+    private val response: HttpResponse? = null,
+) {
+    fun load(): ParsedDocument {
+        val captured = response ?: return loadDocument(location)
+        val charset = captured.headerValue("Content-Type")?.parseMediaType()?.textCharset ?: Charsets.UTF_8
+        return parseDocument(captured.body().bytes.toString(charset))
+    }
+}
 
 internal class DocumentLoader(
     lifetime: Job,
@@ -39,13 +54,13 @@ internal class DocumentLoader(
     private val loadOrder = Mutex()
 
     fun loadResources(
-        resources: List<String>,
+        resources: List<DocumentSource>,
         onQueued: (String) -> Unit,
     ) {
         if (resources.isEmpty()) return
         scope.launch {
-            onQueued(resources.last())
-            loadOrder.withLock { loadBatch(resources.size) { loadDocument(resources[it]) } }
+            onQueued(resources.last().location)
+            loadOrder.withLock { loadBatch(resources.size) { resources[it].load() } }
         }
     }
 

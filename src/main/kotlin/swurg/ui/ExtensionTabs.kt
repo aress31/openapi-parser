@@ -9,6 +9,7 @@ import swurg.EXTENSION_NAME
 import swurg.parameters.ParametersPanel
 import swurg.parameters.replacement.ParameterReplacements
 import swurg.parser.ParserPanel
+import swurg.parser.document.DocumentSource
 import swurg.ui.components.SvgImage
 import swurg.ui.theme.Styles
 import swurg.ui.theme.Styles.CONTROL_GAP
@@ -51,7 +52,7 @@ internal class ExtensionTabs(
         addTab("About", Feather.INFO, AboutPanel(api.logging()))
     }
 
-    fun loadResources(resources: List<String>) = parser.loadResources(resources)
+    fun loadResources(resources: List<DocumentSource>) = parser.loadResources(resources)
 
     private fun showParser() {
         selectedComponent = parser

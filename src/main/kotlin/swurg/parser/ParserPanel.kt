@@ -8,6 +8,7 @@ import swurg.openapi.ParsedDocument
 import swurg.openapi.ParsedRequest
 import swurg.parser.document.DocumentBar
 import swurg.parser.document.DocumentLoader
+import swurg.parser.document.DocumentSource
 import swurg.ui.components.EmptyState
 import swurg.ui.components.confirmClear
 import swurg.ui.components.showError
@@ -30,7 +31,7 @@ internal class ParserPanel(
         DocumentLoader(lifetime, api.logging(), ::showDocument) { message ->
             showError("Document import failed", message)
         }
-    private val documentBar = DocumentBar(api.persistence().preferences(), ::clearLog) { loadResources(listOf(it)) }
+    private val documentBar = DocumentBar(api.persistence().preferences(), ::clearLog) { loadResources(listOf(DocumentSource(it))) }
     private val requests = parserTable(api, tableModel, ::clearLog)
     private val preview = RequestPreview(api.userInterface(), showParameters)
 
@@ -44,7 +45,7 @@ internal class ParserPanel(
         }
     }
 
-    fun loadResources(resources: List<String>) {
+    fun loadResources(resources: List<DocumentSource>) {
         loader.loadResources(resources) { documentBar.resource = it }
     }
 

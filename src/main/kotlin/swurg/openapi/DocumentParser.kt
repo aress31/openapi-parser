@@ -9,9 +9,11 @@ internal class DocumentLoadException(
 
 internal fun loadDocument(resource: String): ParsedDocument = OpenAPIParser().readLocation(resource, null, null).parse()
 
+internal fun parseDocument(contents: String): ParsedDocument = OpenAPIParser().readContents(contents, null, null).parse()
+
 internal fun loadExample(): ParsedDocument {
     val example = checkNotNull(ParsedDocument::class.java.getResource("/examples/store.yaml")) { "Missing example document" }
-    return OpenAPIParser().readContents(example.readText(), null, null).parse()
+    return parseDocument(example.readText())
 }
 
 private fun SwaggerParseResult.parse(): ParsedDocument {
